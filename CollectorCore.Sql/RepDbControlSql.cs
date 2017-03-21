@@ -5,8 +5,6 @@ using System.Data.Common;
 using System.Data.SqlClient;
 
 using AlgerSoftwareDesigns.AlgerLib;
-using CollectorCore;
-using CollectorCore.Repository;
 
 namespace CollectorCore.Sql
 {
