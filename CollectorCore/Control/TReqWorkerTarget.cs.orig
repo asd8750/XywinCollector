@@ -1,0 +1,120 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading;
+
+namespace MonitorLib
+{
+    public class TQueueWorkerTarget : ITQueueWorker<Target>
+    {
+        protected MonitorControl MC;
+<<<<<<< HEAD
+        protected TReqQueueControl<Target> QControl;
+=======
+        protected TQueueControl<Target> QControl;
+        protected TargetQueue<Target> CurrentQueue = null;
+>>>>>>> A LOT of method and property renaming to make the new queuing class more understandable.
+
+        protected TargetGroupQueue<Target> CurrentQueue = null;
+        protected Target CurrentTarget = null;
+
+        public string GetTQueueName()
+        {
+            return CurrentTarget.Name;
+        }
+
+        TargetRequestCompletionStatus ITQueueWorker<Target>.TargetQueuePrepare(TargetQueue<Target> tQueue)
+        {
+            return PrepareToProcess(tQueue);
+        }
+
+        public TargetRequestCompletionStatus PrepareToProcess(TargetQueue<Target> tQueue)
+        {
+            CurrentQueue = tQueue; // Save a reference to this queue group
+
+            CurrentTarget = (Target) CurrentQueue.DestinationObj;
+
+            if (CurrentTarget.IsOpen)
+                throw new ApplicationException("Target is unexpectedly open");
+            CurrentTarget.Open();
+            if (!CurrentTarget.IsOpen)
+            {
+                if (CurrentTarget.OpenFailures < MC.MConfig.MaxOpenAttempts)
+                    throw new ApplicationException("Target open timed out");
+                CurrentTarget.IsTargetUnreachable = true;
+                return TargetRequestCompletionStatus.DisposeQueuedRequests | TargetRequestCompletionStatus.Failure;
+            }
+
+            return TargetRequestCompletionStatus.Success;
+        }
+
+        public void TargetQueueFinish()
+        {
+            if (CurrentTarget != null)
+            {
+                CurrentTarget.Close();
+                CurrentTarget = null;
+            }
+            CurrentQueue.Dispose();
+            CurrentQueue = null;
+        }
+
+
+        public TargetRequestCompletionStatus ProcessTargetRequest(TargetRequest tReq)
+        {
+            TargetRequestCompletionStatus finalStatus = TargetRequestCompletionStatus.Failure;
+            PhaseWorkerQueryStatus pwqs = tReq.RequestingWorker.PWC.ActiveRequestsByQuery[tReq.TargetQuery];
+            Target trgt = tReq.DestTarget;
+
+            tReq.MoveToNextStage(TargetRequestState.Executing); // Move this request to execution status
+            try
+            {
+                Interlocked.Increment(ref pwqs.CountActive);
+                trgt.ExecuteTargetRequest(tReq); // Allow the provider specific Target code to execute the data query
+
+                if ((tReq.DestTarget != null) && (tReq.ResultTable.Rows.Count > 0))
+                {
+                    MC.PersistWorkQueue.EnqueueTargetRequest(tReq);
+                    finalStatus = TargetRequestCompletionStatus.Success;
+                }
+                else
+                {
+                    pwqs.CountEmpty++; // Nothing to persist
+                }
+            }
+
+            catch (Exception ex)
+            {
+                tReq.CaughtException = ex; // Capture the exception details
+                trgt.LastException = ex;
+                pwqs.CountErrors++;
+            }
+
+            pwqs.CountCompleted++;
+            if (pwqs.Closed && (pwqs.CountSubmitted == pwqs.CountCompleted))
+            {
+                ; // TODO: RepCache.LogPhaseQueryFompletion(this.TargetQuery, pwqs);             
+            }                   
+            return finalStatus;
+        }
+
+        //
+        //  Log any exception from the last execution
+        //
+        public void LogRequestException(TargetRequest tReq)
+        {
+            throw new NotImplementedException();
+        }
+
+
+        //
+        //  Constructor
+        //
+        public TQueueWorkerTarget(MonitorControl mc, TQueueControl<Target> poolControl)
+        {
+            MC = mc;
+            QControl = poolControl;
+        }
+    }
+}

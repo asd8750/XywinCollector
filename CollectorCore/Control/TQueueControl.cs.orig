@@ -1,0 +1,310 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.Concurrent;
+using System.Linq;
+using System.Text;
+using System.Threading;
+
+namespace MonitorLib
+{
+
+    public interface ITQueueWorker<T>
+    {
+        string GetTQueueName();
+        TargetRequestCompletionStatus TargetQueuePrepare(TargetQueue<T> tQueue);
+        TargetRequestCompletionStatus ProcessTargetRequest(TargetRequest tReq);
+        void TargetQueueFinish();
+        void LogRequestException(TargetRequest tReq);
+    }
+
+    public enum TQueueStatus
+    {
+        Idle = 0,
+        Waiting = 1,
+        Running = 2
+    }
+
+    /// <summary>
+    /// The TQueueControl holds queued TargetRequests in separate queues.  Each queue is destined for a specific "target" object.  When work is queued for 
+    /// a specific target, a worker object is instantiated.  The worker will take the next TargetQueue with queued requests and process them.
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+// ReSharper disable InconsistentNaming
+    public class TQueueControl<T>
+// ReSharper restore InconsistentNaming
+    {
+        //  Thread pool control
+        //
+        internal MonitorControl MC { get; set; }
+        internal object QueueLock = new object();
+
+        public delegate string GetRequestObjectNameDelegate(TargetRequest tReq);
+        public GetRequestObjectNameDelegate GetRequestObjectName;
+
+        public delegate T GetRequestObjectDelegate(TargetRequest tReq);
+        public GetRequestObjectDelegate GetRequestObject;
+
+<<<<<<< HEAD:MonitorWeb/MonitorLib/Control/TReqQueueControl.cs
+        internal Type RqstWorkerType = null;
+        //internal ITargetRequestWorker<T> RqstWorkerType = null;
+=======
+        internal ITQueueWorker<T> RqstWorkerType = null;
+>>>>>>> A LOT of method and property renaming to make the new queuing class more understandable.:MonitorWeb/MonitorLib/Control/TQueueControl.cs
+
+        public bool StopAllWorkers = false;
+
+        public int MaxWorkers { get; protected set; }   // Maximum number of worker threads
+        public int MaxIdleTime { get; protected set; }  // Max worker idle time (sec) before stopping the worker thread
+        public int NextStartDelay { get; protected set; } // Number of seconds to wait before starting another worker thread
+        public int SlowThreads { get; protected set; }  // Number of threads allowed to run slow requests
+
+        public readonly ConcurrentDictionary<string, TargetQueue<T>> CurrentTargetGroups = new ConcurrentDictionary<string, TargetQueue<T>>();
+        public readonly ConcurrentQueue<string> QueuedTargetGroups = new ConcurrentQueue<string>();
+
+        public readonly ConcurrentDictionary<int, TargetQueueWorker<T>> ActiveWorkerList = new ConcurrentDictionary<int, TargetQueueWorker<T>>();
+
+        // 
+        //  Queue management - Enqueue and Dequeue Methods
+        // 
+        public void EnqueueTargetRequest(TargetRequest tReq)
+        {
+            TargetQueue<T> destTQueue;
+            if (!CurrentTargetGroups.TryGetValue(GetRequestObjectName(tReq),
+                                                 out destTQueue)) // Is there an existing TargetQueue?
+            {
+                destTQueue = new TargetQueue<T>(GetRequestObjectName(tReq), GetRequestObject(tReq)); // No, create a new one
+                CurrentTargetGroups.TryAdd(GetRequestObjectName(tReq),
+                                           destTQueue);
+            }
+            destTQueue.EnqueueRequest(tReq); // Enqueue the TargetRequest into the proper group queue
+            SubmitTargetQueue(destTQueue); // Enqueue this target for processing by the next worker
+        }
+
+
+        public void SubmitTargetQueue(TargetQueue<T> destTQueue)
+        {
+            lock (QueueLock)
+            {
+                if (destTQueue.Status == TQueueStatus.Idle)
+                {
+                    if (destTQueue.RequestCount > 0)
+                    {
+                        destTQueue.Status = TQueueStatus.Waiting;
+                        QueuedTargetGroups.Enqueue(destTQueue.Name);
+                        if (ActiveWorkerList.Count < MaxWorkers)
+                        {
+                            TargetQueueWorker<T> newPWorker = new TargetQueueWorker<T>(this);
+                        }
+                    }
+                }
+            }
+        }
+
+
+        public TargetQueue<T> GetNextTargetQueue()
+        {
+            TargetQueue<T> queueWithWork = null;
+            lock (QueueLock)
+            {
+                string queueObjName = "";
+                QueuedTargetGroups.TryDequeue(out queueObjName);
+                if (CurrentTargetGroups.ContainsKey(queueObjName)) // Was a valid hashcode returned?
+                    queueWithWork = CurrentTargetGroups[queueObjName];
+            }
+            return queueWithWork;
+        }
+
+
+        //
+        //  Constructor
+        // 
+<<<<<<< HEAD:MonitorWeb/MonitorLib/Control/TReqQueueControl.cs
+        public TReqQueueControl(MonitorControl mc, int maxThreads, int maxIdleTime, int nextStartDelay, int slowThreads, Type tReqWorker)
+        //public TReqQueueControl(MonitorControl mc, int maxThreads, int maxIdleTime, int nextStartDelay, int slowThreads, ITargetRequestWorker<T> tReqWorker)
+=======
+        public TQueueControl(MonitorControl mc, int maxThreads, int maxIdleTime, int nextStartDelay, int slowThreads, ITQueueWorker<T> tReqWorker)
+>>>>>>> A LOT of method and property renaming to make the new queuing class more understandable.:MonitorWeb/MonitorLib/Control/TQueueControl.cs
+        {
+            MC = mc; // Save reference to monitor control
+            MaxWorkers = (maxThreads < 1) ? 1 : maxThreads; // Save supplied max worker count
+            MaxIdleTime = (maxIdleTime < 0) ? 0 : maxIdleTime;
+            NextStartDelay = (nextStartDelay < 0) ? 0 : nextStartDelay;
+            slowThreads = (slowThreads < 0) ? 0 : slowThreads;
+            SlowThreads = (slowThreads < MaxWorkers) ? slowThreads : MaxWorkers - 1;
+
+            RqstWorkerType = tReqWorker;
+        }
+    }
+
+
+    [Flags]
+    public enum TargetRequestCompletionStatus
+    {
+        Success = 0x00,
+        Failure = 0x01,
+        StopLoop = 0x02,
+        RequeueRequest = 0x04,
+        DisposeQueuedRequests = 0x08
+    }
+
+    /// <summary>
+    /// The TargetQueue holds the pending TargetRequests that have been queued for the destined "target" object
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    public class TargetQueue<T> : IDisposable
+    {
+        private readonly ConcurrentQueue<TargetRequest> _tReqQueue = new ConcurrentQueue<TargetRequest>();
+
+        public TQueueStatus Status = TQueueStatus.Idle;
+        public T DestinationObj { get; private set; }
+        public string Name { get; private set; }
+
+        public int RequestCount
+        { get { return _tReqQueue.Count; } }
+
+        public TargetRequest DequeueRequest()
+        {
+            TargetRequest tReq = null;
+            _tReqQueue.TryDequeue(out tReq);  // Remove the next request on the queue if one exists
+            return tReq;
+        }
+
+        public void EnqueueRequest(TargetRequest tReq)
+        {
+            _tReqQueue.Enqueue(tReq);
+        }
+
+        //  Constructors
+        //
+        public TargetQueue(string groupName, T destObject)
+        {
+            Name = groupName;
+            DestinationObj = destObject;
+        }
+
+        public void Dispose()
+        {
+            DestinationObj = default(T);
+        }
+    }
+
+
+    /// <summary>
+    /// The TargetQueueWorker is instantiated in a separate thread to process TargetRequest objects queued to the specific destined "target" object
+    /// </summary>
+    /// <typeparam name="T"></typeparam>
+    public class TargetQueueWorker<T>
+    {
+        public Thread MyThread = null; // Reference to this worker's thread entry     
+
+        protected TQueueControl<T> QControl { get; set; } // Reference to the controlling worker pool
+        public DateTime LastRequestTime = DateTime.Now; // Time when the last request was processed
+
+        private ITQueueWorker<T> tqWorker = null;
+
+
+        //  Queue worker methods
+        //
+        public void ProcessQueuedWork()
+        {
+            TargetQueue<T> currentTQueue = null;
+            TargetRequestCompletionStatus lastReqStatus = TargetRequestCompletionStatus.Success;
+
+            try
+            {
+                tqWorker =
+                    (ITQueueWorker<T>)
+                    Activator.CreateInstance(typeof(T), new object[] { QControl.MC, QControl });
+
+                LastRequestTime = DateTime.Now; // Record our startup time
+                while (QControl.StopAllWorkers == false)
+                {
+                    //  Look for the next TargetQueue with waiting requests
+                    //
+                    while ((currentTQueue = QControl.GetNextTargetQueue()) != null)
+                    // Check for any targetgroupqueue with work
+                    {
+                        TargetRequest tReq = null;
+                        currentTQueue.Status = TQueueStatus.Running;
+
+                        lastReqStatus = tqWorker.TargetQueuePrepare(currentTQueue);
+
+                        //  Process the all queued TargetRequest objects
+                        //
+                        if (lastReqStatus == TargetRequestCompletionStatus.Success)
+                        {
+                            while ((tReq = currentTQueue.DequeueRequest()) != null)
+                            {
+                                lastReqStatus = tqWorker.ProcessTargetRequest(tReq);
+
+                                if (lastReqStatus == TargetRequestCompletionStatus.Success) // Success - Move to the next state
+                                {
+                                    tReq.MoveToNextStage(TargetRequestState.MoveToNextState);
+                                }
+                                else
+                                {
+                                    tReq.MoveToCompletion();
+
+                                    if ((lastReqStatus & TargetRequestCompletionStatus.StopLoop) ==
+                                        TargetRequestCompletionStatus.StopLoop) // StopLoop - Exit the loop if needed
+                                        break;
+                                }
+                            }
+                        }
+
+                        // After exiting the request processing loop -- check if all remaining requests should be disposed
+                        //
+                        if ((lastReqStatus & TargetRequestCompletionStatus.DisposeQueuedRequests) ==
+                            TargetRequestCompletionStatus.DisposeQueuedRequests)
+                        {
+                            while ((tReq = currentTQueue.DequeueRequest()) != null)
+                            {
+                                tReq.MoveToCompletion(true); // Cancel this TargetRequest by marking it complete
+                                LastRequestTime = DateTime.Now; // We have processed a request
+                            }
+                        }
+
+                        //  Mark the group idle and then try requeuing the group.  That only works if the queued request count > 0
+                        //
+                        currentTQueue.Status = TQueueStatus.Idle; // Mark this group as idle
+                        QControl.SubmitTargetQueue(currentTQueue);
+                    }
+
+                    //  when there is no work, sleep for a bit if it hasn't been too long since we did work
+                    //
+                    lock (QControl.MC.SleepLock)
+                        Monitor.Wait(QControl.MC.SleepLock);
+
+                    //TODO: Add max idle time test!   Break if too idle
+                }
+            }
+
+            finally
+            {
+                //  Shutdown this thread and cleanup - regardless of what happens
+                //
+                lock (QControl.QueueLock)
+                {
+                    TargetQueueWorker<T> wrkObj;
+                    QControl.ActiveWorkerList.TryRemove(this.GetHashCode(), // Remove us from the active thread list
+                                                        out wrkObj);
+                }
+            }
+
+        }
+
+
+        //  Constructors
+        //
+        public TargetQueueWorker(TQueueControl<T> tQueueCtl)
+        {
+            QControl = tQueueCtl;
+            MyThread = new Thread(ProcessQueuedWork);
+            MyThread.IsBackground = true;
+            QControl.ActiveWorkerList.TryAdd(this.GetHashCode(),
+                                             this);
+            MyThread.Start();
+        }
+    }
+
+}

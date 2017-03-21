@@ -1,0 +1,203 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+
+<collector>
+
+	<global>
+		<identification name="config3dev.xml" description="Trial configuration A"/>
+		
+		<repository implementor="TargetSql" server="(Local)" database="FSSqlServerStatusDev" />
+    <!-- <repository instance="PBG1SQL01S514\FSSMON" database="FSSqlServerStatusDev" /> -->
+    <!-- <repository instance="PBG1SQL01V335\DBA_120_V335" database="FSSqlServerStatus" /> -->
+
+		<settings>
+      <queue maxThreads="6" maxIdleSeconds="30" startNewDelay="5" slowThreads="3" fastFirst="true" throttle="false" />
+      <resources  maxMemoryMB="2500" />
+			<target  maxOpenAttempts="3" />
+      <stdQueries path="C:\Projects\XyWin\XyWinCollector\DataCollector\MirrorCollector\RepositorySQL.xml" />
+		</settings>
+
+    <modules>
+      <module path="CollectorCore.Sql.dll" name="SQL" enabled="true" />
+      <module path="CollectorCore.WMI.dll" name="WMI" enabled="true" />
+      <!--
+      <module path="Monitor.Plugin.LogShipping.dll" enabled="false"/>
+      <module path="Monitor.Plugin.SqlMirroring.dll" enabled="true" />
+      <module path="Monitor.Plugin.Replication.dll" enabled="true" />
+      <module path="Monitor.Plugin.Dbinfo.dll" />
+      <module path="Monitor.Plugin.DbinfoWmi.dll" />
+      -->
+    </modules>
+
+    <queues>
+			<queue name="[Default]" maxThreads="1" throttle="true" />
+			<queue name="[Persist]" maxThreads="1"  />
+      <queue name="WmiQueue" maxThreads="1"  throttle="true" />
+      <queue name="ConnectivityQueue" maxThreads="1"  />
+    </queues>
+		
+		<schedules>
+			<schedule name="Every 3min"  repeat="00:03:00"/>
+			<schedule name="Every 10min" repeat="00:10:00" start="00:00:05" end="23:00:00" enabled="true" />
+			<schedule name="Every 15min" repeat="00:15:00" start="00:00:03" end="23:00:00" enabled="true" />
+			<schedule name="Every 20min" repeat="00:20:00" start="00:00:03" end="23:00:00" enabled="true" />
+			<schedule name="Hourly" repeat="01:00:00" />
+			<schedule name="Every2hr" repeat="02:00:00" />
+      <schedule name="Every4hr" repeat="04:00:00" />
+      <schedule name="Every8hr" repeat="08:00:00" />
+      <schedule name="Daily" repeat="1.00:00:00" />
+      <schedule name="SchedBackupInfo" repeat="01:30:00">
+        <window start="00:00:00" end="04:00:00" repeat="02:00:00"/>
+        <window start="04:00:00" end="10:00:00" repeat="01:00:00"/>
+        <window start="10:00:00" end="1.00:00:00" />
+      </schedule>
+		</schedules>
+		
+		<phaseLists>
+			<phaseList name="CCA">
+				<phase name="CollectObservations"/>
+				<phase name="Configure"/>
+				<!--<phase name="Analyze"/>-->
+			</phaseList>
+		</phaseLists>
+		
+		<infoLists>
+			<infoList name="ActiveInstances"  path="{$infoList:AllInstances8}" />
+			<!--
+      <infoList name="ActiveInstances2" path="{$query:Info.Databases:Name}" />
+			<infoList name="ActiveInstances3" path="{$query:SqlDbInfo:Info.InstanceProperties:ServerName}" />
+      -->
+			<infoList name="ActiveInstances4" path="{$repository:$site:TargetSql:Name}" />
+			<infoList name="ActiveInstances6" path="{$repository:Cache:SqlInstancesRaw:FullInstanceName}" />
+      <infoList name="ActiveInstances7" path="{$repository:Inventory:Targets:Name,ID,FailCount,Type:[Type]=1 AND [FailCount]&lt;3}" />
+      <infoList name="ActiveInstances8" >
+          <![CDATA[
+    SELECT ID,[Type]
+      FROM {$repository:Inventory.Targets}
+      WHERE ([Type] = 2) AND (FailCount < 3)
+			    ]]>
+      </infoList>
+      <infoList name="ActiveServers1"   path="{$repository:Inventory:Targets:Name:[Type]=2 AND [FailCount]&lt;3}" />
+      <infoList name="ServerCandidates" path="{$repository:Inventory:ServerCandidates:FQDName}" />
+      
+      <infoList name="ActiveInstances7B" path="{$repository:Inventory:Targets:Name:[Type]=1 AND [FailCount]&lt;3}" >
+        
+        
+        <!-- The first 2 columns of baseQuery are assumed to be name and ID  -->
+        <!-- sourceQuery defaults to baseQuery  -->
+        <extraCol name="DatabaseName" sourceCol="name" sourceQuery="Databases"/>
+        <extraCol name="code" sourceCol="ID" />
+        <baseQuery>
+          <![CDATA[
+    SELECT target_name, target_code, extra_1, extra_2, ...
+			    ]]>
+        </baseQuery>
+        <extraInfo name="Databases">
+          <![CDATA[
+    SELECT target_code, extra_1, extra_2, ...
+			    ]]>
+        </extraInfo>
+      </infoList>
+      
+    </infoLists>
+
+    <queryDefinitions dir="C:\Projects\XyWin\XyWinCollector\DataCollector\MirrorCollector\">
+      <queryDefinition path="DbInfoCollector" name="DbInfo"/>
+      <queryDefinition path="DbInfoWmiCollector" />
+      <queryDefinition path="ReplCollector" />
+      <queryDefinition path="MirrorCollector" />
+      <!--<queryDefinition path="LogShipCollector" />-->
+    </queryDefinitions>
+  
+	</global>
+  
+  <queryGroups>
+    <queryGroup name="DbInfo-Backup" queryDefinition="DbInfo"  >
+      <query queryName="Info.BackupSet" />
+      <query queryName="Info.BackupMediaSet" />
+      <query queryName="Info.BackupMediaFamily" />
+      <query queryName="Info.BackupFile" />
+      <query queryName="Info.BackupFileGroup" />
+    </queryGroup>
+    <queryGroup name="DbInfo-Instance" queryDefinition="DbInfo" >
+      <query queryName="Info.InstanceProperties" queryDefinition="DbInfo" />
+      <query queryName="Info.InstancePropertiesReg" />
+      <query queryName="Info.SysServers" />
+      <query queryName="Info.MasterFiles"  order="first"/>
+      <query queryName="Info.Databases" />
+      <query queryName="Info.DatabaseMirroring" />
+      <query queryName="Info.Repl" />
+    </queryGroup>
+    <queryGroup name="DbInfo-AlwaysOn"  queryDefinition="DbInfo" >
+      <query queryName="Info.AvailabilityGroups" />
+      <query queryName="Info.AGDatabasesCluster" />
+      <query queryName="Info.AGReplicaStates" />
+      <query queryName="Info.HadrCluster" />
+      <query queryName="Info.HadrClusterMembers" />
+      <query queryName="Info.HadrReplicaNodes" />
+      <query queryName="Info.HadrDatabaseReplStates" />
+      <query queryName="Info.HadrAGReplStates" />
+    </queryGroup>
+    <queryGroup name="DbInfo-IndexHealth"  queryDefinition="DbInfo" >
+      <query queryName="Info.IndexOperationalStats" />
+      <query queryName="Info.IndexUsageStats" />
+      <query queryName="Info.IndexMissingGroupStats" />
+      <query queryName="Info.IndexMissingDetails" />
+      <query queryName="Info.IndexMissingGroupsColumns" />
+    </queryGroup>
+  </queryGroups>
+ 
+	<tasks>
+		<!-- General data collection -->
+    <task name="DBInfo"
+			  plugin="DbInfoCollector"
+			  infoList="ActiveInstances7"
+			  enabled="true" >
+      <work schedule="Every2hr"  phase="Configure" />
+    </task>
+
+    <task name="DBBackup"
+			  infoList="ActiveInstances7"
+			  enabled="true" >
+      <work schedule="Every8hr"         phase="Configure" queryGroup="DbInfo-Instance"/>
+      <work schedule="SchedBackupInfo"  phase="Configure" queryGroup="DbInfo-Backup"/>
+      <work schedule="Hourly"           phase="Configure" queryGroup="DbInfo-AlwaysOn"/>
+      <work schedule="Every4hr"         phase="Configure" queryGroup="DbInfo-IndexHealth"/>
+    </task> -->
+
+    <task name="DBInfoWmi"
+			  plugin="DbInfoWmiCollector"
+			  infoList="ActiveServers1"
+			  enabled="true" >
+			<work schedule="Daily"  phase="Configure" queue="WmiQueue" />
+		</task>
+
+		<!-- Log shipping -->
+		<task name="LogShip"
+			  plugin="LogShipCollector"
+			  infoList="ActiveInstances7"
+			  enabled="false" >
+			<work schedule="Hourly"  phase="discover" enabled="true" />
+			<work schedule="Every 3min"  phaseList="CCA" />
+		</task>
+
+		<!-- Database mirroring -->
+		<task name="DB Mirror"
+			  plugin="MirrorCollector"
+			  infoList="ActiveInstances7"
+			  enabled="false" >
+			<work schedule="Hourly"  phase="discover" enabled="true"  />
+			<work schedule="Every 15min"  phaseList="CCA" />
+		</task>
+
+		<!-- Database replication -->
+		<task name="DB Repl"
+			  plugin="ReplCollector"
+			  infoList="ActiveInstances7"
+			  enabled="false" >
+			<work schedule="Hourly"  phase="discover" enabled="true" />
+			<work schedule="Every 20min"  phaseList="CCA" />
+		</task>
+
+	</tasks>
+	
+</collector>

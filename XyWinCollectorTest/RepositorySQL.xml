@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<standardSQL>
+	<sqls>
+		<sql name="CreateTable">
+			<![CDATA[
+{{table:table}		CREATE TABLE {table.schemaName}.{table.tableName} (
+			{{tablecolumns::,}[{columnName}] {persistDataSpec} {not} NULL  
+			}
+{{indexClustered}			CONSTRAINT [PK_{tableName}] PRIMARY KEY CLUSTERED
+				({{columns::,}[{indexColName}] {collate}}) 
+			WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, 
+						ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+}				) ON [PRIMARY]
+				
+{{indexNonClustered}
+		CREATE NONCLUSTERED INDEX [IX_{table.tableName}_{idxName}] ON {table.schemaName}.{table.tableName} 
+		({{columns::,}[{indexColName}] {collate}}) 
+			WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, 
+				DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+}
+}
+			]]>
+		</sql>
+
+		<sql name="AppendDataRows">
+			<![CDATA[
+		INSERT INTO {table.schemaName}.{table.tableName} 
+					({{tablecolumns:,}[{columnName}]}) 
+			VALUES ({{tablecolumns:,}@P{paramNumber}})		
+			]]>
+		</sql>
+
+
+		<sql name="MergeDataRows">
+			<![CDATA[
+		DECLARE @tmp int; 
+		SELECT	@tmp=COUNT(*) FROM {schemaName}.{tableName} WHERE 
+	{				{comma}[{columnName}]=@P{paramNumber} }
+
+		IF @tmp>0
+		  BEGIN
+			UPDATE {tableName}
+				SET
+	{				{comma}[{columnName}]=@P{paramNumber}  }
+				WHERE 
+	{		        {comma}[{columnName}]=@P{paramNumber}  }
+		  END 
+		ELSE 
+		  BEGIN
+				sbCmd.Append(AppendDataSql);
+		  END
+			]]>
+		</sql>
+
+		<sql name="AppendDataRowsXML">
+			<![CDATA[
+		DECLARE @idoc INT;
+		EXEC sp_xml_preparedocument @idoc OUTPUT, @xmlPx;
+
+		WITH XMLin AS (
+			SELECT
+	{CL				{comma}[{columnName}]  }
+				FROM OPENXML(@idoc, '/NewDataSet/Table', 2)
+					WITH (
+	{CL					{comma}[{columnName}] {persistDataSpec} 'P{paramNumber}' }
+						)
+					)
+		INSERT INTO {tableName} 
+					(
+	{CL			{comma}[{columnName}]  }
+					) 
+			SELECT
+					{comma}syscols ...
+	{CL				{comma}@P{paramNumber}  }
+				FROM XMLin;
+			
+		EXEC sp_xml_removedocument @idoc;
+			]]>
+		</sql>
+	</sqls>
+</standardSQL>

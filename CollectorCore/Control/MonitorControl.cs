@@ -1,0 +1,261 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.Concurrent;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+
+using AlgerSoftwareDesigns.AlgerLib;
+
+namespace CollectorCore
+{
+    public class CachePlaceHolder
+    {
+        public string ReservedName;
+
+        public CachePlaceHolder(string fullObjName)
+        {
+            ReservedName = fullObjName;
+        }
+    }
+
+    public class MonitorControl
+    {
+        // 
+        //  Private storage
+        //
+        private delegate int RunWorkDelegate(ConfigTask pTaskConfig, TaskDefinition pwc);
+
+        //  
+        //  Public fields
+        //
+        public readonly string Version = "3.1";  // Version of data collector
+
+        public bool flgShutdown = false; // Set true to stop work
+
+        //
+        //  Properties - Public 
+        //
+        public object SleepLock = new object();
+
+        public ConfigMonitor MConfig = new ConfigMonitor(); // Reference to monitor configuration parameters
+        public ParseConfig Parser = null; // Reference to the XML parsing methods
+        public ModuleManager ModMgr { get; set; }
+
+        public RepDbControlBase MCDbConn { get; set; }
+
+        public string Site { get; set; }    
+
+        //  Value Collections
+        //
+        public DvrGroupList VcMonitorControl { get; set; }   // Global information about this montoring session
+
+        //  Task and worker pools
+        //
+        public Dictionary<string, TQueueControllerBase> DefinedQueueControllers = new Dictionary<string, TQueueControllerBase>();
+
+        public TQueueControllerBase WorkQueueStandard = null;
+        public TQueueControllerBase WorkQueueDefault = null;
+        public TQueueControllerBase WorkQueuePersist = null;
+        public TQueueControllerBase WorkQueueCompletion = null;
+
+        //
+        //  Configuration information from the XML
+        //
+        public List<ConfigTask> DefinedConfigTasks = new List<ConfigTask>(); 
+
+        public List<TaskDefinition> DefinedTaskDefs = new List<TaskDefinition>();  // The list of individually schedulable task
+
+        public Dictionary<string, List<TaskPhase>> DefinedPhaseLists =
+            new Dictionary<string, List<TaskPhase>>(StringComparer.CurrentCultureIgnoreCase);
+
+        public Dictionary<string, TaskSchedule> DefinedSchedules =
+            new Dictionary<string, TaskSchedule>(StringComparer.CurrentCultureIgnoreCase);
+
+        //
+        //  Modules, providers, and derived objects
+        //
+        public Dictionary<string, string> DefinedProviderNames = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase); // List of provider names
+
+        public Dictionary<string, Assembly> DefinedAssemblies = new Dictionary<string, Assembly>(StringComparer.CurrentCultureIgnoreCase);  // OLD: Assembly info
+        public Dictionary<string, ConfigModule> DefinedProviders = new Dictionary<string, ConfigModule>(StringComparer.CurrentCultureIgnoreCase); // List of configured providers 
+
+        public Dictionary<string, Dictionary<string, DerivedClassInfo>> DefinedDerivedProviderClasses =
+            new Dictionary<string, Dictionary<string, DerivedClassInfo>>(StringComparer.InvariantCultureIgnoreCase); // List of valid base & derived classes
+
+        public Dictionary<string, Dictionary<string, DerivedClassInfo>> DefinedDerivedClasses =
+            new Dictionary<string, Dictionary<string, DerivedClassInfo>>(StringComparer.InvariantCultureIgnoreCase); // List of valid base & derived classes
+
+        public Dictionary<string, Type> DefinedPatternDirectives = new Dictionary<string, Type>(StringComparer.CurrentCultureIgnoreCase); // List of all PatternDirective derived classes
+
+        //
+        //  Query objects
+        //
+        //  List of query XML definitions
+        public Dictionary<string, ConfigQueryDefinition> DefinedQueryDefs = 
+            new Dictionary<string, ConfigQueryDefinition>(StringComparer.CurrentCultureIgnoreCase);
+
+        //  List of queries by (whatever)
+        public readonly ConcurrentDictionary<string, Dictionary<string, ConfigQuery>> DefinedQueriesByQDefQName =
+            new ConcurrentDictionary<string, Dictionary<string, ConfigQuery>>(StringComparer.CurrentCultureIgnoreCase); 
+
+        public readonly ConcurrentDictionary<string, Dictionary<string,ConfigQuery>> DefinedQueriesByQNameQDef =
+            new ConcurrentDictionary<string, Dictionary<string, ConfigQuery>>(StringComparer.CurrentCultureIgnoreCase);
+
+
+        //  Query groups 
+        public Dictionary<string, ConfigQueryGroup> DefinedQueryGroups = new Dictionary<string, ConfigQueryGroup>(StringComparer.CurrentCultureIgnoreCase);
+
+        public Dictionary<string, string> DefinedStandardQueries = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
+
+        public Dictionary<string, ConfigInfoList> DefinedInfoLists = new Dictionary<string, ConfigInfoList>(StringComparer.CurrentCultureIgnoreCase);
+
+        //
+        //  Cache
+        //
+        public object ObjectCacheLock = new object();
+
+        private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, object>> _objectCache =
+            new ConcurrentDictionary<string, ConcurrentDictionary<string, object>>(StringComparer.CurrentCultureIgnoreCase);
+
+        //
+        //  Error objects
+        //
+        private object _errLock = new object(); // Lock object for single threading access
+        public List<string> ErrMsgs = new List<string>(); // Add error messages to this list 
+
+
+        //
+        //  Properties
+        //
+
+        public string RepoConnectionString // Return a connection string
+        {
+            get
+            {
+                return ALSqlDB.BuildSqlConnectionString
+                    (
+                        MConfig.RepoInstanceName,
+                        MConfig.RepoDatabaseName,
+                        MConfig.RepoCredentials
+                    );
+            }
+        }
+
+        public bool MemLimitReached
+        {
+            get { return System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 > MConfig.MaxMemoryLimit; }
+        }
+
+
+        // =================================================================== 
+        //
+        //  Methods
+        //
+        // =================================================================== 
+
+        /// <summary>
+        /// Retrieve the requested cached objectif it exists.  If it does not exist, invoke the supplied lambda function to create the needed object.
+        /// When a new object is created, it is placed on in the cache and will satisfy future requests.  While the new object is being created, concurren requests
+        /// for that object will wait until the new object is successfully placed in the cache.
+        /// </summary>
+        /// <param name="objClass">Name of the object type</param>
+        /// <param name="objName">String name of the instance of objClass</param>
+        /// <param name="createNewObj">Lambda function that creates a new instance of the needed object</param>
+        /// <returns>Reference to the cached object</returns>
+        public object GetCachedObject(string objClass, string objName, Func<object> createNewObj )
+        {
+            object cachedObj;
+
+            lock(ObjectCacheLock)
+            {
+                if (!_objectCache.ContainsKey(objClass))
+                    _objectCache.AddOrUpdate(objClass, new ConcurrentDictionary<string, object>(StringComparer.CurrentCultureIgnoreCase), (tKey, tVal) => null);
+
+                if (_objectCache[objClass].ContainsKey(objName))
+                {
+                    while ((cachedObj = _objectCache[objClass][objName]) is CachePlaceHolder)
+                    {
+                        Monitor.Wait(ObjectCacheLock);
+                    }
+                    return cachedObj;
+                }
+                else
+                {
+                    cachedObj = new CachePlaceHolder(string.Format("{0}:{1}", objClass, objName));
+                    _objectCache[objClass].AddOrUpdate(objName, cachedObj, (oName, oValue) => null);
+                }
+            }
+
+            //  We have reserved our right to create the new object
+            //
+            cachedObj = createNewObj(); // Create the new object for cache outside the lock
+
+            //  Re-acquire the lock, replace the CachePlaceHolder with the correct object and re-activate any threads waiting for this object
+            lock (ObjectCacheLock)
+            {
+                _objectCache[objClass].AddOrUpdate(objName, cachedObj, (oName, oValue) => cachedObj);
+                Monitor.PulseAll(ObjectCacheLock);
+            }
+            
+            return cachedObj;
+        }
+
+
+        /// <summary>
+        /// Add an error message to the collection then return a bool status
+        /// </summary>
+        /// <param name="errMsg"></param>
+        /// <param name="retStatus">bool status to be returned to th caller</param>
+        /// <returns></returns>
+        public bool AddErrorMsg(string errMsg, bool retStatus = false)
+        {
+            lock (_errLock)
+            {
+                ErrMsgs.Add(string.Format("{0}  {1}", DateTime.Now, errMsg));
+            }
+            return retStatus;
+        }
+
+
+        /// <summary>
+        /// ScheduleWork will periodically cycle through the task list looking for work that can be scheduled at that time.
+        /// </summary>
+        public void ScheduleWork()
+        {
+            TaskScheduler wrkSched = new TaskScheduler(this);
+
+            wrkSched.ScheduleWork();
+        }
+
+
+
+        // =================================================================== 
+        //
+        //  Constructor
+        //
+        // =================================================================== 
+        //
+        public MonitorControl(string xmlPath, string defaultPath) : this()
+        {
+            Parser.ParseConfigXML(xmlPath, defaultPath); // Parse the monitor control XML config file
+            Parser.ParseStandardQueries(MConfig.PathStandardQueries, "");
+
+            Dictionary<string, string> monitorInfo = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase){
+                { "Site", Site },
+                { "Name", MConfig.Name },
+                { "TaskCount", DefinedTaskDefs.Count.ToString() },
+                { "RepoProvider", MConfig.RepoProviderName },
+                { "ConnectionString", RepoConnectionString }
+            };
+
+            VcMonitorControl = new DvrGroupList("MC", monitorInfo, monitorInfo.Keys.ToList());
+        }
+
+        public MonitorControl()
+        {
+            Site = "Site";  // Default site name
+            Parser = new ParseConfig(this); // Instantiate the XML parser object
+        }
+    }
+}

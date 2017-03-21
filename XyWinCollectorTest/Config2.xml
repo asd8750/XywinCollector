@@ -1,0 +1,83 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+
+<collector>
+
+	<modules>
+		<module path="CollectorCore.Sql.dll" configPath="TBD" />
+		<module path="Monitor.Plugin.LogShipping.dll" enabled="yes"/>
+		<module path="Monitor.Plugin.SqlMirroring.dll" />
+		<module path="Monitor.Plugin.Replication.dll" />
+		<module path="Monitor.Plugin.Dbinfo.dll" />
+	</modules>
+
+	<global>
+		<identification name="config2" description="Trial configuration 1"/>
+		<repository instance="(local)\SQL12" database="FSSqlServerStatus" />
+		<schedules>
+			<schedule name="Every 3min"  repeat="00:03:00"/>
+			<schedule name="Every 10min" repeat="00:10:00" start="00:00:05" end="23:00:00" enabled="true" />
+			<schedule name="Every 15min" repeat="00:15:00" start="00:00:03" end="23:00:00" enabled="true" />
+			<schedule name="Every 20min" repeat="00:20:00" start="00:00:03" end="23:00:00" enabled="true" />
+			<schedule name="Hourly" repeat="01:00:00" />
+			<schedule name="Every 3 Hours" repeat="03:00:00" />
+			<schedule name="Daily" repeat="1.00:00:00" />
+		</schedules>
+		<phaseLists>
+			<phaseList name="CCA">
+				<phase name="Configure"/>
+				<phase name="CollectObservations"/>
+				<phase name="Analyze"/>
+			</phaseList>
+		</phaseLists>
+	</global>
+
+	<tasks>
+		<!-- General data collection -->
+		<task name="DBInfo"
+			  plugin="DbInfoCollector"
+			  container0="DbInfo"
+			  threadable="true"
+			  queryThreadable="true"
+			  enabled="true" >
+			<work schedule="Hourly"  phase="Configure" targetPath="/Site/FS/AllSqlInstances" />
+		</task>
+
+		<!-- Log shipping -->
+		<task name="LogShip"
+			  plugin="LogShipCollector"
+			  +container0="SqlLogShip" 
+			  threadable="true"
+			  run="true"
+			  queryThreadable="true"
+			  enabled="true" >
+			<work schedule="Hourly"  phase="discover" enabled="true" />
+			<work schedule="Every 3min"  phaseList="CCA" enabled="true" />
+		</task>
+
+		<!-- Database mirroring -->
+		<task name="DB Mirror"
+			  plugin="MirrorCollector"
+			  container0="SqlMirror"
+			  run="true"
+			  threadable="true"
+			  queryThreadable="true"
+			  enabled="true" >
+			<work schedule="Hourly"  phase="discover" enabled="true"  />
+			<work schedule="Every 3min"  phaseList="CCA" enabled="true" />
+		</task>
+
+		<!-- Database replication -->
+		<task name="DB Repl"
+			  plugin="ReplCollector"
+			  container0="SqlRepl"
+			  run="true"
+			  threadable="true"
+			  queryThreadable="true"
+			  enabled="true" >
+			<work schedule="Hourly"  phase="discover" enabled="false" />
+			<work schedule="Every 20min"  phaseList="CCA" enabled="false" />
+		</task>
+
+	</tasks>
+	
+</collector>

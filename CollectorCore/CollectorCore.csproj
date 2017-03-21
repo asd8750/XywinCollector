@@ -1,0 +1,158 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{838AD087-FA69-49EA-BB1B-D1CB7544CD6D}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>CollectorCore</RootNamespace>
+    <AssemblyName>CollectorCore</AssemblyName>
+    <TargetFrameworkVersion>v4.0</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug-PBG1SQL01S514|AnyCPU'">
+    <DebugSymbols>true</DebugSymbols>
+    <OutputPath>bin\Debug-PBG1SQL01S514\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <DebugType>full</DebugType>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <ErrorReport>prompt</ErrorReport>
+    <CodeAnalysisRuleSet>MinimumRecommendedRules.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="AlgerLib">
+      <HintPath>..\..\..\..\AlgerLib\AlgerUtils\obj\Debug\AlgerLib.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data.Linq" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Configuration\ConfigModule.cs" />
+    <Compile Include="Configuration\ConfigQueryDefinition.cs" />
+    <Compile Include="Configuration\ConfigInfoList.cs" />
+    <Compile Include="Configuration\ConfigQueryGroup.cs" />
+    <Compile Include="Configuration\ParseConfig.cs" />
+    <Compile Include="Configuration\ParseInfoList.cs" />
+    <Compile Include="Configuration\ParseStandardQueries.cs" />
+    <Compile Include="Control\TaskScheduler.cs" />
+    <Compile Include="Control\TaskRunner.cs" />
+    <Compile Include="Control\TaskUnits.cs" />
+    <Compile Include="Control\TQueueWorkerBase.cs" />
+    <Compile Include="Configuration\ConfigMonitor.cs" />
+    <Compile Include="Configuration\ParseMonitorControl.cs" />
+    <Compile Include="Configuration\TaskSchedule.cs" />
+    <Compile Include="Control\TQueueControllerBase.cs" />
+    <Compile Include="Control\TQueueWorkerCompletion.cs" />
+    <Compile Include="Control\TQueueWorkerTarget.cs" />
+    <Compile Include="Configuration\ParseQueriesXml.cs" />
+    <Compile Include="Configuration\ParseTasks.cs" />
+    <Compile Include="Lists\DVRGroupList.cs" />
+    <Compile Include="Lists\InfoList.cs" />
+    <Compile Include="Repository\RepDbControlBase.cs" />
+    <Compile Include="TextPatterns\PatternRoot.cs" />
+    <Compile Include="TextPatterns\PatternDirectives.cs" />
+    <Compile Include="TextPatterns\PatternTable.cs" />
+    <Compile Include="TextPatterns\PatternLoops.cs" />
+    <Compile Include="TextPatterns\PatternGroup.cs" />
+    <Compile Include="TextPatterns\PatternValue.cs" />
+    <Compile Include="Util\Impersonator.cs" />
+    <Compile Include="Control\MonitorControl.cs" />
+    <Compile Include="Control\ModuleManager.cs" />
+    <Compile Include="Control\TaskPhaseWorker.cs" />
+    <Compile Include="Configuration\ConfigTask.cs" />
+    <Compile Include="Control\TaskDefinition.cs" />
+    <Compile Include="Configuration\ConfigQuery.cs" />
+    <Compile Include="Queries\ResultSignatureCol.cs" />
+    <Compile Include="Queries\TargetBase.cs" />
+    <Compile Include="Queries\TargetList.cs" />
+    <Compile Include="Queries\TargetListCollection.cs" />
+    <Compile Include="Queries\TargetRequest.cs" />
+    <Compile Include="TextPatterns\TemplateParser.cs" />
+    <Compile Include="Util\XmlHelpers.cs" />
+    <Compile Include="Repository\RepCache.cs" />
+    <Compile Include="Repository\Repository.cs">
+      <SubType>Code</SubType>
+      <DependentUpon>Repository.dbml</DependentUpon>
+    </Compile>
+    <Compile Include="Repository\Repository1.designer.cs">
+      <DependentUpon>Repository.dbml</DependentUpon>
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+    </Compile>
+    <Compile Include="Repository\TableDef.cs" />
+    <Compile Include="Control\TQueueWorkerPersist.cs" />
+    <Compile Include="Status\CurrentAlerts.cs" />
+    <Compile Include="Repository\TableDefPersist.cs" />
+    <Compile Include="Util\JSONSerializer.cs" />
+    <Compile Include="Queries\TargetQueryBase.cs" />
+    <Compile Include="Properties\Settings.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+      <DependentUpon>Settings.settings</DependentUpon>
+    </Compile>
+    <Compile Include="Queries\ResultSignature.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Status\SerializableException.cs" />
+    <Compile Include="Status\StatusSummaryCtl.cs" />
+    <Compile Include="Util\ExtensionMethods.cs" />
+    <Compile Include="Util\SerializeIntoXML.cs" />
+    <Compile Include="TextPatterns\TextSubstitution.cs" />
+    <None Include="Repository\Repository.dbml">
+      <SubType>Designer</SubType>
+      <Generator>MSLinqToSQLGenerator</Generator>
+      <LastGenOutput>Repository1.designer.cs</LastGenOutput>
+    </None>
+    <None Include="Repository\Repository.dbml.layout">
+      <DependentUpon>Repository.dbml</DependentUpon>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="app.config" />
+    <None Include="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Service Include="{3259AA49-8AA1-44D3-9025-A0B520596A8C}" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Control\MonitorLibConfig.xml">
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
+       Other similar extension points exist, see Microsoft.Common.targets.
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target>
+  -->
+</Project>

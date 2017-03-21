@@ -1,0 +1,185 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<pluginConfig name="SqlDbIndex" >
+
+	<!-- Query Configuration Section -->
+	<queries provider="SqlServer"
+			 scope="Site">
+
+		<query name="Info.UserDatabases"
+			   phase="Configure"
+           scope="task"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="name" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+    SELECT name, database_id
+	    FROM sys.databases
+	    WHERE (database_id > 4) AND (state_desc = 'ONLINE')
+			]]>
+		</query>
+
+    
+		<query name="Info.IndexOperationalStats"
+			   phase="Collect"
+           targetList="{$query:Info.UserDatabases:name}"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="#CaptureDateTime" />
+					<key name="database_id" />
+					<key name="object_id" />
+					<key name="index_id" />
+					<key name="partition_number" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+USE [{$$name}];
+SELECT  SCH.[name] AS ObjSchema ,
+        OB.[name] AS ObjName ,
+        II.[name] AS IndexName ,
+        OB.[type] ,
+        DIOS.*
+  FROM  [{$$name}].sys.dm_db_index_operational_stats(DB_ID('ISISGlobalFED'), NULL, NULL, NULL) AS DIOS
+        INNER JOIN [{$$name}].sys.indexes II 
+            ON ( II.object_id = DIOS.object_id ) AND ( II.index_id = DIOS.index_id )
+        INNER JOIN [{$$name}].sys.objects OB 
+            ON ( II.object_id = OB.object_id ) AND ( OB.TYPE IN ( 'V', 'U' ) )
+        INNER JOIN [v].sys.schemas SCH 
+            ON ( SCH.schema_id = OB.schema_id ) 
+}
+      ]]>
+		</query>
+
+		<query name="Info.IndexUsageStats"
+			   phase="Collect"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="#CaptureDateTime" />
+					<key name="database_id" />
+					<key name="object_id" />
+					<key name="index_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+	DECLARE @CMD nvarchar(max);
+	WITH DbList AS (
+			SELECT 'SELECT SCH.[name] COLLATE SQL_Latin1_General_CP1_CI_AS AS ObjSchema, ' + CHAR(13) +
+          '   OB.[name] COLLATE SQL_Latin1_General_CP1_CI_AS AS ObjName, ' + CHAR(13) +
+          '   II.[name] COLLATE SQL_Latin1_General_CP1_CI_AS AS IndexName, ' + CHAR(13) +
+          '   OB.[type], DB_ID('''+SD.[name]+''') AS dbid, OB.object_id, II.index_id ' + CHAR(13) + 
+					'	FROM [' + SD.[name] + '].sys.indexes II ' + CHAR(13) +
+					'		INNER JOIN [' + SD.[name] + '].sys.objects OB ON (II.object_id = OB.object_id) AND (OB.TYPE IN (''V'',''U'')) ' + CHAR(13) +
+					'		INNER JOIN [' + SD.[name] + '].sys.schemas SCH ON (SCH.schema_id = OB.schema_id) '
+					AS DbCmd
+	        FROM    sys.sysdatabases SDB
+				INNER JOIN sys.databases SD
+					ON (SD.database_id = SDB.[dbid])
+	        WHERE   ( SDB.[dbid] > 4 )
+              AND ((SDB.[status] & (32 + 64 + 128 + 256 + 512 + 1024 + 2048 + 4096 + 32768)) = 0)
+              )
+	SELECT @CMD=STUFF((SELECT 'UNION ALL ' + CHAR(13) + DbCmd AS 'data()' 
+		FROM DbList FOR XML PATH(''),TYPE).value('text()[1]','nvarchar(max)' ), 1, 11, N'');
+	SET @CMD = 'WITH IDX AS ( ' + CHAR(13) + @CMD +
+				'		) ' + CHAR(13) +
+				'SELECT IDX.ObjSchema, IDX.ObjName, IDX.IndexName, IUS.* ' + CHAR(13) +
+				'	FROM sys.dm_db_index_usage_stats IUS ' + CHAR(13) +
+				'		LEFT OUTER JOIN IDX ON (IDX.dbid = IUS.database_id) AND (IDX.object_id = IUS.object_id) AND (IDX.index_ID = IUS.	index_id) ' + CHAR(13) +
+				'	WHERE IUS.database_id > 4 '
+	exec sp_executesql @CMD;
+
+			]]>
+		</query>
+
+		<query name="Info.IndexMissingGroupStats"
+			   phase="Collect"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="#CaptureDateTime" />
+					<key name="group_handle" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT * FROM sys.dm_db_missing_index_group_stats;
+			]]>
+		</query>
+
+		<query name="Info.IndexMissingDetails"
+			   phase="Collect"
+			   >
+			<columns>
+				<column name="#TargetCode"/>
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="#CaptureDateTime" />
+					<key name="index_handle" />
+				</index>
+				<index >
+					<key name="#TargetCode" />
+					<key name="database_id" />
+					<key name="object_id" />
+					<key name="#CaptureDateTime" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT * FROM sys.dm_db_missing_index_details;
+			]]>
+		</query>
+
+		<query name="Info.IndexMissingGroupsColumns"
+			   phase="Collect"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="#CaptureDateTime" />
+					<key name="index_handle" />
+				</index>
+				<index >
+					<key name="#TargetCode" />
+					<key name="index_group_handle" />
+					<key name="#CaptureDateTime" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT MIG.*, MIC.*, CASE WHEN MIC.column_usage = 'INCLUDE' THEN 1 ELSE 0 END isInclude
+	FROM sys.dm_db_missing_index_groups MIG
+		CROSS APPLY sys.dm_db_missing_index_columns(MIG.Index_handle) MIC
+		ORDER BY index_handle, isInclude, column_id;
+			]]>
+		</query>
+
+	</queries>
+</pluginConfig>

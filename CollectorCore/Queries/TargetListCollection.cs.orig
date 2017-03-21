@@ -1,0 +1,123 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace MonitorLib
+{
+
+    public class TargetListCollection
+    {
+        private MonitorControl _mc = null;
+
+        public Dictionary<string, string> TargetLists = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
+
+        //  Constructor
+        //
+        public TargetListCollection(MonitorControl mc)
+        {
+            _mc = mc;
+        }
+
+        //
+        //  Methods
+        //
+<<<<<<< HEAD
+        static public TargetList CreateTargetList(string listName, string trgtPath)
+        {
+            return null;
+        }
+
+
+
+        public TargetList FetchTargetList(string targetListName, TargetQueryBase trgtQuery, TaskPhase phase, List<string> nestList = null)
+=======
+        public TargetList FetchTargetList(string targetListName, TargetQueryBase trgtQuery, PluginPhase phase, List<string> nestList = null)
+>>>>>>> 90fd4856cf18dec792f004ee88cec9dbcc837645
+        {
+            if (nestList == null) nestList = new List<string>();
+
+            if (targetListName.Substring(0,
+                                         1) == "{")
+            {
+                MatchCollection tm = Regex.Matches(targetListName,
+                                                   @"^\{(?:([^:}]+?)(?:(\:|(?=(\}|$)))))+?\}$",
+                                                   RegexOptions.IgnoreCase);
+                //  Compound TargetList name -- Requires results of the earlier Regex.Match
+                //
+                if (tm.Count > 0)
+                {
+                    List<string> Caps = (from Capture cap in tm[0].Groups[1].Captures
+                        select cap.Value).ToList();
+
+                    switch (Caps[0].ToLower())
+                    {
+                        case "$targetlist":
+                            return FetchTargetList(Caps[1],
+                                                   trgtQuery,
+                                                   phase,
+                                                   nestList);
+
+                        case "$hier":
+                            return new TargetListHierachy(Caps[1]);
+
+                        case "$query":
+                            if (Caps.Count < 4)
+                                Caps.Insert(1,
+                                            "plugin");
+                            string schName = RepCache.GetSchemaName(Caps[1],
+                                                                    _mc.Site,
+                                                                    trgtQuery,
+                                                                    phase);
+                            return new TargetListQuery(schName,
+                                                       Caps[2],
+                                                       Caps[3],
+                                                       _mc);
+
+                        case "$repository":
+                            return new TargetListRepository(Caps[1],
+                                                            Caps[2],
+                                                            Caps[3],
+                                                            (Caps.Count > 4) ? Caps[4] : "",
+                                                            _mc);
+
+                        default:
+                            throw new ApplicationException(string.Format("Unknown TargetList type: {0}",
+                                                                         Caps[0]));
+                    }
+                }
+            }
+
+            //  
+            //  Simple TargetList name -- must be predefined earlier in the plugin configuration XML
+            //
+            if (targetListName.Substring(0,
+                                         1) == "/")
+            {
+                return FetchTargetList(string.Format("{{$hier:{0}}}",
+                                                     targetListName),
+                                       trgtQuery,
+                                       phase,
+                                       nestList);
+            }
+            else if (TargetLists.ContainsKey(targetListName))
+            {
+                if (nestList.Contains(targetListName))
+                    throw new ApplicationException(string.Format("Redundant TargetList expansion, \'{0}\'",
+                                                                 targetListName));
+                nestList.Add(targetListName);
+                return FetchTargetList(TargetLists[targetListName],
+                                       trgtQuery,
+                                       phase,
+                                       nestList);
+            }
+            else
+            {
+                throw new ApplicationException(string.Format("Unknown TargetList name, \'{0}\'",
+                                                             targetListName));
+            }
+        }
+
+    }
+}

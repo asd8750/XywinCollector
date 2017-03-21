@@ -1,0 +1,101 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+
+<collector>
+
+	<modules>
+		<module path="CollectorCore.Sql.dll" configPath="TBD" />
+		<module path="Monitor.Plugin.LogShipping.dll" enabled="yes"/>
+		<module path="Monitor.Plugin.SqlMirroring.dll" />
+		<module path="Monitor.Plugin.Replication.dll" />
+	</modules>
+
+	<global>
+		<identification name="config1" description="Trial configuration 1"/>
+		<repository instance="PBG1SQL01S514" database="FSSqlServerStatus" />
+		<schedules>
+			<schedule name="Every 2"  repeat="00:02:00"/>
+			<schedule name="Every 10" repeat="00:10:00" start="00:00:05" end="23:00:00" enabled="true" />
+			<schedule name="Hourly" repeat="01:00:00" />
+			<schedule name="Daily" repeat="1.00:00:00" />
+		</schedules>
+		<phaseLists>
+			<phaseList name="default">
+				<phase name="Configure"/>
+				<phase name="CollectObservations"/>
+				<phase name="Analyze"/>
+			</phaseList>
+		</phaseLists>
+	</global>
+		
+	<tasks>
+		<!-- General data collection -->
+		<task name="DBDiscovery"
+			  plugin="DBInformation"
+			  phase="discover"
+			  schedule="Hourly"
+			  threadable="true" 
+			  queryThreadable="true"
+			  enabled="false" />
+		
+		<!-- Log shipping -->
+		<task name="LogShip Discovery"
+			  plugin="LogShipCollector"
+			  container="SqlLogShip"
+			  phase="discover"
+			  schedule="Hourly" 
+			  threadable="true" 
+			  queryThreadable="true"
+			  enabled="true" />
+		
+		<task name="LogShip Status"
+			  plugin="LogShipCollector"
+			  container="SqlLogShip"
+			  phaseList="default"
+			  schedule="Every 2" 
+			  threadable="true" 
+			  runAfter="LogShip Discovery"
+			  queryThreadable="true"
+			  enabled="true" />
+		
+		<!-- Database mirroring -->
+		<task name="DB Mirror Discovery"
+			  plugin="MirrorCollector"
+			  container="SqlMirror"
+			  phase="discover"
+			  schedule="Hourly" 
+			  threadable="true" 
+			  queryThreadable="true"
+			  enabled="true" />
+		
+		<task name="DB Mirror Status"
+			  plugin="MirrorCollector"
+			  container="SqlMirror"
+			  phaseList="default"
+			  schedule="Every 2" 
+			  threadable="true" 
+			  queryThreadable="true"
+			  runAfter="DB Mirror Discovery"
+			  enabled="true" />
+		
+		<!-- Database replication -->
+		<task name="DB Repl Discovery"
+			  plugin="ReplCollector"
+			  container="SqlRepl"
+			  phase="discover"
+			  schedule="Hourly" 
+			  threadable="true" 
+			  queryThreadable="true"
+			  enabled="true" />
+		
+		<task name="DB Repl Status"
+			  plugin="ReplCollector"
+			  container="SqlRepl"
+			  phaseList="default"
+			  schedule="Every 2" 
+			  threadable="true" 
+			  queryThreadable="true"
+			  runAfter="DB Repl Discovery"
+			  enabled="true" />
+	</tasks>
+	
+</collector>

@@ -1,0 +1,214 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<pluginConfig name="DbInfoWmi" >
+		
+	<!-- Query Configuration Section -->
+	<queries provider="WMI" 
+			 scope="Site">
+
+		<query name="Info.WMIVolumes"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="DeviceID" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT * FROM Win32_Volume WHERE DriveType=3
+			]]>
+		</query>		
+		
+		<query name="Info.WMIMountPoints"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="Win32_Directory.Name" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT * FROM Win32_MountPoint
+			]]>
+		</query>		
+
+		<query name="Info.WMIDiskDrives"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="DeviceID" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	select * from Win32_DiskDrive
+			]]>
+		</query>		
+		
+		<query name="Info.WMIDiskDrivePhysicalMedia"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="Win32_PhysicalMedia.Tag" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	select * from Win32_DiskDrivePhysicalMedia
+			]]>
+		</query>
+
+		<query name="Info.WMIDiskDriveToDiskPartition"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="Win32_DiskDrive.DeviceID" order="ASC" />
+					<key name="Win32_DiskPartition.DeviceID" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	select * from Win32_DiskDriveToDiskPartition
+			]]>
+		</query>
+
+		<query name="Info.WMIDiskPartition"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="DeviceID" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	select * from Win32_DiskPartition
+			]]>
+		</query>
+
+		<query name="Info.WMILogicalDisk"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="DeviceID" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	select * from Win32_LogicalDisk
+			]]>
+		</query>
+
+		<query name="Info.WMILogicalDiskToPartition"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="Win32_DiskPartition.DeviceID" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	select * from Win32_LogicalDiskToPartition
+			]]>
+		</query>
+
+		<query name="Info.WMIOperatingSystem"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="CSName" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT * FROM Win32_OperatingSystem
+			]]>
+		</query>
+
+		<query name="Info.WMIComputerSystem"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="Name" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT * FROM Win32_ComputerSystem
+			]]>
+		</query>
+
+		<query name="Info.WMIPhysicalMemory"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="Tag" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT * FROM Win32_PhysicalMemory
+			]]>
+		</query>
+
+		<query name="Info.WMIProcessor"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="DeviceID" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT * FROM Win32_Processor
+			]]>
+		</query>
+
+	</queries>
+</pluginConfig>

@@ -1,0 +1,596 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<pluginConfig name="SqlDbInfo" >
+
+	<!-- Query Configuration Section -->
+	<queries provider="SqlServer"
+			 scope="Site">
+
+		<query name="Info.Databases"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="name" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT SDB.*
+		FROM sys.databases SDB
+			]]>
+		</query>
+
+		<query name="Info.DatabaseMirroring"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="database_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT SDBM.* 
+		FROM sys.database_mirroring SDBM
+			]]>
+		</query>
+
+		<query name="Info.Repl"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="name" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	DECLARE @BIGCMD nvarchar(max);
+   WITH    DBList
+              AS ( SELECT   name ,
+                            database_id ,
+                            is_published ,
+                            is_merge_published ,
+                            is_distributor ,
+                            [state] ,
+                            user_access ,
+                            source_database_id
+                   FROM     sys.databases
+                   WHERE    ( [state] = 0 )
+                            AND ( source_database_id IS NULL )
+                            AND ( user_access = 0 )
+                 ),
+            ReplList
+              AS ( SELECT   'SELECT * FROM (SELECT CONVERT(varchar(128),''' + name + ''') AS name, ' + LTRIM(STR(database_id)) + ' AS database_id, '
+                            + LTRIM(STR(is_published)) + ' AS is_published, ' + LTRIM(STR(is_merge_published)) + ' AS is_merge_published, '
+                            + LTRIM(STR(is_distributor)) + ' AS is_distributor, COUNT(*) AS is_subscriber ' + CHAR(13) + '		FROM [' + name
+                            + '].sys.objects ' + CHAR(13) + '		WHERE type=''U'' AND name=N''MSreplication_subscriptions'') RplData ' + CHAR(13)
+                            + '	WHERE is_published=1 or is_merge_published=1 or is_distributor=1 or is_subscriber<>0 ' AS DbCmd
+                   FROM     DBList
+                   WHERE    ( database_id > 4 )
+                 )
+        SELECT  @BIGCMD=STUFF((SELECT   'UNION ALL ' + CHAR(13) + DbCmd AS 'data()'
+                       FROM     ReplList
+                FOR   XML PATH('') ,
+                          TYPE).value('text()[1]', 'nvarchar(max)'), 1, 10, CHAR(13));
+	-- SET FMTONLY ON;
+	exec sp_executesql @BIGCMD;
+	-- SET FMTONLY OFF;
+			]]>
+		</query>
+
+		<query name="Info.SysServers"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="srvname" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+		SELECT *
+			FROM master.dbo.sysservers; 
+			]]>
+		</query>
+
+
+		<query name="Info.MasterFiles"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="database_id" />
+					<key name="file_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+		SELECT *
+		  FROM sys.master_files
+			]]>
+		</query>
+
+		<query name="Info.InstanceProperties"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+				</index>
+			</indexes>
+			<![CDATA[
+		SELECT  CAST(SERVERPROPERTY('ComputerNamePhysicalNetBIOS') AS VARCHAR(128)) AS NetBIOSName ,
+            CAST(SERVERPROPERTY('Edition') AS VARCHAR(128)) AS Edition ,
+            CAST(COALESCE(SERVERPROPERTY('InstanceName'), '') AS VARCHAR(128)) AS InstanceName ,
+            CAST(SERVERPROPERTY('MachineName') AS VARCHAR(128)) AS MachineName ,
+            CAST(SERVERPROPERTY('ProductLevel') AS VARCHAR(128)) AS ProductLevel ,
+            CAST(SERVERPROPERTY('ProductVersion') AS VARCHAR(128)) AS ProductVersion ,
+            CAST(SERVERPROPERTY('EngineEdition') AS VARCHAR(128)) AS EngineEdition ,
+            CAST(SERVERPROPERTY('ServerName') AS VARCHAR(128)) AS ServerName ,
+            CAST(( SELECT   MAX(SLG.createdate) AS InstDate
+               FROM     master.dbo.syslogins SLG
+               WHERE    SLG.[sid] IN ( 0x010100000000000512000000,
+                                       0x010100000000000514000000 )
+             ) AS DATETIME) AS InstDate ,
+        CAST(( SELECT TOP 1
+                        [VALUE]
+               FROM     sys.configurations
+               WHERE    name LIKE 'min server memory%'
+             ) AS INT) AS MemoryMin ,
+        CAST(( SELECT TOP 1
+                        [VALUE]
+               FROM     sys.configurations
+               WHERE    name LIKE 'max server memory%'
+             ) AS INT) AS MemoryMax
+			]]>
+		</query>
+
+		<query name="Info.InstancePropertiesReg"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+				</index>
+			</indexes>
+			<![CDATA[
+	BEGIN
+  -- {$query:tqName:tqDef}
+		DECLARE @keyName NVARCHAR(256);
+		DECLARE @instanceName NVARCHAR(256);
+		DECLARE @fullInstanceName NVARCHAR(512);
+		DECLARE @NetBIOSName NVARCHAR(256);
+
+		SELECT  @instanceName = ISNULL(CONVERT(NVARCHAR, SERVERPROPERTY('INSTANCENAME')), 'MSSQLSERVER');
+		SELECT  @fullInstanceName = CONVERT(NVARCHAR, SERVERPROPERTY('ServerNAME'));
+		SELECT  @NetBIOSName = CONVERT(NVARCHAR, SERVERPROPERTY('ComputerNamePhysicalNetBIOS'));
+
+		DECLARE @svcName NVARCHAR(256);
+		DECLARE @agentName NVARCHAR(256);
+
+		SET @svcName = CASE WHEN @instanceName = 'MSSQLSERVER' THEN 'MSSQLSERVER'
+							ELSE 'MSSQL$' + @instanceName
+					   END;
+		SET @agentName = CASE WHEN @instanceName = 'MSSQLSERVER' THEN 'SQLSERVERAGENT'
+							  ELSE 'SQLAgent$' + @instanceName
+						 END;
+
+		DECLARE @svcAcct NVARCHAR(256);
+		SET @keyName = 'SYSTEM\CurrentControlSet\services\' + @svcName;
+		EXEC master.dbo.xp_regread @rootkey = 'HKEY_LOCAL_MACHINE', @key = @keyName, @value_name = 'ObjectName', @value = @svcAcct OUTPUT
+
+		DECLARE @agentAcct NVARCHAR(256);
+		SET @keyName = 'SYSTEM\CurrentControlSet\services\' + @agentName;
+		EXEC master.dbo.xp_regread @rootkey = 'HKEY_LOCAL_MACHINE', @key = @keyName, @value_name = 'ObjectName', @value = @agentAcct OUTPUT
+
+		DECLARE @svcStartCode INT;
+		DECLARE @svcStart NVARCHAR(10);
+		SET @keyName = 'SYSTEM\CurrentControlSet\services\' + @svcName;
+		EXEC master.dbo.xp_regread @rootkey = 'HKEY_LOCAL_MACHINE', @key = @keyName, @value_name = 'Start', @value = @svcStartCode OUTPUT
+		SET @svcStart = CASE CONVERT(INT, @svcStartCode) WHEN 0 THEN 'Boot' WHEN 1 THEN 'System' WHEN 2 THEN 'Auto' WHEN 3 THEN 'Manual' WHEN 4 THEN 'Disabled' ELSE 'Unknown' END;
+
+		DECLARE @agentStart NVARCHAR(10);
+		SET @keyName = 'SYSTEM\CurrentControlSet\services\' + @agentName;
+		EXEC master.dbo.xp_regread @rootkey = 'HKEY_LOCAL_MACHINE', @key = @keyName, @value_name = 'Start', @value = @svcStartCode OUTPUT
+		SET @agentStart = CASE CONVERT(INT, @svcStartCode) WHEN 0 THEN 'Boot' WHEN 1 THEN 'System' WHEN 2 THEN 'Auto' WHEN 3 THEN 'Manual' WHEN 4 THEN 'Disabled' ELSE 'Unknown' END;
+
+		DECLARE @clusterName NVARCHAR(256);
+		EXEC master.dbo.xp_instance_regread N'HKEY_LOCAL_MACHINE', N'Cluster', N'ClusterName', @clusterName OUTPUT;
+
+		DECLARE @tcpPort NVARCHAR(256);
+		EXEC master.dbo.xp_instance_regread N'HKEY_LOCAL_MACHINE', N'Software\Microsoft\Microsoft SQL Server\MSSQLServer\SuperSocketNetLib\Tcp\IPAll', N'TcpPort', @tcpPort OUTPUT;
+
+		DECLARE @tcpDynamicPorts NVARCHAR(256);
+		EXEC master.dbo.xp_instance_regread N'HKEY_LOCAL_MACHINE', N'Software\Microsoft\Microsoft SQL Server\MSSQLServer\SuperSocketNetLib\Tcp\IPAll', N'TcpDynamicPorts', @tcpDynamicPorts OUTPUT;
+
+		DECLARE @backupDirectory NVARCHAR(256);
+		EXEC master.dbo.xp_instance_regread N'HKEY_LOCAL_MACHINE', N'Software\Microsoft\Microsoft SQL Server\MSSQLServer', N'BackupDirectory', @backupDirectory OUTPUT;
+
+		DECLARE @defaultData NVARCHAR(256);
+		EXEC master.dbo.xp_instance_regread N'HKEY_LOCAL_MACHINE', N'Software\Microsoft\Microsoft SQL Server\MSSQLServer', N'DefaultData', @defaultData OUTPUT;
+
+		DECLARE @defaultLog NVARCHAR(256);
+		EXEC master.dbo.xp_instance_regread N'HKEY_LOCAL_MACHINE', N'Software\Microsoft\Microsoft SQL Server\MSSQLServer', N'DefaultLog', @defaultLog OUTPUT;
+
+		SELECT  UPPER(CONVERT(VARCHAR(256), @clusterName)) AS ClusterName,
+				CONVERT(VARCHAR(256), @NetBIOSName) AS NetBIOSName,
+				CONVERT(VARCHAR(256), @fullInstanceName) AS FullInstanceName,
+				CONVERT(VARCHAR(256), @instanceName) AS InstanceName,
+				CONVERT(VARCHAR(256), @svcName) AS ServiceName,
+				CONVERT(VARCHAR(256), @svcAcct) AS ServiceAcct,
+				@svcStart AS ServiceStart,
+				CONVERT(VARCHAR(256), @agentName) AS AgentSvcName,
+				CONVERT(VARCHAR(256), @agentAcct) AS AgentAcct,
+				@agentStart AS AgentStart,
+				CONVERT(VARCHAR(256), @tcpPort) AS TcpPort,
+				CONVERT(VARCHAR(256), @tcpDynamicPorts) AS TcpDynamicPorts,
+				CONVERT(VARCHAR(256), @backupDirectory) AS BackupDirectory,
+				CONVERT(VARCHAR(256), @defaultData) AS DefaultData,
+				CONVERT(VARCHAR(256), @defaultLog) AS DefaultLog;
+	END;
+			]]>
+		</query>
+
+		<query name="Info.ClusterNodes"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="ClusterName" />
+					<key name="NodeName" />
+				</index>
+			</indexes>
+			<![CDATA[
+    DECLARE @RegValue NVARCHAR(256);
+    EXEC [master].[dbo].[xp_regread] @rootkey=N'HKEY_LOCAL_MACHINE', @key=N'Cluster', @value_name=N'ClusterName', @value=@RegValue OUTPUT;
+    SELECT CONVERT(VARCHAR(256), UPPER(@RegValue)) AS ClusterName, NodeName
+	    FROM sys.dm_os_cluster_nodes;
+      ]]>
+		</query>
+
+		<query name="Info.AvailabilityGroups"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="group_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+	IF (SERVERPROPERTY('IsHadrEnabled') IS NOT NULL) AND (SERVERPROPERTY('IsHadrEnabled') = 1)
+		SELECT * FROM sys.availability_groups;
+			]]>
+		</query>
+
+		<query name="Info.AGDatabasesCluster"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="group_id" />
+					<key name="group_database_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+	IF (SERVERPROPERTY('IsHadrEnabled') IS NOT NULL) AND (SERVERPROPERTY('IsHadrEnabled') = 1)
+		SELECT * FROM sys.availability_databases_cluster;
+			]]>
+		</query>
+
+		<query name="Info.AGReplicaStates"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="replica_id" />
+					<key name="group_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+	IF (SERVERPROPERTY('IsHadrEnabled') IS NOT NULL) AND (SERVERPROPERTY('IsHadrEnabled') = 1)
+		SELECT * FROM sys.availability_replicas;
+			]]>
+		</query>
+
+		<query name="Info.HadrCluster"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="cluster_name" />
+				</index>
+			</indexes>
+			<![CDATA[
+	IF (SERVERPROPERTY('IsHadrEnabled') IS NOT NULL) AND (SERVERPROPERTY('IsHadrEnabled') = 1)
+		SELECT * FROM sys.dm_hadr_cluster;
+			]]>
+		</query>
+
+		<query name="Info.HadrClusterMembers"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="member_name" />
+				</index>
+			</indexes>
+			<![CDATA[
+	IF (SERVERPROPERTY('IsHadrEnabled') IS NOT NULL) AND (SERVERPROPERTY('IsHadrEnabled') = 1)
+		SELECT * FROM sys.dm_hadr_cluster_members;
+			]]>
+		</query>
+
+		<query name="Info.HadrReplicaNodes"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="group_name" />
+					<key name="replica_server_name" />
+				</index>
+			</indexes>
+			<![CDATA[
+	IF (SERVERPROPERTY('IsHadrEnabled') IS NOT NULL) AND (SERVERPROPERTY('IsHadrEnabled') = 1)
+		SELECT * FROM sys.dm_hadr_availability_replica_cluster_nodes;
+			]]>
+		</query>
+
+		<query name="Info.HadrDatabaseReplStates"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="group_id" />
+					<key name="replica_id" />
+					<key name="database_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+	IF (SERVERPROPERTY('IsHadrEnabled') IS NOT NULL) AND (SERVERPROPERTY('IsHadrEnabled') = 1)
+		SELECT * FROM sys.dm_hadr_database_replica_states;
+			]]>
+		</query>
+
+		<query name="Info.HadrAGReplStates"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="group_id" />
+					<key name="replica_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+	IF (SERVERPROPERTY('IsHadrEnabled') IS NOT NULL) AND (SERVERPROPERTY('IsHadrEnabled') = 1)
+		SELECT * FROM sys.dm_hadr_availability_replica_states;
+			]]>
+		</query>
+
+		<query name="Info.IndexOperationalStats"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="#CaptureDateTime" />
+					<key name="database_id" />
+					<key name="object_id" />
+					<key name="index_id" />
+					<key name="partition_number" />
+				</index>
+			</indexes>
+			<![CDATA[
+	DECLARE @BIGCMD nvarchar(max);
+	WITH DbList AS (
+			SELECT 'SELECT SCH.[name] AS ObjSchema, OB.[name] AS ObjName, II.[name] AS IndexName, OB.[type], DIOS.* ' + CHAR(13) + 
+					'	FROM [' + SD.[name] + '].sys.dm_db_index_operational_stats(DB_ID('''+SD.[name]+'''), NULL, NULL, NULL) AS DIOS ' + CHAR(13) +
+					' 		INNER JOIN [' + SD.[name] + '].sys.indexes II ON (II.object_id = DIOS.object_id) AND (II.index_id = DIOS.index_id) ' + CHAR(13) +
+					'		INNER JOIN [' + SD.[name] + '].sys.objects OB ON (II.object_id = OB.object_id) AND (OB.TYPE IN (''V'',''U'')) ' + CHAR(13) +
+					'		INNER JOIN [' + SD.[name] + '].sys.schemas SCH ON (SCH.schema_id = OB.schema_id) '
+					AS DbCmd
+	        FROM    sys.sysdatabases SDB
+				    INNER JOIN sys.databases SD
+					    ON (SD.database_id = SDB.[dbid])
+	        WHERE   ( SDB.[dbid] > 4 )
+              AND ((SDB.[status] & (32 + 64 + 128 + 256 + 512 + 1024 + 2048 + 4096 + 32768)) = 0)
+              )
+	SELECT @BIGCMD=STUFF((SELECT 'UNION ALL ' + CHAR(13) + DbCmd AS 'data()' 
+		FROM DbList FOR XML PATH(''),TYPE).value('text()[1]','nvarchar(max)' ), 1, 11, N'');
+	exec sp_executesql @BIGCMD;
+      ]]>
+		</query>
+
+		<query name="Info.IndexUsageStats"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="#CaptureDateTime" />
+					<key name="database_id" />
+					<key name="object_id" />
+					<key name="index_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+	DECLARE @CMD nvarchar(max);
+	WITH DbList AS (
+			SELECT 'SELECT SCH.[name] AS ObjSchema, OB.[name] AS ObjName, II.[name] AS IndexName, OB.[type], DB_ID('''+SD.[name]+''') AS dbid, OB.object_id, II.index_id ' + CHAR(13) + 
+					'	FROM [' + SD.[name] + '].sys.indexes II ' + CHAR(13) +
+					'		INNER JOIN [' + SD.[name] + '].sys.objects OB ON (II.object_id = OB.object_id) AND (OB.TYPE IN (''V'',''U'')) ' + CHAR(13) +
+					'		INNER JOIN [' + SD.[name] + '].sys.schemas SCH ON (SCH.schema_id = OB.schema_id) '
+					AS DbCmd
+	        FROM    sys.sysdatabases SDB
+				    INNER JOIN sys.databases SD
+					    ON (SD.database_id = SDB.[dbid])
+	        WHERE   ( SDB.[dbid] > 4 )
+              AND ((SDB.[status] & (32 + 64 + 128 + 256 + 512 + 1024 + 2048 + 4096 + 32768)) = 0)
+              )
+	SELECT @CMD=STUFF((SELECT 'UNION ALL ' + CHAR(13) + DbCmd AS 'data()' 
+		FROM DbList FOR XML PATH(''),TYPE).value('text()[1]','nvarchar(max)' ), 1, 11, N'');
+	SET @CMD = 'WITH IDX AS ( ' + CHAR(13) + @CMD +
+				'		) ' + CHAR(13) +
+				'SELECT IDX.ObjSchema, IDX.ObjName, IDX.IndexName, IUS.* ' + CHAR(13) +
+				'	FROM sys.dm_db_index_usage_stats IUS ' + CHAR(13) +
+				'		LEFT OUTER JOIN IDX ON (IDX.dbid = IUS.database_id) AND (IDX.object_id = IUS.object_id) AND (IDX.index_ID = IUS.	index_id) ' + CHAR(13) +
+				'	WHERE IUS.database_id > 4 '
+	exec sp_executesql @CMD;
+
+			]]>
+		</query>
+
+		<query name="Info.IndexMissingGroupStats"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="#CaptureDateTime" />
+					<key name="group_handle" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT * FROM sys.dm_db_missing_index_group_stats;
+			]]>
+		</query>
+
+		<query name="Info.IndexMissingDetails"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"/>
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="#CaptureDateTime" />
+					<key name="index_handle" />
+				</index>
+				<index >
+					<key name="#TargetCode" />
+					<key name="database_id" />
+					<key name="object_id" />
+					<key name="#CaptureDateTime" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT * FROM sys.dm_db_missing_index_details;
+			]]>
+		</query>
+
+		<query name="Info.IndexMissingGroupsColumns"
+			   phase="Configure"
+			   >
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="#CaptureDateTime" />
+					<key name="index_handle" />
+				</index>
+				<index >
+					<key name="#TargetCode" />
+					<key name="index_group_handle" />
+					<key name="#CaptureDateTime" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT MIG.*, MIC.*, CASE WHEN MIC.column_usage = 'INCLUDE' THEN 1 ELSE 0 END isInclude
+	  FROM sys.dm_db_missing_index_groups MIG
+		  CROSS APPLY sys.dm_db_missing_index_columns(MIG.Index_handle) MIC
+		ORDER BY index_handle, isInclude, column_id;
+			]]>
+		</query>
+
+	</queries>
+</pluginConfig>

@@ -1,0 +1,222 @@
+﻿using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace CollectorCore
+{
+
+    //  Enum -- TaskPhase -- All the allowed phase names
+    //
+    public enum TaskPhase
+    {
+        NoPhase = 0,
+        Initialize,
+        Discover,
+        Configure,
+        Collect,
+        CollectObservations = Collect,
+        Analyze,
+        GenerateAlerts,
+        DataRollup,
+        Maintenance,
+        CloseDown
+    }
+
+
+    /// <summary>
+    /// TaskDefQuery is used to facilitate the schedule build of the queries in a task
+    /// </summary>
+    public class TaskDefQuery
+    {
+        public ConfigQuery TCnfQuery = null;
+        public int Group = 0;
+        public int PreQuelGate = -1; // 0 is the default starting gate
+        public int SequelGate = -1; // 1 is the default finish gate
+
+        public TaskDefQuery(ConfigQuery tQry)
+        {
+            TCnfQuery = tQry;
+        }
+    }
+
+
+    /// <summary>
+    /// TaskDefinition --  This object describes the information housed in an XML query file
+    /// </summary>
+    public class TaskDefinition
+    {
+        //  Configuration
+        //
+        public string Name; // Work unit name
+        public bool Enabled = false;
+
+        public string InfoListName = string.Empty;
+        public TQueueControllerBase WorkQueueCtl = null; // Reference to destination queue for target requests initiated by this task
+
+        //  Specific task configuration information
+        //
+        public List<TaskPhase> Phases { get; private set; } // List of phases for this task def
+        public List<string> QueryList { get; set; } // List of all the QueryLists for this task
+
+        //  General task config objects
+        //
+        public ConfigTask CnfTask;
+        public ConfigTaskWork CnfTaskWork;
+        public TaskSchedule CnfSchedule;
+
+        //  Execution plan
+        //
+        //public int GateCnt = 2; // Number of execution gates required
+        public readonly Dictionary<TaskPhase, Dictionary<string, TaskDefQuery>> PhaseTaskQueryList = 
+            new Dictionary<TaskPhase, Dictionary<string, TaskDefQuery>>();
+        public List<TaskUnitGate> TskGates = new List<TaskUnitGate>(); // List of defined TaskUnitGates for this task 
+
+        //  Operational information
+        //
+        public DateTime StartTime;
+        public DateTime NextStartTime;
+        public ConcurrentDictionary<int, TaskRunner> ActiveTasks = 
+            new ConcurrentDictionary<int, TaskRunner>(); // Active TaskUnitControllers for this task are added to this list
+
+
+        // =============================================================================
+        //
+        //  Methods
+        //
+
+       
+
+
+        // =============================================================================
+        //
+        //  Constructor
+        //
+        public TaskDefinition(MonitorControl mc, ConfigTask cfTsk, ConfigTaskWork cfTskWrk, bool enabled = true)
+        {
+
+            //  Task Identification  
+            //
+            Name = cfTskWrk.Name;
+            Enabled = false;    // default to disabled for now
+
+            CnfTask = cfTsk;
+            CnfTaskWork = cfTskWrk;
+
+            //  Setup the default info source and work queue
+            //
+            InfoListName = (!string.IsNullOrEmpty(cfTskWrk.InfoListName)) ? cfTskWrk.InfoListName : cfTsk.InfoListName;
+            WorkQueueCtl = cfTsk.WorkQueueCtl;
+
+            // Determine the list of querys for this work task from the supplied QueryGroup name
+            //
+            Phases = cfTskWrk.Phases;
+            QueryList = (cfTskWrk.QueryList.Count > 0)
+                ? cfTskWrk.QueryList
+                : (cfTsk.QueryList.Count > 0) ? cfTsk.QueryList : new List<string>();
+
+            foreach (string qgName in QueryList)
+            {
+                List<ConfigQuery> mbrQrys = new List<ConfigQuery>();
+
+                //  A QueryGroup has been selected
+                //
+                if (mc.DefinedQueryGroups.ContainsKey(qgName))
+                {
+                    mbrQrys = mc.DefinedQueryGroups[qgName].Members.Select(q => q.Value.CnfQry).Where(cq => Phases.Contains(cq.Phase)).ToList();
+                }
+
+                //  The query contents of a full query XML definition file have been selected
+                //
+                else if (mc.DefinedQueryDefs.ContainsKey(qgName))
+                {
+                    mbrQrys = mc.DefinedQueryDefs[qgName].CnfQrys.Where(cq => Phases.Contains(cq.Phase)).ToList();
+                }
+
+                //  Individually named single query
+                // 
+                // TODO: Implement individual query references
+
+                else
+                {
+                    mc.AddErrorMsg(string.Format("Unknown query list name: '{0}'", qgName));
+                }
+
+                //  Add the new queries to the big list
+                //
+                IEnumerable<IGrouping<TaskPhase, ConfigQuery>> phQueries = mbrQrys.GroupBy(q => q.Phase, q => q);
+
+                foreach (IGrouping<TaskPhase, ConfigQuery> tskGroup in phQueries)
+                {
+                    if (!PhaseTaskQueryList.ContainsKey(tskGroup.Key))
+                        PhaseTaskQueryList.Add(tskGroup.Key, new Dictionary<string, TaskDefQuery>(StringComparer.CurrentCultureIgnoreCase));
+                    foreach (ConfigQuery tQry in tskGroup)
+                    {
+                        if (!PhaseTaskQueryList[tskGroup.Key].ContainsKey(tQry.FullTableName))
+                            PhaseTaskQueryList[tskGroup.Key].Add(tQry.FullTableName, 
+                                new TaskDefQuery(tQry));
+                    }
+                }
+            }
+
+            if (PhaseTaskQueryList.Count == 0)
+                return; // Return if no ConfigQuery objects defined
+
+            //  Setup the PreReq & ReqBy linkages
+            //
+            // TODO: Test for unknwon prereqs
+            // TODO: Set ReqBy
+            // TODO: Make each ReqBy a separate TaskUnit/Gate
+            // TODO: Place noReq in default gate
+            // 
+
+            int nextGate = 0; // Next new gate to assign
+
+            TaskUnitGate StartGate = new TaskUnitGate();
+
+            foreach (TaskPhase tPhase in PhaseTaskQueryList.Keys)
+            {
+                IEnumerable<IGrouping<int, TaskDefQuery>> ordQueries = PhaseTaskQueryList[tPhase].Values.GroupBy(tdq => tdq.TCnfQuery.Order);
+                foreach (IGrouping<int, TaskDefQuery> phTasks in ordQueries)
+                {
+                    foreach (TaskDefQuery tdq in phTasks.OrderBy(tq0 => tq0.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count))
+                    {
+                        
+                    }
+                    
+                }
+            }
+
+
+
+            foreach (TaskPhase tskPhase in PhaseTaskQueryList.Keys)
+            {
+                foreach (TaskDefQuery tq in PhaseTaskQueryList[tskPhase].Values.OrderBy(tq0 => tq0.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count))
+                {
+                    if (tq.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
+                    {
+                        int a = 6;
+                    }
+                }
+            }
+
+
+
+
+            //  Now separate each phase queries into schedulable groups
+            //
+            //foreach (TaskPhase thisPhase in phTaskList.Keys)
+            //{
+            //    Dictionary<string, ConfigQuery> phQueries = CnfQryList[thisPhase]; // Get this phases query list
+            //}
+
+
+
+            //  Finalize the TaskDefinition
+            //
+            CnfSchedule = cfTskWrk.Schedule; // Initialize reference to our schedule object
+
+            Enabled = enabled;  // Now set the enabled prooerty to the desired value
+        }
+    }
+}

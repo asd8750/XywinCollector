@@ -1,0 +1,207 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<pluginConfig name="SqlMirroring" >
+  
+	<!-- Query Configuration Section -->
+	<queries provider="SqlServer" 
+			 scope="Site">
+		
+		<!-- Phase: Discover -->
+		<!--
+    <query name="Mirror.Discover"
+			   phase="Configure" >
+      <columns>
+        <column name="#TargetCode"  />
+        <column name="#CaptureDateTime" />
+      </columns>
+      <indexes>
+        <index primaryKey="Y">
+          <key name="#TargetCode" order="ASC" />
+          <key name="database_id" order="ASC" />
+        </index>
+      </indexes>
+      <![CDATA[
+		SELECT database_id FROM sys.database_mirroring WHERE mirroring_guid is not null
+			]]>
+		</query>
+		
+
+    <query name="DB.Discover"
+			   phase="Configure" >
+			<columns>
+				<column name="#TargetCode"  />
+        <column name="#CaptureDateTime" />
+      </columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="database_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT SDB.* 
+		  ,SDBM.*
+		FROM sys.databases SDB
+			INNER JOIN sys.database_mirroring SDBM
+				ON (SDB.database_id = SDBM.database_id)
+			]]>
+		</query> 
+    -->
+		
+		<!-- Phase: Configure -->
+		<query name="Mirror.Databases"
+			   phase="Configure" >
+			<columns>
+				<column name="#TargetCode" />
+        <column name="#CaptureDateTime" />
+      </columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="mirroring_guid" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+  SELECT  dbm.database_id, DB_NAME(dbm.database_id) as DBname, dbm.mirroring_guid, dbm.mirroring_role, dbm.mirroring_role_desc,
+          mirroring_safety_level, mirroring_partner_name, mirroring_partner_instance
+      FROM sys.database_mirroring dbm
+      WHERE (dbm.mirroring_guid is not null)
+			]]>
+		</query>
+
+		<query name="Mirror.Count"
+			   phase="Configure">
+      <columns>
+        <column name="#TargetCode" />
+        <column name="#CaptureDateTime" />
+      </columns>
+      <indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+		SELECT count(*) AS MCount FROM sys.database_mirroring WHERE mirroring_guid is not null
+			]]>
+		</query>
+
+		<query name="Mirror.Ports"
+			   phase="Configure">
+      <columns>
+        <column name="#TargetCode" />
+        <column name="#CaptureDateTime" />
+      </columns>
+      <indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="local_net_address" order="ASC" />
+					<key name="local_tcp_port" order="ASC" />
+					<key name="client_net_address" order="ASC" />
+					<key name="client_tcp_port" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	  SELECT  dec.endpoint_id, dec.local_net_address, dec.local_tcp_port, dec.client_net_address, dec.client_tcp_port,
+			  dec.protocol_type, dec.encrypt_option, ddmc.authentication_method, dme.connection_auth_desc
+		  FROM sys.dm_exec_connections dec
+			INNER JOIN sys.dm_db_mirroring_connections ddmc
+			  ON (dec.connection_id = ddmc.connection_id)
+			LEFT OUTER JOIN sys.database_mirroring_endpoints dme
+			  ON (dec.endpoint_id = dme.endpoint_id);      
+		  ]]>
+		</query>
+		
+		<!-- Phase: CollectObservations -->
+		<query name="Mirror.Databases.Performance"
+			   phase="CollectObservations" >
+			<columns>
+				<column name="#TargetCode"/>
+        <column name="#CaptureDateTime" />
+      </columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="#CaptureDateTime" order="ASC" />
+					<key name="mirroring_guid" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	  SELECT  db_name(dbm.database_id) as DBname, dbm.* 
+			from sys.database_mirroring dbm
+		  WHERE dbm.mirroring_guid is not null
+		  ORDER BY DBname;		
+		  ]]>
+		</query>
+		
+		<query name="Mirror.Ports.Performance"
+			   phase="CollectObservations">
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#CaptureDateTime" order="ASC" />
+					<key name="#TargetCode" order="ASC" />
+					<key name="local_net_address" order="ASC" />
+					<key name="local_tcp_port" order="ASC" />
+					<key name="client_net_address" order="ASC" />
+					<key name="client_tcp_port" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	  SELECT  dec.endpoint_id, dec.local_net_address, dec.local_tcp_port, dec.client_net_address, dec.client_tcp_port,
+			  ddmc.authentication_method, dme.connection_auth_desc, ddmc.principal_name, ddmc.remote_user_name, dme.state_desc, ddmc.login_state_desc,
+			  ddmc.total_bytes_sent, ddmc.total_bytes_received,
+			  ddmc.total_fragments_sent, ddmc.total_fragments_received, ddmc.total_sends, ddmc.total_receives,
+			  dec.num_reads, dec.last_read, dec.num_writes,
+			  dec.connect_time, dec.last_write, ddmc.last_activity_time, ddmc.login_time
+		  FROM sys.dm_exec_connections dec
+			INNER JOIN sys.dm_db_mirroring_connections ddmc
+			  ON (dec.connection_id = ddmc.connection_id)
+			LEFT OUTER JOIN sys.database_mirroring_endpoints dme
+			  ON (dec.endpoint_id = dme.endpoint_id);
+		  ]]>
+		</query>
+		
+		<query name="Mirror.Counter.Performance"
+			   phase="CollectObservations" >
+			<columns>
+				<column name="#TargetCode"/>
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#CaptureDateTime" order="ASC" />
+					<key name="#TargetCode" order="ASC" />
+					<key name="database_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+		DECLARE @cols nvarchar(max);
+		SET @cols = STUFF((SELECT DISTINCT ',['+RTRIM(prf.counter_name)+']'
+							  FROM sys.dm_os_performance_counters prf
+							  WHERE object_name LIKE '%Database Mirroring%'
+							  FOR XML PATH(''), TYPE
+								).value('.', 'NVARCHAR(MAX)'),1,1,'')
+		DECLARE @query nvarchar(max)
+		set @query = '-- SET FMTONLY ON;
+					SELECT instance_name, database_id, ' + @cols + ' from 
+					(
+					  SELECT DISTINCT RTRIM(instance_name) AS instance_name, 
+					  CASE WHEN RTRIM(instance_name)=''_Total'' THEN 0 ELSE DB_ID(RTRIM(instance_name)) END AS database_id,
+					  RTRIM(counter_name) AS counter_name, cntr_value
+						  FROM sys.dm_os_performance_counters 
+						  WHERE object_name LIKE ''%Database Mirroring%''
+				   ) x
+					pivot 
+					(
+						min(cntr_value)
+						for counter_name in (' + @cols + ')
+					) p;
+					-- SET FMTONLY OFF;'
+		execute(@query)
+		  ]]>
+		</query>
+    
+	</queries>
+</pluginConfig>

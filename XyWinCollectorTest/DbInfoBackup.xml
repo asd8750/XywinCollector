@@ -1,0 +1,178 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<pluginConfig name="SqlDbInfo" >
+  <queries scope="site" provider="SqlServer">
+
+    <query name="Info.BackupSet"
+			   phase="Configure"
+			   >
+      <columns>
+        <column name="#TargetCode"  />
+        <column name="#CaptureDateTime" />
+      </columns>
+      <indexes>
+        <index primaryKey="Y">
+          <key name="#TargetCode" />
+          <key name="backup_set_id" />
+          <key name="media_set_id" />
+        </index>
+        <index>
+          <key name="#TargetCode" />
+          <key name="database_name" />
+          <key name="type" />
+          <key name="backup_start_date" />
+        </index>
+      </indexes>
+      <![CDATA[
+	SELECT TOP 5000 *
+		FROM [msdb].[dbo].[backupset] BKS
+		WHERE (BKS.[backup_set_id] >= {$$backup_set_id})
+    ORDER BY backup_set_id
+			]]>
+    </query>
+
+    <query name="Info.BackupMediaSet"
+			   phase="Collect"
+			   >
+      <columns>
+        <column name="#TargetCode"  />
+        <column name="#CaptureDateTime" />
+      </columns>
+      <indexes>
+        <index primaryKey="Y">
+          <key name="#TargetCode" />
+          <key name="media_set_id" />
+        </index>
+      </indexes>
+      <![CDATA[
+	WITH MDSET AS (
+		SELECT DISTINCT BKS.media_set_id
+			FROM [msdb].[dbo].[backupset] BKS
+			WHERE (BKS.[backup_set_id] >= {$$backup_set_id})
+			)
+	SELECT  BKMS.*
+		FROM [msdb].[dbo].[backupmediaset] BKMS
+			INNER JOIN MDSET
+				ON (BKMS.media_set_id = MDSET.media_set_id)
+			]]>
+    </query>
+
+    <query name="Info.BackupMediaFamily"
+			   phase="Collect"
+			   >
+      <columns>
+        <column name="#TargetCode"  />
+        <column name="#CaptureDateTime" />
+      </columns>
+      <indexes>
+        <index primaryKey="Y">
+          <key name="#TargetCode" />
+          <key name="media_set_id" />
+          <key name="family_sequence_number" />
+        </index>
+      </indexes>
+      <![CDATA[
+	WITH MDSET AS (
+		SELECT DISTINCT BKS.media_set_id
+			FROM [msdb].[dbo].[backupset] BKS
+			WHERE (BKS.[backup_set_id] >= {$$backup_set_id})
+			)
+	SELECT BKMF.*
+		FROM [msdb].[dbo].[backupmediafamily] BKMF
+			INNER JOIN MDSET
+				ON (BKMF.media_set_id = MDSET.media_set_id)
+			]]>
+    </query>
+
+    <query name="Info.BackupFile"
+			   phase="Collect"
+			   >
+      <columns>
+        <column name="#TargetCode"  />
+        <column name="#CaptureDateTime" />
+      </columns>
+      <indexes>
+        <index primaryKey="Y">
+          <key name="#TargetCode" />
+          <key name="backup_set_id" />
+          <key name="file_number" />
+        </index>
+      </indexes>
+      <![CDATA[
+	WITH MDSET AS (
+		SELECT DISTINCT BKS.backup_set_id
+			FROM [msdb].[dbo].[backupset] BKS
+			WHERE (BKS.[backup_set_id] >= {$$backup_set_id})
+			)
+	SELECT BKFL.*
+		FROM [msdb].[dbo].[backupfile] BKFL
+			INNER JOIN MDSET
+				ON (BKFL.backup_set_id = MDSET.backup_set_id)
+			]]>
+    </query>
+
+    <query name="Info.BackupFileGroup"
+			   phase="Collect"
+			   >
+      <columns>
+        <column name="#TargetCode"  />
+        <column name="#CaptureDateTime" />
+      </columns>
+      <indexes>
+        <index primaryKey="Y">
+          <key name="#TargetCode" />
+          <key name="backup_set_id" />
+          <key name="filegroup_id" />
+        </index>
+      </indexes>
+      <![CDATA[
+	WITH MDSET AS (
+		SELECT DISTINCT BKS.backup_set_id, 
+						BKFL.filegroup_guid
+			FROM [msdb].[dbo].[backupset] BKS
+				INNER JOIN [msdb].[dbo].[backupfile] BKFL
+					ON (BKS.backup_set_id = BKFL.backup_set_id)
+			WHERE (BKS.[backup_set_id] >= {$$backup_set_id})
+			  AND (BKFL.filegroup_guid IS NOT NULL)
+			)
+	SELECT  BKFG.*
+		FROM [msdb].[dbo].[backupfilegroup] BKFG
+			INNER JOIN MDSET 
+				ON (BKFG.backup_set_id = MDSET.backup_set_id) 
+				  AND (BKFG.filegroup_guid = MDSET.filegroup_guid)
+			]]>
+    </query>
+
+    <query name="Info.BackupHistorySize"
+			   phase="Configure"
+			   >
+      <columns>
+        <column name="#TargetCode"  />
+        <column name="#CaptureDateTime" />
+      </columns>
+      <indexes>
+        <index primaryKey="Y">
+          <key name="#TargetCode" />
+        </index>
+      </indexes>
+      <![CDATA[
+	WITH BST AS (
+			SELECT	MIN(backup_set_id)  AS min_backup_set_id,
+					MAX(backup_set_id)  AS max_backup_set_id,
+					COUNT(*) AS cnt_backupset
+			  FROM [msdb].[dbo].[backupset]
+			  )
+		SELECT BST.min_backup_set_id,
+				BST.max_backup_set_id,
+				BST.cnt_backupset,
+				B1.backup_start_date AS earliest_backup,
+				B2.backup_start_date AS lastest_backup
+			FROM BST
+				INNER JOIN [msdb].[dbo].[backupset] B1
+					ON (BST.min_backup_set_id = B1.backup_set_id)
+				INNER JOIN [msdb].[dbo].[backupset] B2
+					ON (BST.max_backup_set_id = B2.backup_set_id);
+			]]>
+    </query>
+    
+  </queries>
+</pluginConfig>

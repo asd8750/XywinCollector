@@ -1,0 +1,487 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<pluginConfig name="SqlReplication">
+	
+	<!-- Query Configuration Section -->
+	<queries provider="SqlServer"
+			 persist="Data"
+			 scope="Site">
+		
+		<!-- Phase: Discovery -->
+		<query name="Repl.Discover"
+			   phase="Discover">
+			<columns>
+				<column name="#TargetCode" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="database_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	DECLARE @BIGCMD nvarchar(max);
+	WITH DbList AS (
+			SELECT 'SELECT * FROM (SELECT CONVERT(varchar(128),'''+name+''') AS name, '+STR(database_id)+' AS database_id, '+STR(is_published)+' AS is_published, '+STR(is_merge_published)+' AS is_merge_published, '+STR(is_distributor)+' AS is_distributor, COUNT(*) AS is_subscriber '+
+							'FROM [' + name + '].sys.objects WHERE type=''U'' AND name=N''MSreplication_subscriptions'') RplData WHERE is_published=1 or is_merge_published=1 or is_distributor=1 or is_subscriber<>0 ' AS DbCmd
+				FROM sys.databases  
+				WHERE (database_id>4) AND (state=0)
+				)
+	SELECT @BIGCMD=STUFF((SELECT 'UNION ' + DbCmd AS 'data()' 
+		FROM DbList FOR XML PATH(''),TYPE).value('text()[1]','nvarchar(max)'), 1, 6, N'');
+	-- SET FMTONLY ON;
+	exec sp_executesql @BIGCMD;
+	-- SET FMTONLY OFF;
+			]]>
+		</query>
+
+		<!-- Phase: Configure -->
+		<query name="Repl.SysPublications"
+			   phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode" />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="name" />
+					<key name="pubid" />
+				</index>
+			</indexes>
+			<![CDATA[
+	IF object_id('[dbo].[syspublications]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [{$$DbName}].[dbo].[syspublications] rpub
+			]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.SysArticles"
+			   phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode" />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="pubid" />
+					<key name="artid" />
+				</index>
+			</indexes>
+			<![CDATA[
+	IF object_id('[dbo].[sysarticles]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [{$$DbName}].[dbo].[sysarticles] rpub
+			]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.SysArticleColumns"
+			   phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode"  />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="artid" />
+					<key name="colid" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[c]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [dbo].[sysarticlecolumns] rpub
+}
+			]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.SysSubscriptions"
+			   phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode" />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="artid" />
+					<key name="srvid" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[syssubscriptions]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [dbo].[syssubscriptions] rpub
+}
+			]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.MSreplication_subscriptions"
+			   phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode"/>
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="publisher" />
+					<key name="publisher_db" />
+					<key name="publication" />
+					<key name="subscription_type" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[MSreplication_subscriptions]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [dbo].[MSreplication_subscriptions] rpub
+}
+			]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.MSsubscription_agents"
+			   phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode" />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="publisher" />
+					<key name="publisher_db" />
+					<key name="publication" />
+					<key name="subscription_type" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[MSsubscription_agents]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [dbo].[MSsubscription_agents] rpub
+}
+			]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.MSsubscriptions"
+			   phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode" />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="publisher_id" />
+					<key name="publisher_database_id" />
+					<key name="publication_id" />
+					<key name="article_id" />
+					<key name="subscription_type" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[MSsubscriptions]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [dbo].[MSsubscriptions] rpub
+}
+			]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.MSarticles"
+			   phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime"/>
+				<column name="#TargetCode" />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="publisher_id" />
+					<key name="publication_id" />
+					<key name="article_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[MSarticles]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [dbo].[MSarticles] rpub
+}
+			]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.MSdistribution_agents"
+				phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode"  />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="publisher_id" />
+					<key name="publisher_database_id" />
+					<key name="publication" />
+					<key name="subscriber_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[MSdistribution_agents]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [dbo].[MSdistribution_agents] rpub
+}
+		]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.MSsnapshot_agents"
+				phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode"  />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="publisher_id" />
+					<key name="publication" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[MSsnapshot_agents]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [dbo].[MSsnapshot_agents] rpub
+}
+		]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.MSlogreader_agents"
+				phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode"  />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="publisher_id" />
+					<key name="publisher_db" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[MSlogreader_agents]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [dbo].[MSlogreader_agents] rpub 
+}
+		]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.MSpublications"
+				phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode"  />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="publisher_id" />
+					<key name="publication_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[MSpublications]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [dbo].[MSpublications] rpub 
+}
+		]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.MSpublisher_databases"
+				phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode"/>
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="publisher_id" />
+					<key name="id" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[MSpublisher_databases]', 'U') is not null
+		SELECT '[{$$DbName}]' as dbname, rpub.* FROM [dbo].[MSpublisher_databases] rpub 
+}
+		]]>
+		</query>
+		
+		<!-- ========================================= -->
+		<query name="Repl.MSrepl_transactions.Summary"
+				phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" />
+				<column name="#TargetCode" />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="publisher_database_id" />
+				</index>
+			</indexes>
+			<![CDATA[
+{{$loop:[Target]:Submit,Reset}
+    USE [{$$DbName}];
+	IF object_id('[dbo].[MSrepl_transactions]', 'U') is not null
+		SELECT publisher_database_id, count(*) as cnt, min(xact_seqno) as min_seqno, min(entry_time) as min_entry_time, max(xact_seqno) as max_seqno, max(entry_time) as max_entry_time
+			FROM [distribution].[dbo].[MSrepl_transactions] WITH (NOLOCK)
+			GROUP BY publisher_database_id
+}
+		]]>
+		</query>
+
+		<!--
+		<query name="Repl.Cnfg.DB"
+			   schema="Config" 
+			   persist="merge"
+			   phase="Configure">
+			<targets>
+				<list role="input" path="Discovered" levels="2"/>
+			</targets>
+			<columns>
+				<column name="#CaptureDateTime" op="add" />
+				<column name="#TargetName" op="add" />
+				<column name="#TargetCode" op="add" />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#TargetCode" />
+					<key name="database_id" order="ASC" />
+				</index>
+				<index>
+					<key name="#CaptureDateTime" />
+				</index>
+			</indexes>
+			<![CDATA[
+	DECLARE @BIGCMD nvarchar(max);
+	WITH DbList AS (
+			SELECT 'SELECT * FROM (SELECT '''+name+''' AS name, '+STR(database_id)+' AS database_id, '+STR(is_published)+' AS is_published, '+STR(is_merge_published)+' AS is_merge_published, '+STR(is_distributor)+' AS is_distributor, COUNT(*) AS is_subscriber '+
+							'FROM [' + name + '].sys.objects WHERE type=''U'' AND name=N''MSreplication_subscriptions'') RplData WHERE is_published=1 or is_merge_published=1 or is_distributor=1 or is_subscriber<>0 ' AS DbCmd
+				FROM sys.databases  
+				WHERE (database_id>4) AND (state=0)
+				)
+	SELECT @BIGCMD=STUFF((SELECT 'UNION ' + DbCmd AS 'data()' 
+							FROM DbList FOR XML PATH(''),TYPE).value('text()[1]','nvarchar(max)'), 1, 6, N'')
+							
+	- - SET FMTONLY ON;
+	exec sp_executesql @BIGCMD;	
+	- - SET FMTONLY OFF;
+			]]>
+		</query>
+ 
+		<query name="Repl.Cnfg.MSsubscription_properties" 
+			   schema="Config" 
+			   persist="merge"
+			   phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" op="add" />
+				<column name="#TargetCode" op="add" />
+			</columns>
+			<indexes>
+				<index>
+					<key name="#targetCode" />
+					<key name="job_step_uid" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+		SELECT *
+		  FROM [PROD_REPORT].[dbo].[MSsubscription_properties]			
+			]]>
+		</query>
+			   
+		<query name="Repl.Cnfg.MSsubscription_agents" 
+			   schema="Config" 
+			   persist="merge"
+			   phase="Configure">
+			<columns>
+				<column name="#CaptureDateTime" op="add" />
+				<column name="#TargetCode" op="add" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#targetCode" />
+					<key name="id" order="ASC" />
+				</index>
+				<index>
+					<key name="#CaptureDateTime" />
+					<key name="#targetCode" />
+					<key name="id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+		SELECT *
+		  FROM [PROD_REPORT].[dbo].[MSsubscription_agents]
+			]]>
+		</query>
+		-->
+	
+		<!-- Phase: CollectObservations -->
+		<!--
+		<query name="LogShip.Monitor.Primary" 
+			   phase="CollectObservations"
+			   schema="Collect"
+			   persist="append">
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#CaptureDateTime" />
+					<key name="#targetCode" order="ASC" />
+					<key name="primary_id" order="ASC" />
+				</index>
+				<index>
+					<key name="#TargetCode" />
+					<key name="primary_id" order="ASC" />
+					<include name="#CaptureDateTime" />
+				</index>
+			</indexes>
+			<![CDATA[
+  SELECT * FROM msdb.dbo.log_shipping_monitor_primary;
+			]]>
+		</query>
+		-->
+
+		<!-- Phase: Analyze -->
+		<!--
+		<query name="LogShip.Status" 
+			   source="repository"
+			   phase="Analyze"
+			   schema="Status"
+			   persist="Replace">
+		  <![CDATA[
+		SELECT * FROM FSSqlServerStatus.Model.vw_LogShippingCurrent
+			]]>
+		</query>
+		-->
+    </queries>
+</pluginConfig>

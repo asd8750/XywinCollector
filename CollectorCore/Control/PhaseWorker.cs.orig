@@ -1,0 +1,207 @@
+﻿using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+
+namespace MonitorLib
+{
+
+    public class PhaseWorkerQueryStatus
+    {
+        public object StatusLock = new object();
+        public bool Closed = false; // True when all queries have been submitted this pass
+        public TargetQueryBase PWQuery = null; // Reference to the submitted query
+        public PluginPhase PWPhase = PluginPhase.NoPhase;
+        public int PWOrder = 0;
+
+        public int CountSubmitted = 0;
+        public int CountActive = 0;
+        public int CountCompleted = 0;
+        public int CountErrors = 0;
+        public int CountEmpty = 0;
+    }
+
+    public class PhaseWorker
+    {
+        private ConfigTask _myTaskConfig = null;
+        public TaskContext MyTaskContext { get; private set; }
+
+        //public object PhaseWorkerLock = new object();
+
+        //
+        //  Current phase worker status
+        //
+        private Exception _lastException = null;
+        public int ActiveRequestCount = 0;
+
+        //
+        //  ExecutePhase  --  Execute all queries and methods associated with this phase.
+        //
+        public void ExecutePhase(PluginPhase phase, TargetCollection targets)
+        {
+            ExecutePhase(phase, targets, DateTime.Now);
+        }
+
+        public void ExecutePhase(PluginPhase phase, TargetCollection targets, DateTime captureTime)
+        {
+            DateTime phaseStartTime = DateTime.Now; // Phase start time
+
+            ActiveRequestCount = 0;
+
+            //
+            //  Enclose the phase actions within a try/catch structure
+            //
+            try
+            {
+                _lastException = null; // Clear out any exceptions
+
+                //  Get the list of queries for this phase
+                //
+                List<TargetQueryBase> phaseQueries = (from qry in _myTaskConfig.Plugin.ParsedQueries
+                    where phase == qry.Phase
+                    orderby qry.Order
+                    select qry.TrgtQuery).ToList();
+
+                Dictionary<string, ConcurrentBag<TargetRequest>> allResults = phaseQueries.ToDictionary
+                    (
+                        tq => tq.Name,
+                        tq => new ConcurrentBag<TargetRequest>());
+
+                //
+                //  Step - Invoke any "{phase}_PreQuery" method at this time
+                //
+                if (_myTaskConfig.Plugin.GetType().GetMethod(string.Format("{0}_PreQuery",
+                    phase.ToString())) != null)
+                {
+                    MethodInfo methodPq = _myTaskConfig.Plugin.GetType().GetMethod
+                        (string.Format("{0}_PreQuery",
+                            (string) phase.ToString()));
+                    methodPq.Invoke(_myTaskConfig.Plugin,
+                        new object[] {MyTaskContext, targets, allResults});
+                }
+
+                //
+                //  Use the Query "Order" attribute to separate the queries into different groups by "Order" value. 
+                //  Then submit/persist each "Order" query group separately.
+                //  
+                var orderQueryGroups = phaseQueries.Select(p => p.Order).OrderBy(p => p).Distinct().ToList();
+
+                foreach (int orderLevel in orderQueryGroups)
+                {
+                    List<TargetQueryBase> phaseQueriesByOrder = phaseQueries.Where(p => p.Order == orderLevel).ToList();
+                    MyTaskContext.ActiveRequestsByQuery = new Dictionary<TargetQueryBase, PhaseWorkerQueryStatus>();
+                        // Create a fresh activity tracker for this phase
+
+                    //
+                    //  Step - Determine the input and output target groups
+                    //
+                    foreach (TargetQueryBase trgtQuery in phaseQueriesByOrder)
+                    {
+                        PhaseWorkerQueryStatus pwqs = new PhaseWorkerQueryStatus()
+                                                      {
+                                                          PWQuery = trgtQuery,
+                                                          PWPhase = phase,
+                                                          PWOrder = orderLevel
+                                                      };
+                        MyTaskContext.ActiveRequestsByQuery.Add(trgtQuery, pwqs); // Add  new entry for this query
+                        string qryTargetList = (!string.IsNullOrEmpty(trgtQuery.TargetList))
+                            ? trgtQuery.TargetList
+                            : MyTaskContext.TargetList; // Get the target list name for this query
+
+<<<<<<< HEAD
+                        //  Prepare the list of targets for the current query
+                        //
+                        //TODO: Fix the next line
+                        TargetList qryTargetNames = null; // pwc.MC.DefinedTargetLists.FetchTargetList(trgtQry.TargetList, trgtQry, pwc.CurrentPhase);
+=======
+                        TargetList qryTargetNames = MyTaskContext.MC.DefinedTargetLists.FetchTargetList(qryTargetList, trgtQuery,
+                            phase);
+>>>>>>> 90fd4856cf18dec792f004ee88cec9dbcc837645
+
+                        //  Now pass the query to the collection of targets
+                        //
+                        foreach (string trgtName in qryTargetNames.Keys)
+                        {
+                            Target trgt = Target.CreateTarget(MyTaskContext.MC, trgtQuery.GetType().Name, trgtName, null);
+
+                            TargetRequest tReq = new TargetRequest(this,
+                                trgtQuery,
+                                trgt,
+                                trgtQuery.SourceText,
+                                captureTime);
+                            trgtQuery.SubmitQuery(tReq);
+                            pwqs.CountSubmitted++;
+                        }
+                        pwqs.Closed = true; // No more targets for this query during this phase
+                    }
+
+                    while (ActiveRequestCount > 0) // Wait here until all the outstanding queries requests are satisfied
+                        lock (MyTaskContext.MC.SleepLock)
+                        {
+                            Monitor.Wait(MyTaskContext.MC.SleepLock);
+                        }
+                }
+
+
+                //
+                //  Step - Invoke any "{phase}_PostQuery" method at this time
+                //
+                if (_myTaskConfig.Plugin.GetType().GetMethod(string.Format("{0}_PostQuery",
+                    phase.ToString())) != null)
+                {
+                    MethodInfo methodPQ = _myTaskConfig.Plugin.GetType().GetMethod
+                        (string.Format("{0}_PostQuery",
+                            phase.ToString()));
+                    methodPQ.Invoke(_myTaskConfig.Plugin,
+                        new object[] {MyTaskContext, targets, allResults});
+                }
+
+                //
+                //  Step - Release any query results
+                //
+                var something = allResults.Values.Select(trgt => trgt.Take(trgt.Count));
+
+                //  Complete - Mark phase complete
+                //
+                RepCache.StorePhaseCompletion
+                    (MyTaskContext,
+                        phase.ToString(),
+                        1,
+                        captureTime,
+                        phaseStartTime,
+                        DateTime.Now);
+            }
+            catch (Exception ex)
+            {
+                _lastException = ex; // Capture the last global exception
+                SerializableException serEx = new SerializableException(_lastException);
+
+                RepCache.StorePhaseCompletion
+                    (MyTaskContext,
+                        phase.ToString(),
+                        1,
+                        captureTime,
+                        phaseStartTime,
+                        DateTime.Now,
+                        serEx.SerializedXML);
+                throw new ApplicationException("PhaseWorker: Captured exception",
+                    ex);
+            }
+        }
+
+        //
+        //  Constructors
+        //
+        public PhaseWorker(ConfigTask pTaskConfig, TaskContext myTaskContext)
+        {
+            _myTaskConfig = pTaskConfig;
+            MyTaskContext = myTaskContext;
+        }
+
+        public PhaseWorker()
+        {
+        }
+    }
+}

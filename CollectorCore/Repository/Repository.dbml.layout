@@ -1,0 +1,161 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ordesignerObjectsDiagram dslVersion="1.0.0.0" absoluteBounds="0, 0, 16.25, 14.625" name="Repository">
+  <DataContextMoniker Name="/RepositoryDataContext" />
+  <nestedChildShapes>
+    <classShape Id="399228a1-3c32-4125-ada3-06623fcb4b32" absoluteBounds="0.75, 3.75, 2, 2.1554996744791666">
+      <DataClassMoniker Name="/RepositoryDataContext/HierNode" />
+      <nestedChildShapes>
+        <elementListCompartment Id="e26ab455-6c95-4f84-ba1c-0c6daaac32b4" absoluteBounds="0.76500000000000057, 4.2100000000000009, 1.9700000000000002, 1.5954996744791665" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="82ffb70b-b7df-4332-89ce-1edd13f8e003" absoluteBounds="3.5, 5.5, 2, 1.7708968098958344">
+      <DataClassMoniker Name="/RepositoryDataContext/HierXref" />
+      <nestedChildShapes>
+        <elementListCompartment Id="f53cabc8-18a5-419f-9e00-51df4042b3b1" absoluteBounds="3.5150000000000006, 5.9600000000000009, 1.9700000000000002, 1.2108968098958333" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <associationConnector edgePoints="[(2.75 : 5.78468729654948); (3.5 : 5.78468729654948)]" fixedFrom="NotFixed" fixedTo="NotFixed">
+      <AssociationMoniker Name="/RepositoryDataContext/HierNode/HierNode_HierXref" />
+      <nodes>
+        <classShapeMoniker Id="399228a1-3c32-4125-ada3-06623fcb4b32" />
+        <classShapeMoniker Id="82ffb70b-b7df-4332-89ce-1edd13f8e003" />
+      </nodes>
+    </associationConnector>
+    <associationConnector edgePoints="[(2.75 : 5.53887491861979); (3.5 : 5.53887491861979)]" fixedFrom="NotFixed" fixedTo="NotFixed">
+      <AssociationMoniker Name="/RepositoryDataContext/HierNode/HierNode_HierXref1" />
+      <nodes>
+        <classShapeMoniker Id="399228a1-3c32-4125-ada3-06623fcb4b32" />
+        <classShapeMoniker Id="82ffb70b-b7df-4332-89ce-1edd13f8e003" />
+      </nodes>
+    </associationConnector>
+    <classShape Id="5f815cf1-bf0b-4c46-b596-5c337435b80e" absoluteBounds="3.5, 3.5, 2, 1.5785953776041666">
+      <DataClassMoniker Name="/RepositoryDataContext/HierAttribute" />
+      <nestedChildShapes>
+        <elementListCompartment Id="e196c9e7-7541-4cb6-842d-a904726e8154" absoluteBounds="3.5150000000000006, 3.9600000000000009, 1.9700000000000002, 1.0185953776041665" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <associationConnector edgePoints="[(2.75 : 4.41429768880208); (3.5 : 4.41429768880208)]" fixedFrom="NotFixed" fixedTo="NotFixed">
+      <AssociationMoniker Name="/RepositoryDataContext/HierNode/HierNode_HierAttribute" />
+      <nodes>
+        <classShapeMoniker Id="399228a1-3c32-4125-ada3-06623fcb4b32" />
+        <classShapeMoniker Id="5f815cf1-bf0b-4c46-b596-5c337435b80e" />
+      </nodes>
+    </associationConnector>
+    <classShape Id="ad854611-9388-41a1-bb5c-03d123ded67f" absoluteBounds="3.5, 10.875, 2, 1.9631982421875023">
+      <DataClassMoniker Name="/RepositoryDataContext/QueryStore" />
+      <nestedChildShapes>
+        <elementListCompartment Id="6184bc4a-043f-4d74-9317-001973b38e26" absoluteBounds="3.515, 11.335, 1.9700000000000002, 1.4031982421875" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="b7fc1fb6-8b97-4032-9a53-361ad458f395" absoluteBounds="0.75, 6.25, 2, 1.7708968098958309">
+      <DataClassMoniker Name="/RepositoryDataContext/QueryText" />
+      <nestedChildShapes>
+        <elementListCompartment Id="fed616b2-0b20-4a51-af71-079889a56722" absoluteBounds="0.76500000000000012, 6.7100000000000009, 1.9700000000000002, 1.2108968098958333" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="f303831b-f676-437b-96e8-c99bc770280e" absoluteBounds="11, 9, 2, 2.3478011067708335">
+      <DataClassMoniker Name="/RepositoryDataContext/Snapshot" />
+      <nestedChildShapes>
+        <elementListCompartment Id="b6e3327e-3529-4155-82bf-4b9bd8cb8ecf" absoluteBounds="11.015, 9.46, 1.9700000000000002, 1.7878011067708335" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="07233fba-182a-4de9-be02-48145721f970" absoluteBounds="11, 11.625, 2, 2.7324039713541666">
+      <DataClassMoniker Name="/RepositoryDataContext/AlertsCurrent" />
+      <nestedChildShapes>
+        <elementListCompartment Id="7104c855-dddc-4089-82c3-feea7d21197f" absoluteBounds="11.015, 12.085, 1.9700000000000002, 2.1724039713541665" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="2f0fe6b3-6a44-450a-acbe-535a51737cb3" absoluteBounds="8.5, 10.25, 2, 3.3093082682291666">
+      <DataClassMoniker Name="/RepositoryDataContext/AlertsPersistent" />
+      <nestedChildShapes>
+        <elementListCompartment Id="09251429-88fa-41f4-8a5e-17975ead883e" absoluteBounds="8.515, 10.71, 1.9700000000000002, 2.7493082682291665" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="b977114c-fdb2-4227-8978-0147ebf5e80e" absoluteBounds="3.5, 7.625, 2, 2.7324039713541666">
+      <DataClassMoniker Name="/RepositoryDataContext/Query" />
+      <nestedChildShapes>
+        <elementListCompartment Id="8f8cb0e5-2dac-43f6-9e74-63160ce13a95" absoluteBounds="3.515, 8.085, 1.9700000000000002, 2.1724039713541665" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <associationConnector edgePoints="[(2.75 : 7.82294840494792); (3.5 : 7.82294840494792)]" fixedFrom="NotFixed" fixedTo="NotFixed">
+      <AssociationMoniker Name="/RepositoryDataContext/QueryText/QueryText_Query" />
+      <nodes>
+        <classShapeMoniker Id="b7fc1fb6-8b97-4032-9a53-361ad458f395" />
+        <classShapeMoniker Id="b977114c-fdb2-4227-8978-0147ebf5e80e" />
+      </nodes>
+    </associationConnector>
+    <classShape Id="c8d55f23-2979-4b43-bda8-595dafd11f2a" absoluteBounds="0.75, 8.375, 2, 1.5785953776041666">
+      <DataClassMoniker Name="/RepositoryDataContext/QueryResult" />
+      <nestedChildShapes>
+        <elementListCompartment Id="6357abf3-67d9-4475-856e-61588ea88a12" absoluteBounds="0.76500000000000012, 8.835, 1.9700000000000002, 1.0185953776041665" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="6d85dcf6-55fe-41e8-ad09-f5a0d9879ff8" absoluteBounds="8.5, 3.375, 2, 3.1170068359375">
+      <DataClassMoniker Name="/RepositoryDataContext/StatusSummary" />
+      <nestedChildShapes>
+        <elementListCompartment Id="888a337e-ba79-4893-8a49-a8072cbe2078" absoluteBounds="8.515, 3.835, 1.9700000000000002, 2.5570068359375" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="f76375cb-2045-4940-80a8-261da1f8fde4" absoluteBounds="8.5, 6.875, 2, 2.9247054036458331">
+      <DataClassMoniker Name="/RepositoryDataContext/PhaseCompletion" />
+      <nestedChildShapes>
+        <elementListCompartment Id="a01c7baa-7529-4901-b63e-3cb7f5d122e8" absoluteBounds="8.515, 7.3350000000000009, 1.9700000000000002, 2.364705403645833" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="6011f8c2-44d0-4dd2-aa00-aa07f40834bd" absoluteBounds="11, 3.375, 2, 2.5401025390625">
+      <DataClassMoniker Name="/RepositoryDataContext/TaskStatus" />
+      <nestedChildShapes>
+        <elementListCompartment Id="baf1a4d5-2297-425e-984f-ccf19a7690b0" absoluteBounds="11.015, 3.835, 1.9700000000000002, 1.9801025390625" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="f5fc350e-7227-4205-a834-fa1429e16a6f" absoluteBounds="11, 6.375, 2, 2.3478011067708335">
+      <DataClassMoniker Name="/RepositoryDataContext/vw_CurrentTaskStatus" />
+      <nestedChildShapes>
+        <elementListCompartment Id="4c96fcb3-6f7a-4b38-812a-ce164bacbe83" absoluteBounds="11.015, 6.835, 1.9700000000000002, 1.7878011067708335" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="a6d50d1b-f7d6-41c7-845c-3604e5801a36" absoluteBounds="6, 3.375, 2, 1.7708968098958331">
+      <DataClassMoniker Name="/RepositoryDataContext/Inventory_CodeList" />
+      <nestedChildShapes>
+        <elementListCompartment Id="f53d422b-911a-43be-b5b1-3d0ac7d16283" absoluteBounds="6.0150000000000006, 3.8350000000000009, 1.9700000000000002, 1.2108968098958333" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="ac4b7970-38a9-4d41-8084-5e555292345a" absoluteBounds="13.375, 3.375, 2, 2.3478011067708335">
+      <DataClassMoniker Name="/RepositoryDataContext/Logging_TargetOpen" />
+      <nestedChildShapes>
+        <elementListCompartment Id="21837eff-b11f-44a1-a720-b2c89c16fb20" absoluteBounds="13.39, 3.8350000000000009, 1.9700000000000002, 1.7878011067708335" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="62074cca-8cca-47b7-b5ad-30d7a6d6c75c" absoluteBounds="6, 5.5, 2, 2.5401025390625">
+      <DataClassMoniker Name="/RepositoryDataContext/TableDefinition" />
+      <nestedChildShapes>
+        <elementListCompartment Id="a92128e3-fa77-46fa-8d5e-85a6ac75c4e5" absoluteBounds="6.015, 5.96, 1.9700000000000002, 1.9801025390625" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="6a61e1f1-82a0-4a41-8365-47ecedd4047c" absoluteBounds="0.75, 10.5, 2, 3.1170068359375">
+      <DataClassMoniker Name="/RepositoryDataContext/QueryResultCol" />
+      <nestedChildShapes>
+        <elementListCompartment Id="5969ac26-3e94-4815-8a72-e072c4bc1141" absoluteBounds="0.76500000000000012, 10.96, 1.9700000000000002, 2.5570068359375" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <associationConnector edgePoints="[(1.75 : 9.95359537760417); (1.75 : 10.5)]" fixedFrom="NotFixed" fixedTo="NotFixed">
+      <AssociationMoniker Name="/RepositoryDataContext/QueryResult/QueryResult_QueryResultCol" />
+      <nodes>
+        <classShapeMoniker Id="c8d55f23-2979-4b43-bda8-595dafd11f2a" />
+        <classShapeMoniker Id="6a61e1f1-82a0-4a41-8365-47ecedd4047c" />
+      </nodes>
+    </associationConnector>
+    <classShape Id="eb891074-5ca4-45a1-9f7f-4143124b249c" absoluteBounds="6, 11.125, 2, 2.9247054036458331">
+      <DataClassMoniker Name="/RepositoryDataContext/Inventory_Target" />
+      <nestedChildShapes>
+        <elementListCompartment Id="01eea8c3-5763-4714-9ce4-b962219301d1" absoluteBounds="6.0150000000000006, 11.585, 1.9700000000000002, 2.364705403645833" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="ef4cf36d-84a9-4bbb-acd7-aa599f502cd4" absoluteBounds="14, 6.5, 2, 1.9631982421875">
+      <DataClassMoniker Name="/RepositoryDataContext/Logging_RequestException" />
+      <nestedChildShapes>
+        <elementListCompartment Id="b4385459-aad1-4513-a3d3-0a9681b365e7" absoluteBounds="14.015, 6.96, 1.9700000000000002, 1.4031982421875" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+  </nestedChildShapes>
+</ordesignerObjectsDiagram>

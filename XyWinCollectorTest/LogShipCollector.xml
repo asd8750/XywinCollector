@@ -1,0 +1,412 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<pluginConfig name="SqlLogShipping" >
+	
+	<!-- Query Configuration Section -->
+	<queries provider="SqlServer" 
+			 scope="Site">
+		
+		<!-- Phase: Discovery -->
+		<query name="LogShip.Find.Primary" 
+			   phase="Discover">
+      <columns>
+        <column name="#TargetCode" />
+        <column name="#CaptureDateTime" />
+      </columns>
+      <indexes>
+        <index primaryKey="Y">
+          <key name="#TargetCode" order="ASC" />
+          <key name="primary_server" order="ASC" />
+          <key name="primary_database" order="ASC" />
+          <key name="secondary_server" order="ASC" />
+          <key name="secondary_database" order="ASC" />
+        </index>
+      </indexes>
+      <![CDATA[
+  IF (EXISTS (SELECT *  FROM msdb.INFORMATION_SCHEMA.TABLES WHERE (TABLE_SCHEMA='dbo') AND (TABLE_NAME='syspublications') AND (TABLE_TYPE='BASE TABLE')))
+	  SELECT LSMP.primary_server, LSMP.primary_database, LSPS.secondary_server, LSPS.secondary_database
+		  FROM msdb.dbo.log_shipping_monitor_primary LSMP
+			  FULL OUTER JOIN msdb.dbo.log_shipping_primary_secondaries LSPS
+				  ON (LSMP.primary_id = LSPS.primary_id)					
+			]]>
+		</query>
+		
+		<query name="LogShip.Find.Secondary"
+			   phase="Discover">
+      <columns>
+        <column name="#TargetCode" />
+        <column name="#CaptureDateTime" />
+      </columns>
+      <indexes>
+        <index primaryKey="Y">
+          <key name="#TargetCode" order="ASC" />
+          <key name="secondary_server" order="ASC" />
+          <key name="secondary_database" order="ASC" />
+          <key name="primary_server" order="ASC" />
+          <key name="primary_database" order="ASC" />
+        </index>
+      </indexes>
+      <![CDATA[
+  IF (EXISTS (SELECT *  FROM msdb.INFORMATION_SCHEMA.TABLES WHERE (TABLE_SCHEMA='dbo') AND (TABLE_NAME='log_shipping_monitor_secondary') AND (TABLE_TYPE='BASE TABLE')))
+	  SELECT LSMS.secondary_server, LSMS.secondary_database, LSS.primary_server, LSS.primary_database
+		  FROM msdb.dbo.log_shipping_monitor_secondary LSMS
+			  FULL OUTER JOIN msdb.dbo.log_shipping_secondary LSS
+				  ON (LSMS.secondary_id = LSS.secondary_id)					
+			]]>
+		</query>
+		
+		<!-- Phase: Configure -->
+		<query name="Logship.Endpoint.Primary" schema="Config" persist="merge"
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" />
+					<key name="primary_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+  IF (EXISTS (SELECT *  FROM msdb.INFORMATION_SCHEMA.TABLES WHERE (TABLE_SCHEMA='dbo') AND (TABLE_NAME='log_shipping_primary_databases') AND (TABLE_TYPE='BASE TABLE')))
+	  SELECT	PRIDB.primary_id,
+			  @@SERVERNAME AS primary_server ,
+			  PRIDB.primary_database,
+			  CONVERT(varchar(128),SERVERPROPERTY('ServerName')) AS primary_server_act,
+			  PRISEC.secondary_server,
+			  PRISEC.secondary_database,
+			  PRIDB.backup_directory,
+			  PRIDB.backup_share,
+			  PRIDB.backup_job_id,
+			  PRIDB.backup_retention_period,
+			  PRIDB.monitor_server
+			  FROM msdb.[dbo].[log_shipping_primary_databases] PRIDB
+				  FULL OUTER JOIN msdb.[dbo].[log_shipping_primary_secondaries] PRISEC
+					  ON (PRIDB.primary_id = PRISEC.primary_id)
+			]]>
+		</query>
+		
+		<query name="Logship.Endpoint.Secondary" 
+			   phase="Configure">
+			<columns>
+				<column name="#TargetCode" as="SqlInstanceID" />
+				<column name="#TargetName" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#TargetCode" order="ASC" />
+					<key name="secondary_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+	SELECT	SEC.secondary_id,
+			SEC.primary_server,
+			SEC.primary_database,
+			@@SERVERNAME AS secondary_server,
+			SECDB.secondary_database,
+			CONVERT(varchar(128),SERVERPROPERTY('ServerName')) AS secondary_server_act,
+			SEC.backup_source_directory,
+			SEC.backup_destination_directory,
+			SEC.copy_job_id,
+			SEC.restore_job_id,
+			SEC.file_retention_period, 
+			SECDB.restore_delay
+			FROM msdb.[dbo].[log_shipping_secondary] SEC
+				FULL OUTER JOIN msdb.[dbo].[log_shipping_secondary_databases] SECDB
+					ON (SEC.secondary_id = SECDB.secondary_id)					
+			]]>
+		</query>
+		
+		<!-- Phase: CollectObservations -->
+		<query name="LogShip.Monitor.Primary" 
+			   phase="CollectObservations">
+			<columns>
+				<column name="#TargetCode" as="SqlInstanceID" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#CaptureDateTime" />
+					<key name="#TargetCode" order="ASC" />
+					<key name="primary_id" order="ASC" />
+				</index>
+				<index>
+					<key name="#TargetCode" />
+					<key name="primary_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+  SELECT * FROM msdb.dbo.log_shipping_monitor_primary;
+			]]>
+		</query>
+		
+		<query name="LogShip.Monitor.Secondary"
+			   phase="CollectObservations">
+			<columns>
+				<column name="#TargetCode" as="SqlInstanceID"  />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#CaptureDateTime" />
+					<key name="#TargetCode" order="ASC" />
+					<key name="secondary_id" order="ASC" />
+				</index>
+				<index>
+					<key name="#TargetCode" />
+					<key name="secondary_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+  SELECT * FROM msdb.dbo.log_shipping_monitor_secondary;
+		  ]]>
+		</query>
+		
+		<query name="LogShip.Primary.Databases"
+			   phase="CollectObservations">
+			<columns>
+				<column name="#TargetCode" as="SqlInstanceID" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#CaptureDateTime" />
+					<key name="#TargetCode" order="ASC" />
+					<key name="primary_id" order="ASC" />
+				</index>
+				<index>
+					<key name="#TargetCode" />
+					<key name="primary_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+  SELECT * FROM msdb.dbo.log_shipping_primary_databases;		
+		  ]]>
+		</query>
+		
+		<query name="LogShip.Primary.Secondaries"
+			   phase="CollectObservations">
+			<columns>
+				<column name="#TargetCode" as="SqlInstanceID" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#CaptureDateTime" />
+					<key name="#TargetCode" order="ASC" />
+					<key name="primary_id" order="ASC" />
+				</index>
+				<index>
+					<key name="#TargetCode" />
+					<key name="primary_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+  SELECT * FROM msdb.dbo.log_shipping_primary_secondaries;      
+		  ]]>
+		</query>
+		
+		<query name="LogShip.Secondary"
+			   phase="CollectObservations">
+			<columns>
+				<column name="#TargetCode" as="SqlInstanceID" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#CaptureDateTime" />
+					<key name="#TargetCode" order="ASC" />
+					<key name="secondary_id" order="ASC" />
+				</index>
+				<index>
+					<key name="#TargetCode" />
+					<key name="secondary_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+  SELECT * FROM msdb.dbo.log_shipping_secondary;
+		  ]]>
+		</query>
+		
+		<query name="LogShip.Secondary.Databases"
+			   phase="CollectObservations">
+			<columns>
+				<column name="#TargetCode" as="SqlInstanceID" />
+				<column name="#CaptureDateTime" />
+			</columns>
+			<indexes>
+				<index primaryKey="Y">
+					<key name="#CaptureDateTime" />
+					<key name="#TargetCode" order="ASC" />
+					<key name="secondary_id" order="ASC" />
+				</index>
+				<index>
+					<key name="#TargetCode" />
+					<key name="secondary_id" order="ASC" />
+				</index>
+			</indexes>
+			<![CDATA[
+  SELECT * FROM msdb.dbo.log_shipping_secondary_databases;
+		  ]]>
+		</query>
+
+		<!-- Phase: Analyze -->
+		<query name="LogShip.Status"
+			   source="repository"
+			   order="1"
+			   phase="Analyze">
+			<![CDATA[
+	WITH Latest AS (
+			SELECT dbo.ufn_PhaseCompletionTimeNow('SqlLogShipping','CollectObservations') AS CollTime
+		)
+
+	,L_MONPRI AS (
+			SELECT LSP.*, SI.ServerName 
+				FROM [$table:LogShip.Monitor.Primary] LSP
+					INNER JOIN (
+						SELECT MAX(z_CaptureDateTime) AS z_CaptureDateTime, z_TargetCode, primary_id
+							FROM [$table:LogShip.Monitor.Primary] WITH (NOLOCK)
+							WHERE z_CaptureDateTime <= (SELECT CollTime FROM Latest)
+							GROUP BY z_TargetCode, primary_id
+							) AS LSPX
+						ON (LSP.z_CaptureDateTime = LSPX.z_CaptureDateTime AND LSP.z_TargetCode = LSPX.z_TargetCode AND LSP.primary_id = LSPX.primary_id)
+					LEFT OUTER JOIN dbo.SqlInstances SI
+						ON (LSP.z_TargetCode = SI.ID)
+		)
+
+	,L_MONSEC AS (
+			SELECT LSP.* 
+				FROM [$table:LogShip.Monitor.Secondary]  LSP
+					INNER JOIN (
+						SELECT MAX(z_CaptureDateTime) AS z_CaptureDateTime, z_TargetCode, secondary_id
+							FROM [$table:LogShip.Monitor.Secondary] WITH (NOLOCK)  
+							WHERE z_CaptureDateTime <= (SELECT CollTime FROM Latest)
+							GROUP BY z_TargetCode, secondary_id
+							) AS LSPX
+						ON (LSP.z_CaptureDateTime = LSPX.z_CaptureDateTime AND LSP.z_TargetCode = LSPX.z_TargetCode AND LSP.secondary_id = LSPX.secondary_id)
+		)
+
+	,MIRDB AS (
+			SELECT DISTINCT UPPER(CASE WHEN MDS.MirInstanceName='' THEN MDS.MirServerName ELSE MDS.MirServerName + '\' + MDS.MirInstanceName END) AS MirServer,
+					MDS.DBname,
+					'Mirror' AS MRole,
+					MDS.mirroring_guid
+				FROM [$table:SqlMirroring:Mirror.Databases.Status] MDS
+			UNION ALL
+			SELECT DISTINCT UPPER(CASE WHEN MDS.PriInstanceName='' THEN MDS.PriServerName ELSE MDS.MirServerName + '\' + MDS.PriInstanceName END) AS MirServer,
+					MDS.DBname,
+					'Primary' AS MRole,
+					MDS.mirroring_guid
+				FROM [$table:SqlMirroring:Mirror.Databases.Status] MDS
+		--		ORDER BY DBName
+		)
+
+	,LOGActive AS (
+			SELECT	LOGPRI.backup_directory,
+					CASE WHEN MIRDB.MirServer IS NULL THEN LOGPRI.z_TargetCode 
+						 WHEN MIRDB.MRole = 'Primary' THEN LOGPRI.z_TargetCode  ELSE LOGSEC.z_TargetCode END AS z_TargetCode,
+					CASE WHEN MIRDB.MirServer IS NULL THEN LOGPRI.primary_id 
+						 WHEN MIRDB.MRole = 'Primary' THEN LOGPRI.primary_id  ELSE LOGSEC.secondary_id END AS primary_id,
+					CASE WHEN MIRDB.MirServer IS NULL THEN LOGPRI.primary_server 
+						 WHEN MIRDB.MRole = 'Primary' THEN LOGPRI.primary_server  ELSE LOGSEC.primary_server END AS primary_server
+				FROM [$table:Logship.Endpoint.Primary] LOGPRI
+					FULL OUTER JOIN [$table:Logship.Endpoint.Secondary] LOGSEC
+						ON (LOGPRI.backup_share = LOGSEC.backup_source_directory) AND (LOGPRI.secondary_database = LOGSEC.secondary_database)
+					LEFT OUTER JOIN MIRDB
+						ON (LOGPRI.primary_server_act = MIRDB.MirServer AND LOGPRI.primary_database = MIRDB.DBname)
+				WHERE LOGPRI.z_TargetCode IS NOT NULL
+					AND (MIRDB.MRole IS NULL)
+		)
+
+	SELECT	0 AS z_TargetCode,
+			0 AS primary_id,
+			ISNULL(MONPRI.z_CaptureDateTime, MONSEC.z_CaptureDateTime) AS z_CaptureDateTime, 
+			LOGPRI.primary_id,
+			LOGSEC.secondary_id,
+			ISNULL(LOGPRI.primary_server_act, '') AS primary_server, 
+			ISNULL(LOGPRI.primary_database, LOGSec.primary_database) AS primary_database,
+			LOGPRI.primary_server_act,
+			CASE WHEN M1.MRole = 'Primary' THEN M2.MirServer ELSE '' END AS MServer,
+			ISNULL(LOGSEC.secondary_server, LOGPRI.secondary_server) AS secondary_server,
+			ISNULL(LOGSEC.secondary_database, LOGPRI.secondary_database) AS secondary_database,
+			LOGPRI.backup_directory,
+			LOGPRI.backup_share,
+			LOGPRI.backup_job_id,
+			LOGSEC.backup_destination_directory,
+			LOGSEC.copy_job_id,
+			LOGSEC.restore_job_id,
+			MONPRI.last_backup_date_utc AS last_backup_date,
+			MONSEC.last_copied_date_utc AS last_copied_date,
+			MONSEC.last_restored_date_utc AS last_restored_date,
+			LOGPRI.monitor_server,
+			0 AS last_restored_latency,
+			DATEDIFF(mi,MONSEC.last_restored_date_utc,MONPRI.last_backup_date_utc) AS DDIFF,
+			CASE	WHEN MONSEC.secondary_server IS NULL THEN 3			-- 7 - NO SECONDARY
+					WHEN MONPRI.primary_server = MONSEC.secondary_server THEN 3 -- Same Source/Dest
+					WHEN MONPRI.last_backup_date_utc IS NULL THEN 3		-- 7 - NO PRIMARY
+					WHEN MONSEC.last_copied_date_utc IS NULL THEN 3		-- 7 - NOT COPYING
+					WHEN MONSEC.last_restored_date_utc IS NULL THEN 3	-- 7 - NOT RESTORING
+					WHEN ABS(DATEDIFF(mi,MONSEC.last_restored_date_utc,MONPRI.last_backup_date_utc)) < 60   THEN 4 -- OK
+					WHEN ABS(DATEDIFF(mi,MONSEC.last_restored_date_utc,MONPRI.last_backup_date_utc)) < 120  THEN 2 -- Running Slow
+					WHEN ABS(DATEDIFF(mi,MONSEC.last_restored_date_utc,MONPRI.last_backup_date_utc)) >= 120 THEN 1 -- FULL STOP
+					ELSE 10 END AS DisplayOrder,
+			CASE	WHEN MONSEC.secondary_server IS NULL THEN 6			-- 6 - NO SECONDARY
+					WHEN MONPRI.primary_server = MONSEC.secondary_server THEN 6 -- Same Source/Dest
+					WHEN MONPRI.last_backup_date_utc IS NULL THEN 6		-- 6 - NO PRIMARY
+					WHEN MONSEC.last_copied_date_utc IS NULL THEN 6		-- 6 - NOT COPYING
+					WHEN MONSEC.last_restored_date_utc IS NULL THEN 6	-- 6 - NOT RESTORING
+					WHEN ABS(DATEDIFF(mi,MONSEC.last_restored_date_utc,MONPRI.last_backup_date_utc)) < 60   THEN 1 -- OK
+					WHEN ABS(DATEDIFF(mi,MONSEC.last_restored_date_utc,MONPRI.last_backup_date_utc)) < 120  THEN 4 -- Running Slow
+					WHEN ABS(DATEDIFF(mi,MONSEC.last_restored_date_utc,MONPRI.last_backup_date_utc)) >= 120 THEN 5 -- FULL STOP
+					ELSE 10 END AS LS_Status,
+			CASE	WHEN MONSEC.secondary_server IS NULL		THEN 'No Secondary'		-- 4 - NO SECONDARY
+					WHEN MONPRI.primary_server = MONSEC.secondary_server THEN 'Same Src/Dest' -- Same Source/Dest
+					WHEN MONPRI.last_backup_date_utc IS NULL	THEN 'No Primary'		-- 4 - NO PRIMARY
+					WHEN MONSEC.last_copied_date_utc IS NULL	THEN 'Not Copying'		-- 4 - NOT COPYING
+					WHEN MONSEC.last_restored_date_utc IS NULL	THEN 'Not Restoring'	-- 4 - NOT RESTORING
+					WHEN ABS(DATEDIFF(mi,MONSEC.last_restored_date_utc,MONPRI.last_backup_date_utc)) < 60   THEN 'OK'		-- OK
+					WHEN ABS(DATEDIFF(mi,MONSEC.last_restored_date_utc,MONPRI.last_backup_date_utc)) < 120  THEN 'Late'		-- Running Slow
+					WHEN ABS(DATEDIFF(mi,MONSEC.last_restored_date_utc,MONPRI.last_backup_date_utc)) >= 120 THEN 'Stopped'	-- FULL STOP
+					ELSE 'Unknown' END AS LS_Status_Desc
+
+			--,MONPRI.*, MONSEC.*
+			--,LOGPRI.*, M1.*, LOGSEC.*
+		FROM [$table:Logship.Endpoint.Primary] LOGPRI
+			FULL OUTER JOIN [$table:Logship.Endpoint.Secondary] LOGSEC
+				ON (LOGPRI.backup_share = LOGSEC.backup_source_directory) AND (LOGPRI.secondary_database = LOGSEC.secondary_database)
+			LEFT OUTER JOIN MIRDB M1
+				ON (LOGPRI.primary_server_act = M1.MirServer AND LOGPRI.primary_database = M1.DBname)
+			LEFT OUTER JOIN MIRDB M2
+				ON (M1.mirroring_guid = M2.mirroring_guid AND M2.MRole = 'Mirror')
+			LEFT OUTER JOIN L_MONPRI MONPRI
+				ON (LOGPRI.z_TargetCode = MONPRI.z_TargetCode AND LOGPRI.primary_id = MONPRI.primary_id)
+			LEFT OUTER JOIN L_MONSEC MONSEC
+				ON (LOGSEC.z_TargetCode = MONSEC.z_TargetCode AND LOGSEC.secondary_id = MONSEC.secondary_id)
+		WHERE (M1.MRole IS NULL OR M1.MRole = 'Primary')
+			AND (ISNULL(MONPRI.z_CaptureDateTime, MONSEC.z_CaptureDateTime) IS NOT NULL)
+			]]>
+		</query>
+		
+		<!--
+		<query name="LogShip.Status.2"
+			   source="repository"
+			   order="2"
+			   phase="Analyze"
+			   schema="Status"
+			   persist="Replace">
+			<targets>
+				<list role="input" path="#Repository" />
+			</targets>
+			<![CDATA[
+	SELECT 
+		FROM [$repository:LogShip.Status] LS
+			]]>
+			<scripts>
+				<script version="0">
+				</script>
+			</scripts>
+		</query>
+		-->
+	</queries>
+</pluginConfig>

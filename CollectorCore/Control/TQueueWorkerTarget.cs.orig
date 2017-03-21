@@ -1,0 +1,128 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading;
+
+namespace MonitorLib
+{
+    public class TQueueControllerTarget : TQueueController
+    {
+        public override TQueueWorker GetNewWorkerInstance()
+        {
+            return new TQueueWorkerTarget(this);    // Create an instance of our specific worker
+        }
+
+        public override object GetDestObject(TargetRequest tReq)
+        {
+            return (Target) tReq.InitialTarget;
+        }
+
+        public override string GetDestObjectName(TargetRequest tReq)
+        {
+            return tReq.InitialTarget.Name;
+        }
+
+        public TQueueControllerTarget()
+            : base()
+        {
+        }
+    }
+
+
+    public class TQueueWorkerTarget : TQueueWorker
+    {
+
+        public override TQueueTaskCompletionStatus PrepareTQueue(TQueue tQueue)
+        {
+            Target currentTarget = (Target) tQueue.DestinationObj;
+
+            if (currentTarget.IsOpen)
+                throw new ApplicationException("Target is unexpectedly open");
+            currentTarget.Open();
+            if (!currentTarget.IsOpen)
+            {
+                if (currentTarget.OpenFailures < _qController.MC.MConfig.MaxOpenAttempts)
+                    return TQueueTaskCompletionStatus.Failure;
+                currentTarget.IsTargetUnreachable = true;
+                return TQueueTaskCompletionStatus.DisposeQueuedRequests | TQueueTaskCompletionStatus.Failure;
+            }
+
+            return TQueueTaskCompletionStatus.Success;
+        }
+
+        public override void FinishTQueue(TQueue tQueue)
+        {
+            Target currentTarget = (Target) tQueue.DestinationObj;
+            if (currentTarget != null)
+            {
+                currentTarget.Close();
+            }
+        }
+
+
+        public override TQueueTaskCompletionStatus ProcessTargetRequest(TargetRequest tReq) 
+        {
+            TQueueTaskCompletionStatus finalStatus = TQueueTaskCompletionStatus.Failure;
+            PhaseWorkerQueryStatus pwqs = tReq.RequestingWorker.PWC.ActiveRequestsByQuery[tReq.TargetQuery];
+            Target trgt = tReq.InitialTarget;
+
+            try
+            {
+                Interlocked.Increment(ref pwqs.CountActive);
+                trgt.ExecuteTargetRequest(tReq); // Allow the provider specific Target code to execute the data query
+
+<<<<<<< HEAD
+                if ((tReq.InitialTarget != null) && (tReq.ResultTable != null) && (tReq.ResultTable.Rows.Count > 0))
+=======
+                if ((tReq.DestTarget != null) && (tReq.ResultTable != null) && (tReq.ResultTable.Rows.Count > 0))
+>>>>>>> 784ce2ad16d8e140090dfa05f87b19d18407b691
+                {
+                    if (tReq.TargetQuery.TDef == null)
+                    {
+                        lock (tReq.TargetQuery.QueryLock)
+                        {
+                            TableDef tbl = TableDef.FetchTableDef(tReq.TargetQuery); // Make sure we have a TableDef structure
+                            tReq.TargetQuery.TDef = tbl;
+                        }
+                    }
+                    finalStatus = TQueueTaskCompletionStatus.Success;
+                }
+                else
+                {
+                    pwqs.CountEmpty++; // Nothing to persist
+                }
+            }
+
+            catch (Exception ex)
+            {
+                tReq.CaughtException = ex; // Capture the exception details
+                trgt.LastException = ex;
+                pwqs.CountErrors++;
+            }
+
+            pwqs.CountCompleted++;
+            if (pwqs.Closed && (pwqs.CountSubmitted == pwqs.CountCompleted))
+            {
+                ; // TODO: RepCache.LogPhaseQueryCompletion(this.TargetQuery, pwqs);             
+            }                   
+            return finalStatus;
+        }
+
+        //
+        //  Log any exception from the last execution
+        //
+        public override void LogRequestException(TargetRequest tReq)
+        {
+            throw new NotImplementedException();
+        }
+
+
+        //
+        //  Constructor
+        //
+        public TQueueWorkerTarget(TQueueController tQueueCtl) : base(tQueueCtl)
+        {
+        }
+    }
+}

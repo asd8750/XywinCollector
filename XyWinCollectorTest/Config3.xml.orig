@@ -1,0 +1,119 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+
+<collector>
+
+	<modules>
+		<module path="MonitorLib.Sql.dll" configPath="TBD" enabled="no" />
+		<module path="MonitorLib.WMI.dll" configPath="TBD" enabled="no" />
+		<module path="Monitor.Plugin.LogShipping.dll" enabled="no"/>
+		<module path="Monitor.Plugin.SqlMirroring.dll" enabled="no" />
+		<module path="Monitor.Plugin.Replication.dll" enabled="no" />
+		<module path="Monitor.Plugin.Dbinfo.dll" />
+		<module path="Monitor.Plugin.DbinfoWmi.dll" />
+	</modules>
+
+	<global>
+		<identification name="config3a.xml" description="Trial configuration A"/>
+
+		<settings>
+			<threading  maxTargetWorkers="3" maxPersistWorkers="2" maxWorkersScheduler="0"/>
+			<resources  maxMemoryMB="1400" />
+			<target  maxOpenAttempts="3" />
+		</settings>
+		
+<<<<<<< HEAD
+		<!-- <repository instance="(Local)\SQL12" database="FSSqlServerStatus" /> -->
+		<repository instance="PBG1SQL01S514\FSSMON" database="FSSqlServerStatus" />
+		<!-- <repository instance="PBG1SQL01S514\FSSMON" database="FSSqlServerStatusDev" /> -->
+=======
+		<repository instance="(Local)" database="FSSqlServerStatusDev" />
+		<!-- <repository instance="PBG1SQL01S514\FSSMON" database="FSSqlServerStatus" /> -->
+    <!-- <repository instance="PBG1SQL01S514\FSSMON" database="FSSqlServerStatusDev" /> -->
+
+		<workQueues>
+			<queue name="defaultQueue" maxThreads="6" maxIdleSeconds="30" startNewDelay="5" slowThreads="3" fastFirst="true" />
+			
+			<queue name="TargetQueue" maxThreads="6" maxIdleSeconds="?" startNewDelay="?" slowThreads="?" />
+			<queue name="WmiQueue" maxThreads="?"  />			
+			<queue name="PersistQueue" maxThreads="6" maxIdleSeconds="?" startNewDelay="?" />
+		</workQueues>
+		
+>>>>>>> BR001-Queuing
+		<schedules>
+			<schedule name="Every 3min"  repeat="00:03:00"/>
+			<schedule name="Every 10min" repeat="00:10:00" start="00:00:05" end="23:00:00" enabled="true" />
+			<schedule name="Every 15min" repeat="00:15:00" start="00:00:03" end="23:00:00" enabled="true" />
+			<schedule name="Every 20min" repeat="00:20:00" start="00:00:03" end="23:00:00" enabled="true" />
+			<schedule name="Hourly" repeat="01:00:00" />
+			<schedule name="Every2hr" repeat="02:00:00" />
+			<schedule name="Every4hr" repeat="04:00:00" />
+			<schedule name="Daily" repeat="1.00:00:00" />
+		</schedules>
+		
+		<phaseLists>
+			<phaseList name="CCA">
+				<phase name="Configure"/>
+				<phase name="CollectObservations"/>
+				<phase name="Analyze"/>
+			</phaseList>
+		</phaseLists>
+		
+		<targetLists>
+			<targetList name="AllInstances" path="{$hier:/Site/FS/AllSqlInstances}" />
+			<targetList name="ActiveInstances" path="{$targetList:AllInstances}" />
+			<targetList name="ActiveInstances2" path="{$query:Info.Databases:Name}" />
+			<targetList name="ActiveInstances3" path="{$query:SqlDbInfo:Info.InstanceProperties:ServerName}" />
+			<targetList name="ActiveInstances4" path="{$site:TargetSql:Name}" />
+			<targetList name="ActiveInstances5" path="/Site/FS/AllSqlInstances" />
+			<targetList name="ActiveInstances6" path="{$repository:Cache:SqlInstancesRaw:FullInstanceName}" />
+			<targetList name="ActiveInstances7" path="{$repository:Inventory:Targets:Name:[Type]=1 AND [FailCount]&lt;3}" />
+			<targetList name="ServerCandidates" path="{$repository:Inventory:ServerCandidates:FQDName}" />
+		</targetLists>
+	</global>
+
+	<tasks>
+		<!-- General data collection -->
+		<task name="DBInfo"
+			  plugin="DbInfoCollector"
+			  targetList="ActiveInstances7"
+			  enabled="true" >
+			<work schedule="Every2hr"  phase="Configure" />
+		</task>
+		
+		<task name="DBInfoWmi"
+			  plugin="DbInfoWmiCollector"
+			  targetList="ServerCandidates"
+			  enabled="true" >
+			<work schedule="Daily"  phase="Configure" />
+		</task>
+
+		<!-- Log shipping -->
+		<task name="LogShip"
+			  plugin="LogShipCollector"
+			  run="true"
+			  enabled="false" >
+			<work schedule="Hourly"  phase="discover" enabled="true" />
+			<work schedule="Every 3min"  phaseList="CCA" />
+		</task>
+
+		<!-- Database mirroring -->
+		<task name="DB Mirror"
+			  plugin="MirrorCollector"
+			  run="true"
+			  enabled="false" >
+			<work schedule="Hourly"  phase="discover" enabled="true"  />
+			<work schedule="Every 3min"  phaseList="CCA" />
+		</task>
+
+		<!-- Database replication -->
+		<task name="DB Repl"
+			  plugin="ReplCollector"
+			  run="true"
+			  enabled="false" >
+			<work schedule="Hourly"  phase="discover" enabled="true" />
+			<work schedule="Every 20min"  phaseList="CCA" />
+		</task>
+
+	</tasks>
+	
+</collector>

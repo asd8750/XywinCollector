@@ -1,0 +1,268 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Xml.Linq;
+using AlgerSoftwareDesigns.AlgerLib;
+using MonitorLib.Repository;
+
+namespace MonitorLib
+{
+    public class MonitorControl
+    {
+        //
+        //  Properties - Static
+        //
+        public static MonitorControl MC { get; protected set; }   // Globally accessible reference to the monitor control object
+
+        // 
+        //  Private storage
+        //
+        private delegate int RunWorkDelegate(TaskConfiguration pTaskConfig, PluginWorker pwc);
+
+        //  
+        //  Public fields
+        //
+        public bool flgShutdown = false;                    // Set true to stop work
+
+        //
+        //  Properties - Private 
+        //
+       
+        //
+        //  Properties - Public 
+        //
+        public object SleepLock = new object();
+
+        public MonitorConfiguration MConfig = new MonitorConfiguration();   // Reference to monitor configuration parameters
+
+        public ModuleManager ModMgr { get; set; }
+
+        public RepDBConn MCDbConn { get; set; }
+        public Target RepositoryTarget { get; set; }
+
+        //  Task and worker pools
+        //
+        public readonly List<TaskConfiguration> WorkerConfigurations = new List<TaskConfiguration>();
+
+        public TargetWorkerPool TargetPool = null;
+        public PersistWorkerPool PersistPool = null;                        // Reference to the pool of data persist workers
+
+        public TQueueControl<Target> TargetWorkQueue = null;  
+        public TQueueControl<TableDef> PersistWorkQueue = null;
+
+        //  Resources and Lists
+        //
+        public readonly List<Assembly> PluginAssemblies = new List<Assembly>();                         // References to loaded plugin assemblies
+        public readonly Dictionary<string, PluginBase> Plugins = new Dictionary<string, PluginBase>();  // References to laoded plugin objects
+
+        public Dictionary<string, List<PluginPhase>> PhaseLists =
+            new Dictionary<string, List<PluginPhase>>(StringComparer.CurrentCultureIgnoreCase);
+
+        public Dictionary<string, PluginTaskSchedule> Schedules = new Dictionary<string, PluginTaskSchedule>(StringComparer.CurrentCultureIgnoreCase);
+
+        public readonly ConcurrentDictionary<string, TargetQueryBase> ConfiguredQueries = new ConcurrentDictionary<string, TargetQueryBase>(); 
+
+        //
+        //  Cache
+        //
+        public object TargetCacheLock = new object();
+        public readonly ConcurrentDictionary<string,SortedDictionary<string,Target>> TargetCache = new ConcurrentDictionary<string, SortedDictionary<string, Target>>();
+        public TargetListCollection DefinedTargetLists = null;
+        public Dictionary<string, string> RepositorySQL = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);             // All Repository SQL scripts        
+
+        //
+        //  Properties
+        //
+        public string Site
+        { get { return string.Format("Site"); } }       // Add logic to build the site name here
+
+        public string RepoConnectionString // Return a connection string
+        {
+            get
+            {
+                return ALSqlDB.BuildSqlConnectionString
+                    (
+                     MConfig.RepoInstanceName,
+                     MConfig.RepoDatabaseName,
+                     MConfig.RepoCredentials);
+            }
+        }
+        
+        public bool MemLimitReached
+        {
+            get {return System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 > MConfig.MaxMemoryLimit; }
+        }
+
+
+        // =================================================================== 
+        //
+        //  Methods
+        //
+        // =================================================================== 
+        //
+        public Target CreateRepositoryTarget()
+        {
+            Target repoTarget = Target.CreateTarget(this,
+                                                    "TargetSql",
+                                                    MConfig.RepoInstanceName,
+                                                    new ALCredential(ALCredentialType.ADPassThrough));
+            return repoTarget;
+        }
+
+
+        /// <summary>
+        /// ScheduleWork will periodically cycle through the task list looking for work that can be scheduled at that time.
+        /// </summary>
+        public void ScheduleWork()
+        {
+            object SchedulerLock = new object();
+
+            //
+            //  Start a recurring timer to signal a review of tasks for scheduled work.
+            //
+            Timer WorkTimer = new System.Threading.Timer(delegate
+                {
+                    lock (SleepLock)
+                    {
+                        Monitor.PulseAll(SleepLock);
+                    }
+                },
+                                                         null,
+                                                         MConfig.TimerDelay,
+                                                         MConfig.TimerRepeat);
+            //
+            //  Start up the data query and persist worker threads
+            //
+            TargetPool = new TargetWorkerPool(this,
+                                              MConfig.MaxWorkersTarget);
+           
+            PersistPool = new PersistWorkerPool(this,
+                                                MConfig.MaxWorkersPersist);
+
+            TargetWorkQueue = new TQueueControl<Target>(this, MConfig.MaxWorkersTarget, 60, 0, 0, typeof(TQueueWorkerTarget));
+            TargetWorkQueue.GetRequestObject = (req => req.DestTarget);
+            TargetWorkQueue.GetRequestObjectName = (req => req.DestTarget.Name);
+
+<<<<<<< HEAD
+            PersistWorkQueue = new TReqQueueControl<TableDef>(this, MConfig.MaxWorkersPersist, 60, 0, 0, typeof(TReqWorkerPersist));
+=======
+            PersistWorkQueue = new TQueueControl<TableDef>(this, MConfig.MaxWorkersPersist, 60, 0, 0, typeof(Object));
+>>>>>>> A LOT of method and property renaming to make the new queuing class more understandable.
+            PersistWorkQueue.GetRequestObject = (req => req.TargetQuery.TDef);
+            PersistWorkQueue.GetRequestObjectName = (req => req.TargetQuery.Name);
+
+            //
+            //  Loop and look for work until we get a shutdown flag
+            //
+            while (flgShutdown == false)
+            {
+                lock (SchedulerLock)
+                {
+                    // Run through each task once
+                    //
+                    foreach (TaskConfiguration pTask in WorkerConfigurations)
+                    {
+                        if (pTask.Run)
+                        {
+                            foreach (PluginWorker pwc in pTask.PluginWorkerList)
+                            {
+                                if ((pwc.Enabled) && (pwc.Schedule.Enabled))
+                                {
+                                    switch (pwc.Status)
+                                    {
+                                        case PluginWorkerStatus.Initial:
+                                            lock (pwc.PluginWorkerLock)
+                                            {
+                                                pwc.Status = PluginWorkerStatus.Stopped; // Initial work unit setup
+                                            }
+                                            break;
+
+                                        case PluginWorkerStatus.Stopped:
+                                            if (DateTime.Now >= pwc.NextStartTime)
+                                            {
+                                                lock (pwc.PluginWorkerLock)
+                                                {
+                                                    pwc.Status = PluginWorkerStatus.Starting;
+                                                }
+                                                pwc.StartTime = DateTime.Now; // Default start times
+                                                pwc.NextStartTime = pwc.StartTime + pwc.Schedule.Repeat;
+
+                                                //  Build the TaskStatus record
+                                                //
+                                                TaskStatus tStatus = new TaskStatus
+                                                    {
+                                                        Container = pTask.Container,
+                                                        PluginName = pTask.PluginName,
+                                                        TaskName = pTask.Name,
+                                                        WorkName = pwc.Name,
+                                                        StartTime = pwc.StartTime,
+                                                        EndTime = new DateTime(1900,
+                                                                               1,
+                                                                               1)
+                                                    };
+                                                RepCache.InsertOnSubmit(tStatus,
+                                                                        true);
+
+                                                pwc.CurrentStatus = tStatus;
+                                                pwc.MyTaskConfig.ID = tStatus.ID;
+                                                pwc.RunTask();
+                                            }
+                                            break;
+
+                                        case PluginWorkerStatus.Stopping:
+                                            pwc.WorkThread = null;
+                                            pwc.CurrentStatus.StartTime = pwc.StartTime;
+                                            pwc.CurrentStatus.EndTime = pwc.EndTime;
+                                            RepCache.SubmitChanges();
+
+                                            lock (pwc.PluginWorkerLock)
+                                            {
+                                                pwc.Status = PluginWorkerStatus.Stopped;
+                                            }
+                                            break;
+                                    }
+                                }
+                            }
+                        }
+
+                    }
+
+                    //
+                    //  Wait for more work 
+                    //
+                    lock (SleepLock)
+                        Monitor.Wait(SleepLock);
+                }
+            }
+
+            //
+            // Shutdown the timer
+            //
+            WorkTimer.Change(int.MaxValue,
+                             int.MaxValue);
+        }
+
+
+        // =================================================================== 
+        //
+        //  Constructor
+        //
+        // =================================================================== 
+        //
+        public MonitorControl(string xmlPath, string defaultPath) : this()
+        {
+            this.ParseMonitorXML(xmlPath, defaultPath);      // Parse the monitor control XML config file
+        }
+
+        public MonitorControl()
+        {
+            MonitorControl.MC = this;
+        }
+    }
+}
