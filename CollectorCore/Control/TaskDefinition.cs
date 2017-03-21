@@ -172,7 +172,7 @@ namespace CollectorCore
 
             int nextGate = 0; // Next new gate to assign
 
-            TaskUnitGate StartGate = new TaskUnitGate();
+            //TaskUnitGate StartGate = new TaskUnitGate();
 
             foreach (TaskPhase tPhase in PhaseTaskQueryList.Keys)
             {

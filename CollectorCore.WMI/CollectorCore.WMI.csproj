@@ -46,6 +46,12 @@
     <Compile Include="TargetQueryWMI.cs" />
     <Compile Include="TargetWMI.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CollectorCore\CollectorCore.csproj">
+      <Project>{838ad087-fa69-49ea-bb1b-d1cb7544cd6d}</Project>
+      <Name>CollectorCore</Name>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
        Other similar extension points exist, see Microsoft.Common.targets.

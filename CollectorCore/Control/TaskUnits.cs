@@ -16,7 +16,7 @@ namespace CollectorCore
         public string Name { get; protected set; } // Task unit name
         public int Seq { private set; get; }
         
-        //public TaskRunner TUCtl { get; protected set; } // Reference to the main TaskUnit control instance managing this task
+        public TaskRunner TUCtl { get; protected set; } // Reference to the main TaskUnit control instance managing this task
         public TaskState State { get; protected set; } // Current scheduling status of this task unit
 
         public readonly TUCounters Counts; // Counters for work accomplished by this TaskUnit
