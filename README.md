@@ -1,4 +1,4 @@
-# XywinCollector
+# **XywinCollectorCore**
 This is a .NET V4-based multi-threading framework that will fire off queries to multiple targets on a schedule.  The query 
 results are collected into DataTables and then persisted in a central repository database.
 
