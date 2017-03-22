@@ -97,7 +97,7 @@ namespace CollectorCore
         //
         public TaskRunner(MonitorControl mc, TaskDefinition tDef)
         {
-            TaskUnitGate gateIn = new TaskUnitGate(this, "Intial Gate");
+            TaskUnitGate gateIn = new TaskUnitGate(this, "Initial Gate");
             this.Gates.Add(gateIn);
 
             MC = mc;

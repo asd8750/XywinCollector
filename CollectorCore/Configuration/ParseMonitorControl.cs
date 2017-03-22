@@ -703,6 +703,10 @@ namespace CollectorCore
                         if (cTskWrk.Enabled == false) continue; // Handle explicitly disabled tasks work units
 
                         TaskDefinition tskDef = new TaskDefinition(_mc, cfTsk, cTskWrk, true);
+
+                        if (tskDef.PhaseTaskQueryList.Count <= 0)
+                            continue; // Skip this task is no actionable queries are found
+
                         _mc.DefinedTaskDefs.Add(tskDef);
 
                         //  Setup the initial schedule times
