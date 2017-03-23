@@ -96,27 +96,29 @@ namespace CollectorCore
                 {
                     _mc.DefinedProviders =
                         xGlobal.Element("providers")
-                               .Elements("provider")
-                               .Where(mdl => bool.Parse(GetXmlAttr(mdl, "enabled", "true")))
-                               .Select((mdl, idx) => new{
-                                           Name = GetXmlAttr(mdl,
-                                               "name",
-                                               Path.GetFileNameWithoutExtension(GetXmlAttr(mdl,
-                                                   "path",
-                                                   string.Format("Module-{0}", idx)))),
-                                           Path = GetXmlAttr(mdl, "path", ""),
-                                           ProviderName = GetXmlAttr(mdl, "providerName", ""),
-                                           Enabled = bool.Parse(GetXmlAttr(mdl, "enabled", "true"))
-                                       }).ToDictionary(
-                                   mdln => mdln.Name,
-                                   mdcnf => new ConfigModule(){
-                                       Name = mdcnf.Name,
-                                       Path = mdcnf.Path,
-                                       Enabled = mdcnf.Enabled,
-                                       ProviderName = mdcnf.ProviderName,
-                                       ModAssembly = Assembly.LoadFile(string.Format(@"{0}\{1}", defaultPath, mdcnf.Path))
-                                   },
-                                   StringComparer.CurrentCultureIgnoreCase);
+                            .Elements("provider")
+                            .Where(mdl => bool.Parse(GetXmlAttr(mdl, "enabled", "true")))
+                            .Select((mdl, idx) => new
+                            {
+                                Name = GetXmlAttr(mdl,
+                                    "name",
+                                    Path.GetFileNameWithoutExtension(GetXmlAttr(mdl,
+                                        "path",
+                                        string.Format("Module-{0}", idx)))),
+                                Path = GetXmlAttr(mdl, "path", ""),
+                                ProviderName = GetXmlAttr(mdl, "providerName", ""),
+                                Enabled = bool.Parse(GetXmlAttr(mdl, "enabled", "true"))
+                            }).ToDictionary(
+                                mdln => mdln.Name,
+                                mdcnf => new ConfigModule()
+                                {
+                                    Name = mdcnf.Name,
+                                    Path = mdcnf.Path,
+                                    Enabled = mdcnf.Enabled,
+                                    ProviderName = mdcnf.ProviderName,
+                                    ModAssembly = Assembly.LoadFile(string.Format(@"{0}\{1}", defaultPath, mdcnf.Path))
+                                },
+                                StringComparer.CurrentCultureIgnoreCase);
                 }
                 else
                     throw new Exception("No <module> entries found in config file");
@@ -135,7 +137,7 @@ namespace CollectorCore
                 //  Get the list of distinct provider names
                 //
                 _mc.DefinedProviderNames = _mc.DefinedProviders.Values.Where(
-                    cnfMod => (!string.IsNullOrEmpty(cnfMod.ProviderName))).Select(cnfMod => cnfMod.ProviderName)
+                        cnfMod => (!string.IsNullOrEmpty(cnfMod.ProviderName))).Select(cnfMod => cnfMod.ProviderName)
                     .Distinct(StringComparer.CurrentCultureIgnoreCase)
                     .ToDictionary(pn => pn, pn => pn, StringComparer.CurrentCultureIgnoreCase);
 
@@ -161,7 +163,7 @@ namespace CollectorCore
                 {
                     var DirAttrib =
                         (DirectiveAttribute)
-                            drvCls.ClassType.GetCustomAttributes(typeof (DirectiveAttribute), false).FirstOrDefault();
+                        drvCls.ClassType.GetCustomAttributes(typeof(DirectiveAttribute), false).FirstOrDefault();
                     if (DirAttrib != null)
                         _mc.DefinedPatternDirectives.Add(DirAttrib.Name, drvCls.ClassType);
                 }
@@ -299,22 +301,23 @@ namespace CollectorCore
                 if (xGlobal.Element("phaseLists") != null)
                 {
                     _mc.DefinedPhaseLists = xGlobal.Element("phaseLists").Elements("phaseList")
-                                                   .Select
-                                                   (
-                                                       pl => new{
-                                                           Name = GetXmlAttr(pl, "name", "missing"),
-                                                           Phases = pl.Elements("phase").Select
-                                                                      (
-                                                                          phz1 =>
-                                                                              (TaskPhase)
-                                                                              Enum.Parse
-                                                                                  (typeof(TaskPhase), GetXmlAttr(phz1, "name", "NoPhase"), true)
-                                                                      ).ToList()
-                                                       }).ToDictionary
-                                                   (
-                                                       pls => pls.Name,
-                                                       pls => pls.Phases,
-                                                       StringComparer.CurrentCultureIgnoreCase);
+                        .Select
+                        (
+                            pl => new
+                            {
+                                Name = GetXmlAttr(pl, "name", "missing"),
+                                Phases = pl.Elements("phase").Select
+                                (
+                                    phz1 =>
+                                        (TaskPhase)
+                                        Enum.Parse
+                                            (typeof(TaskPhase), GetXmlAttr(phz1, "name", "NoPhase"), true)
+                                ).ToList()
+                            }).ToDictionary
+                        (
+                            pls => pls.Name,
+                            pls => pls.Phases,
+                            StringComparer.CurrentCultureIgnoreCase);
                 }
 
 
@@ -378,88 +381,89 @@ namespace CollectorCore
                     Dictionary<string, TQueueControllerBase> parsedControllers =
                         (Dictionary<string, TQueueControllerBase>)
                         xGlobal.Element("queues").Elements("queue")
-                               .Select
-                               (
-                                   (sch, idx) => new{
-                                       Name = GetXmlAttr(sch,
-                                           "name",
-                                           string.Format("SCH_{0:000}", idx)
-                                       ),
-                                       QCntrlr = TQueueControllerBase.CreateQueueController(
-                                           mc: _mc,
+                            .Select
+                            (
+                                (sch, idx) => new
+                                {
+                                    Name = GetXmlAttr(sch,
+                                        "name",
+                                        string.Format("SCH_{0:000}", idx)
+                                    ),
+                                    QCntrlr = TQueueControllerBase.CreateQueueController(
+                                        mc: _mc,
 
-                                           name: GetXmlAttr(sch,
-                                               "name",
-                                               string.Format("SCH_{0:000}", idx)
-                                           ),
-                                           maxThreads:
-                                           int.Parse(GetXmlAttr(sch,
-                                               "maxThreads",
-                                               TQueueControllerBase.GetExistingController(_mc,
-                                                                       GetXmlAttr(sch,
-                                                                           "name",
-                                                                           string.Format("SCH_{0:000}", idx)
-                                                                       )).MaxWorkers.ToString())),
-                                           nextStartDelay:
-                                           int.Parse(GetXmlAttr(sch,
-                                                   "nextStartDelay",
-                                                   TQueueControllerBase.GetExistingController(_mc,
-                                                                           GetXmlAttr(sch,
-                                                                               "name",
-                                                                               string.Format("SCH_{0:000}", idx)
-                                                                           )).NextStartDelay.ToString())
-                                           ),
-                                           maxIdleTime:
-                                           int.Parse(GetXmlAttr(sch,
-                                               "maxIdleTime",
-                                               TQueueControllerBase.GetExistingController(_mc,
-                                                                       GetXmlAttr(sch,
-                                                                           "name",
-                                                                           string.Format("SCH_{0:000}", idx)
-                                                                       )).MaxIdleTime.ToString())),
-                                           slowThreads:
-                                           int.Parse(GetXmlAttr(sch,
-                                               "slowThreads",
-                                               TQueueControllerBase.GetExistingController(_mc,
-                                                                       GetXmlAttr(sch,
-                                                                           "name",
-                                                                           string.Format("SCH_{0:000}", idx)
-                                                                       )).SlowThreads.ToString())),
-                                           maxRequeue:
-                                           int.Parse(GetXmlAttr(sch,
-                                               "requeue",
-                                               TQueueControllerBase.GetExistingController(_mc,
-                                                                       GetXmlAttr(sch,
-                                                                           "name",
-                                                                           string.Format("SCH_{0:000}", idx)
-                                                                       )).MaxRequeueCount.ToString())),
-                                           qType: GetXmlAttr(sch,
-                                               "qType",
-                                               TQueueControllerBase.GetExistingController(_mc,
-                                                                       GetXmlAttr(sch,
-                                                                           "name",
-                                                                           string.Format("SCH_{0:000}", idx)
-                                                                       )).ShortTypeName()),
-                                           nextQueueName: GetXmlAttr(sch,
-                                               "nextQueueName",
-                                               TQueueControllerBase.GetExistingController(_mc,
-                                                                       GetXmlAttr(sch,
-                                                                           "name",
-                                                                           string.Format("SCH_{0:000}", idx)
-                                                                       )).NextTQueueName),
-                                           throttleSpeed:
-                                           bool.Parse(GetXmlAttr(sch,
-                                               "throttle",
-                                               TQueueControllerBase.GetExistingController(_mc,
-                                                                       GetXmlAttr(sch, "name", string.Format("SCH_{0:000}", idx)
-                                                                       )).Throttle.ToString()))
-                                       )
-                                   }).ToDictionary
-                               (
-                                   sch => sch.Name,
-                                   sch => sch.QCntrlr,
-                                   StringComparer.CurrentCultureIgnoreCase
-                               );
+                                        name: GetXmlAttr(sch,
+                                            "name",
+                                            string.Format("SCH_{0:000}", idx)
+                                        ),
+                                        maxThreads:
+                                        int.Parse(GetXmlAttr(sch,
+                                            "maxThreads",
+                                            TQueueControllerBase.GetExistingController(_mc,
+                                                GetXmlAttr(sch,
+                                                    "name",
+                                                    string.Format("SCH_{0:000}", idx)
+                                                )).MaxWorkers.ToString())),
+                                        nextStartDelay:
+                                        int.Parse(GetXmlAttr(sch,
+                                            "nextStartDelay",
+                                            TQueueControllerBase.GetExistingController(_mc,
+                                                GetXmlAttr(sch,
+                                                    "name",
+                                                    string.Format("SCH_{0:000}", idx)
+                                                )).NextStartDelay.ToString())
+                                        ),
+                                        maxIdleTime:
+                                        int.Parse(GetXmlAttr(sch,
+                                            "maxIdleTime",
+                                            TQueueControllerBase.GetExistingController(_mc,
+                                                GetXmlAttr(sch,
+                                                    "name",
+                                                    string.Format("SCH_{0:000}", idx)
+                                                )).MaxIdleTime.ToString())),
+                                        slowThreads:
+                                        int.Parse(GetXmlAttr(sch,
+                                            "slowThreads",
+                                            TQueueControllerBase.GetExistingController(_mc,
+                                                GetXmlAttr(sch,
+                                                    "name",
+                                                    string.Format("SCH_{0:000}", idx)
+                                                )).SlowThreads.ToString())),
+                                        maxRequeue:
+                                        int.Parse(GetXmlAttr(sch,
+                                            "requeue",
+                                            TQueueControllerBase.GetExistingController(_mc,
+                                                GetXmlAttr(sch,
+                                                    "name",
+                                                    string.Format("SCH_{0:000}", idx)
+                                                )).MaxRequeueCount.ToString())),
+                                        qType: GetXmlAttr(sch,
+                                            "qType",
+                                            TQueueControllerBase.GetExistingController(_mc,
+                                                GetXmlAttr(sch,
+                                                    "name",
+                                                    string.Format("SCH_{0:000}", idx)
+                                                )).ShortTypeName()),
+                                        nextQueueName: GetXmlAttr(sch,
+                                            "nextQueueName",
+                                            TQueueControllerBase.GetExistingController(_mc,
+                                                GetXmlAttr(sch,
+                                                    "name",
+                                                    string.Format("SCH_{0:000}", idx)
+                                                )).NextTQueueName),
+                                        throttleSpeed:
+                                        bool.Parse(GetXmlAttr(sch,
+                                            "throttle",
+                                            TQueueControllerBase.GetExistingController(_mc,
+                                                GetXmlAttr(sch, "name", string.Format("SCH_{0:000}", idx)
+                                                )).Throttle.ToString()))
+                                    )
+                                }).ToDictionary
+                            (
+                                sch => sch.Name,
+                                sch => sch.QCntrlr,
+                                StringComparer.CurrentCultureIgnoreCase
+                            );
                 }
 
                 //
@@ -493,52 +497,53 @@ namespace CollectorCore
                     _mc.DefinedSchedules =
                         (Dictionary<string, TaskSchedule>)
                         xGlobal.Element("schedules").Elements("schedule")
-                               .Select
-                               (
-                                   (sch, idx) => new{
-                                       Name = GetXmlAttr(sch,
-                                           "name",
-                                           string.Format("SCH_{0:000}", idx)
-                                       ),
-                                       Enabled = bool.Parse(
-                                           GetXmlAttr(sch, "enabled", "true")
-                                       ),
-                                       SWindows = ((sch.Elements("window") != null)
-                                           ? (sch.Elements("window").Select
-                                                 (
-                                                     (wnd1) => new ScheduleWindow(
-                                                         enabled:
-                                                         bool.Parse(
-                                                             GetXmlAttr(wnd1, "enabled", "true")
-                                                         ),
-                                                         windowStart:
-                                                         TimeSpan.Parse(
-                                                             GetXmlAttr(wnd1, "start", "00:00:00")
-                                                         ),
-                                                         windowEnd:
-                                                         TimeSpan.Parse(
-                                                             GetXmlAttr(wnd1, "end", "23:59:59.990")
-                                                         ),
-                                                         repeat:
-                                                         TimeSpan.Parse(
-                                                             GetXmlAttr(wnd1,
-                                                                 "repeat",
-                                                                 GetXmlAttr(sch, "repeat", "999.00:00:00")
-                                                             )
-                                                         )
-                                                     )
-                                                 ).OrderBy(ps => ps.WindowStart)).ToList()
-                                           : null),
+                            .Select
+                            (
+                                (sch, idx) => new
+                                {
+                                    Name = GetXmlAttr(sch,
+                                        "name",
+                                        string.Format("SCH_{0:000}", idx)
+                                    ),
+                                    Enabled = bool.Parse(
+                                        GetXmlAttr(sch, "enabled", "true")
+                                    ),
+                                    SWindows = ((sch.Elements("window") != null)
+                                        ? (sch.Elements("window").Select
+                                        (
+                                            (wnd1) => new ScheduleWindow(
+                                                enabled:
+                                                bool.Parse(
+                                                    GetXmlAttr(wnd1, "enabled", "true")
+                                                ),
+                                                windowStart:
+                                                TimeSpan.Parse(
+                                                    GetXmlAttr(wnd1, "start", "00:00:00")
+                                                ),
+                                                windowEnd:
+                                                TimeSpan.Parse(
+                                                    GetXmlAttr(wnd1, "end", "23:59:59.990")
+                                                ),
+                                                repeat:
+                                                TimeSpan.Parse(
+                                                    GetXmlAttr(wnd1,
+                                                        "repeat",
+                                                        GetXmlAttr(sch, "repeat", "999.00:00:00")
+                                                    )
+                                                )
+                                            )
+                                        ).OrderBy(ps => ps.WindowStart)).ToList()
+                                        : null),
 
-                                       Repeat = TimeSpan.Parse(
-                                           GetXmlAttr(sch, "repeat", "00:00:00")
-                                       )
-                                   }
-                               ).ToDictionary
-                               (
-                                   sch => sch.Name,
-                                   sch => new TaskSchedule(sch.Name, sch.SWindows, sch.Enabled, sch.Repeat),
-                                   StringComparer.CurrentCultureIgnoreCase);
+                                    Repeat = TimeSpan.Parse(
+                                        GetXmlAttr(sch, "repeat", "00:00:00")
+                                    )
+                                }
+                            ).ToDictionary
+                            (
+                                sch => sch.Name,
+                                sch => new TaskSchedule(sch.Name, sch.SWindows, sch.Enabled, sch.Repeat),
+                                StringComparer.CurrentCultureIgnoreCase);
                 }
 
 
@@ -556,7 +561,8 @@ namespace CollectorCore
                         subX.Elements("infoList")
                             .Select
                             (
-                                (tlst, idx) => new{
+                                (tlst, idx) => new
+                                {
                                     Name = GetXmlAttr(tlst, "name", string.Format("$TL_{0:000}", idx)),
 
                                     Path = GetXmlAttr(tlst, "path", ""),
@@ -565,13 +571,13 @@ namespace CollectorCore
                                     ((tlst.Element("groupBy") != null) &&
                                      (tlst.Element("groupBy").Elements("column") != null))
                                         ? (tlst.Element("groupBy").Elements("column").Select
-                                               (
-                                                   (gbc, cIdx) => new ConfigInfoListColumn(
-                                                       name: GetXmlAttr
-                                                           (gbc, "name", string.Format("gbc{0:000}", cIdx)),
-                                                       isAsc: ((GetXmlAttr(gbc, "sort", "asc")).ToLower() != "desc"),
-                                                       ordinal: cIdx)
-                                               ).ToList())
+                                        (
+                                            (gbc, cIdx) => new ConfigInfoListColumn(
+                                                name: GetXmlAttr
+                                                    (gbc, "name", string.Format("gbc{0:000}", cIdx)),
+                                                isAsc: ((GetXmlAttr(gbc, "sort", "asc")).ToLower() != "desc"),
+                                                ordinal: cIdx)
+                                        ).ToList())
                                         : new List<ConfigInfoListColumn>(),
 
                                     QryText = tlst.Value
@@ -605,14 +611,14 @@ namespace CollectorCore
                     _mc.DefinedQueryDefs =
                         xqDefs.Elements("queryDefinition")
 
-                              .Select((qdef, qidx) => ParseQueryDefXml(
-                                          GetXmlAttr(qdef, "name", ""),
-                                          GetXmlAttr(qdef, "path", ""),
-                                          qdDir))
+                            .Select((qdef, qidx) => ParseQueryDefXml(
+                                GetXmlAttr(qdef, "name", ""),
+                                GetXmlAttr(qdef, "path", ""),
+                                qdDir))
 
-                              .ToDictionary(qdf => qdf.Name,
-                                  qdf => qdf,
-                                  StringComparer.CurrentCultureIgnoreCase);
+                            .ToDictionary(qdf => qdf.Name,
+                                qdf => qdf,
+                                StringComparer.CurrentCultureIgnoreCase);
                 }
 
 
@@ -625,56 +631,68 @@ namespace CollectorCore
                     string qdDir = GetXmlAttr(xqDefs, "dir", "");
                     _mc.DefinedQueryGroups =
                         xqGrps.Elements("queryGroup")
-                              .Select
-                              (
-                                  (grp, idx) => new{
-                                      name = GetXmlAttr(grp,
-                                          "name",
-                                          string.Format("QGrp_{0:000}", idx)
-                                      ),
-                                      qDef = GetXmlAttr(grp, "queryDefinition", ""),
+                            .Select
+                            (
+                                (grp, idx) => new
+                                {
+                                    name = GetXmlAttr(grp,
+                                        "name",
+                                        string.Format("QGrp_{0:000}", idx)
+                                    ),
+                                    qDef = GetXmlAttr(grp, "queryDefinition", ""),
 
-                                      qrys = ((grp.Elements("query") != null)
-                                          ? (grp.Elements("query").Select
-                                                (
-                                                    (qry, qIdx) => new{
-                                                        Name = GetXmlAttr(qry, "queryName", string.Format("Qry_{0:000}", qIdx)),
+                                    qrys = ((grp.Elements("query") != null)
+                                        ? (grp.Elements("query").Select
+                                            (
+                                                (qry, qIdx) => new
+                                                {
+                                                    Name =
+                                                    GetXmlAttr(qry, "queryName", string.Format("Qry_{0:000}", qIdx)),
 
-                                                        QDef = GetDefValue(grp, qry, "queryDefinition", ""),
+                                                    QDef = GetDefValue(grp, qry, "queryDefinition", ""),
 
-                                                        Order = (qry.Attribute("order") == null)
-                                                            ? _mc.MConfig.DefQueryOrder
-                                                            : ((int.Parse(qry.Attribute("order").Value) > 0)
-                                                                ? int.Parse(qry.Attribute("order").Value)
-                                                                : _mc.MConfig.DefQueryOrder),
+                                                    Order = (qry.Attribute("order") == null)
+                                                        ? _mc.MConfig.DefQueryOrder
+                                                        : ((int.Parse(qry.Attribute("order").Value) > 0)
+                                                            ? int.Parse(qry.Attribute("order").Value)
+                                                            : _mc.MConfig.DefQueryOrder),
 
-                                                        QIdx = qIdx + 1
-                                                    }
-                                                ).Where(qry => ((_mc.DefinedQueryDefs.ContainsKey(qry.QDef) && _mc.DefinedQueryDefs[qry.QDef].ContainsKey(qry.Name))
-                                                            ? true
-                                                            : _mc.AddErrorMsg(string.Format("Unknown query '{1}'[#{2}] in QueryGroup<{0}>", qry.QDef, qry.Name, qry.QIdx), false))
-                                                )
+                                                    QIdx = qIdx + 1
+                                                }
+                                            )
+                                            .Where(
+                                                qry =>
+                                                    ((_mc.DefinedQueryDefs.ContainsKey(qry.QDef) &&
+                                                      _mc.DefinedQueryDefs[qry.QDef].ContainsKey(qry.Name))
+                                                        ? true
+                                                        : _mc.AddErrorMsg(
+                                                            string.Format(
+                                                                "Unknown query '{1}'[#{2}] in QueryGroup<{0}>", qry.QDef,
+                                                                qry.Name, qry.QIdx), false))
+                                            )
 
-                                                .ToDictionary(
-                                                    qry => qry.Name,
-                                                    qry => new ConfigQueryGroupMember(){
-                                                        Name = qry.Name,
-                                                        QDefName = qry.QDef,
-                                                        Order = qry.Order,
-                                                        CnfQry = _mc.DefinedQueriesByQDefQName[qry.QDef][qry.Name]
-                                                    },
-                                                    StringComparer.CurrentCultureIgnoreCase)
-                                          )
-                                          : null),
-                                  }).ToDictionary
-                              (
-                                  grp => grp.name,
-                                  grp => new ConfigQueryGroup(){
-                                      Name = grp.name,
-                                      QDefName = grp.qDef,
-                                      Members = grp.qrys
-                                  },
-                                  StringComparer.CurrentCultureIgnoreCase);
+                                            .ToDictionary(
+                                                qry => qry.Name,
+                                                qry => new ConfigQueryGroupMember()
+                                                {
+                                                    Name = qry.Name,
+                                                    QDefName = qry.QDef,
+                                                    Order = qry.Order,
+                                                    CnfQry = _mc.DefinedQueriesByQDefQName[qry.QDef][qry.Name]
+                                                },
+                                                StringComparer.CurrentCultureIgnoreCase)
+                                        )
+                                        : null),
+                                }).ToDictionary
+                            (
+                                grp => grp.name,
+                                grp => new ConfigQueryGroup()
+                                {
+                                    Name = grp.name,
+                                    QDefName = grp.qDef,
+                                    Members = grp.qrys
+                                },
+                                StringComparer.CurrentCultureIgnoreCase);
                 }
 
 
@@ -694,41 +712,39 @@ namespace CollectorCore
                 //
                 //  Prepare the collection of TaskDefinition objects from the list of enabled and valid ConfigTask objects
                 //
-                foreach (ConfigTask cfTsk in _mc.DefinedConfigTasks)
+                foreach (ConfigTask cfTsk in _mc.DefinedConfigTasks.Where(tsk => tsk.Enabled))
                 {
-                    if (cfTsk.Enabled == false) continue; // Skip this task if it is explicitly disabled
-
-                    foreach (ConfigTaskWork cTskWrk in cfTsk.TaskWorkList)
+                    foreach (ConfigTaskWork cTskWrk in cfTsk.TaskWorkList.Where(tw => tw.Enabled))
                     {
-                        if (cTskWrk.Enabled == false) continue; // Handle explicitly disabled tasks work units
-
                         TaskDefinition tskDef = new TaskDefinition(_mc, cfTsk, cTskWrk, true);
 
-                        if (tskDef.PhaseTaskQueryList.Count <= 0)
-                            continue; // Skip this task is no actionable queries are found
-
-                        _mc.DefinedTaskDefs.Add(tskDef);
-
-                        //  Setup the initial schedule times
-                        //
-                        List<vw_CurrentTaskStatus> tskst = RepCache.LoadCurrentStatus(_mc.MConfig.Name,
-                            tskDef.Name);
-
-                        if (tskst.Count() == 1)
+                        if (tskDef.PhaseTaskQueryList.Count > 0)
                         {
-                            tskDef.StartTime = tskst[0].StartTime;
-                            tskDef.NextStartTime = tskDef.CnfSchedule.NextStartTime(tskDef.StartTime);
-                        }
-                        else
-                        {
-                            tskDef.NextStartTime = DateTime.Now + tskDef.CnfSchedule.InitDelay;
-                            tskDef.StartTime = tskDef.NextStartTime - tskDef.CnfSchedule.Repeat;
+                            _mc.DefinedTaskDefs.Add(tskDef);
+
+                            //  Setup the initial schedule times
+                            //
+                            List<vw_CurrentTaskStatus> tskst = RepCache.LoadCurrentStatus(_mc.MConfig.Name,
+                                tskDef.Name);
+
+                            if (tskst.Count() == 1)
+                            {
+                                tskDef.StartTime = tskst[0].StartTime;
+                                tskDef.NextStartTime = tskDef.CnfSchedule.NextStartTime(tskDef.StartTime);
+                            }
+                            else
+                            {
+                                tskDef.NextStartTime = DateTime.Now + tskDef.CnfSchedule.InitDelay;
+                                tskDef.StartTime = tskDef.NextStartTime - tskDef.CnfSchedule.Repeat;
+                            }
                         }
                     }
+
                 }
-
             }
-        }
 
+        }
     }
+
+
 }
