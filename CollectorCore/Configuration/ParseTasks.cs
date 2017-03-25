@@ -125,6 +125,8 @@ namespace CollectorCore
                 }
             }
 
+
+
             return phasesSelected;
         }
 

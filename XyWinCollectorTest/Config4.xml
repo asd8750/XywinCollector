@@ -244,7 +244,7 @@
 
     <task name="DBInfoWmi"
 			  infoList="ActiveServers1"
-        queryGroup="DbInfoWmiCollector"
+        queryGroup="WMI"
         queue="WmiQueue"
 			  enabled="true" >
       <work schedule="Daily"  phase="Configure" queue="WmiQueue" />
@@ -252,14 +252,14 @@
 
     <task name="DBGrowth"
 			  infoList="ActiveDatabases1"
-        queryGroup="DbInfoDbGrowth"
+        queryGroup="DbGrowth"
 			  enabled="true" >
       <work schedule="Hourly"  phase="CollectObservations"  />
     </task>
 
     <!-- Log shipping -->
 		<task name="LogShip"
-			  queryGroup="LogShipCollector"
+			  queryGroup="SqlLog"
 			  infoList="ActiveInstances7"
 			  enabled="false" >
 			<work schedule="Hourly"  phase="discover" enabled="true" />
@@ -268,7 +268,7 @@
 
 		<!-- Database mirroring -->
 		<task name="DB Mirror"
-			  queryGroup="MirrorCollector"
+			  queryGroup="SqlMirror"
 			  infoList="ActiveInstances7"
 			  enabled="true" >
 			<work schedule="Hourly"  phase="discover" enabled="true"  />
@@ -277,7 +277,7 @@
 
 		<!-- Database replication -->
 		<task name="DB Repl"
-			  queryGroup="ReplCollector"
+			  queryGroup="SqlRepl"
 			  infoList="ActiveInstances7"
 			  enabled="true" >
 			<work schedule="Hourly"  phase="discover" enabled="true" />

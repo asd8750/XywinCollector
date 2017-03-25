@@ -710,7 +710,7 @@ namespace CollectorCore
 
 
                 //
-                //  Prepare the collection of TaskDefinition objects from the list of enabled and valid ConfigTask objects
+                //  Prepare the collection of enabled TaskDefinition objects from the list of enabled and valid ConfigTask objects
                 //
                 foreach (ConfigTask cfTsk in _mc.DefinedConfigTasks.Where(tsk => tsk.Enabled))
                 {
@@ -720,8 +720,6 @@ namespace CollectorCore
 
                         if (tskDef.PhaseTaskQueryList.Count > 0)
                         {
-                            _mc.DefinedTaskDefs.Add(tskDef);
-
                             //  Setup the initial schedule times
                             //
                             List<vw_CurrentTaskStatus> tskst = RepCache.LoadCurrentStatus(_mc.MConfig.Name,
@@ -737,6 +735,8 @@ namespace CollectorCore
                                 tskDef.NextStartTime = DateTime.Now + tskDef.CnfSchedule.InitDelay;
                                 tskDef.StartTime = tskDef.NextStartTime - tskDef.CnfSchedule.Repeat;
                             }
+
+                            _mc.DefinedTaskDefs.Add(tskDef);
                         }
                     }
 
