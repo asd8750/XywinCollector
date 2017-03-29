@@ -15,8 +15,8 @@
 		</settings>
 
     <providers>
-      <provider name="CollectorCore.SQL" path="CollectorCore.Sql.dll" providerName="SQLServer" enabled="true" />
-      <provider name="CollectorCore.WMI" path="CollectorCore.WMI.dll" providerName="WMI" enabled="true" />
+      <provider name="CollectorCore.SQL" path="..\..\..\CollectorCore.SQL\bin\debug\CollectorCore.Sql.dll" providerName="SQLServer" enabled="true" />
+      <provider name="CollectorCore.WMI" path="..\..\..\CollectorCore.WMI\bin\debug\CollectorCore.WMI.dll" providerName="WMI" enabled="true" />
     </providers>
 		
 		<repository providerName="SQLServer" server="(Local)\SQL16" database="FSSqlServerStatusDev" />

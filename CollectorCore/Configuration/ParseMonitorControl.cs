@@ -116,7 +116,7 @@ namespace CollectorCore
                                     Path = mdcnf.Path,
                                     Enabled = mdcnf.Enabled,
                                     ProviderName = mdcnf.ProviderName,
-                                    ModAssembly = Assembly.LoadFile(string.Format(@"{0}\{1}", defaultPath, mdcnf.Path))
+                                    ModAssembly = Assembly.LoadFrom(string.Format(@"{0}\{1}", defaultPath, mdcnf.Path))
                                 },
                                 StringComparer.CurrentCultureIgnoreCase);
                 }

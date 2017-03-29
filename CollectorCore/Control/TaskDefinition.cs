@@ -55,28 +55,26 @@ namespace CollectorCore
         //
         public ConfigTask CnfTask;
         public ConfigTaskWork CnfTaskWork;
-        public TaskSchedule CnfSchedule;
+        public List<TaskPhase> Phases { get; private set; } // List of phases for this task def
+        public string InfoListName = string.Empty;  // Input data specification
 
-        //public TQueueControllerBase WorkQueueCtl = null; // Reference to destination queue for target requests initiated by this task
+        //  Schedule information
+        //
+        public TaskSchedule CnfSchedule;
+        public DateTime StartTime;
+        public DateTime NextStartTime;
 
         //  Specific task configuration information
         //
-        public string InfoListName = string.Empty;
-        public List<TaskPhase> Phases { get; private set; } // List of phases for this task def
         public List<string> QueryList { get; set; } // List of all the QueryLists for this task
 
-        //  Execution plan
-        //
-        //public List<TaskUnitGate> TskGates = new List<TaskUnitGate>(); // List of defined TaskUnitGates for this task 
         public readonly Dictionary<TaskPhase, Dictionary<string, TaskDefQuery>> PhaseTaskQueryList = 
-            new Dictionary<TaskPhase, Dictionary<string, TaskDefQuery>>();
+            new Dictionary<TaskPhase, Dictionary<string, TaskDefQuery>>();  // List of all queries by phase, derived from QueryList
 
-        //  Operational information
+        //  Active TaskRunner list
         //
-        public DateTime StartTime;
-        public DateTime NextStartTime;
         public ConcurrentDictionary<int, TaskRunner> ActiveTasks = 
-            new ConcurrentDictionary<int, TaskRunner>(); // Active TaskUnitControllers for this task are added to this list
+            new ConcurrentDictionary<int, TaskRunner>(); // Active TaskRunners for this task are added to this list
 
 
         // =============================================================================

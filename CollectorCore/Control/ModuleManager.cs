@@ -55,7 +55,7 @@ namespace CollectorCore
         private void LoadAllReferencedAssemblys()
         {
             LoadReferencedAssemblys(Assembly.GetExecutingAssembly().FullName); // Load any 
- 
+
             foreach (ConfigModule cnfPrv in _MC.DefinedProviders.Values)
             {
                 LoadReferencedAssemblys(cnfPrv.ModAssembly.FullName);
@@ -67,14 +67,21 @@ namespace CollectorCore
         {
             if (!LoadedAssemblies.ContainsKey(asmName))
             {
-                Assembly asmbly = Assembly.Load(asmName);
-                LoadedAssemblies.Add(asmName, asmbly);
-                foreach (AssemblyName refAsmName in asmbly.GetReferencedAssemblies())
+                try
                 {
-                    if (!LoadedAssemblies.ContainsKey(refAsmName.FullName))
+                    Assembly asmbly = Assembly.Load(asmName);
+                    LoadedAssemblies.Add(asmName, asmbly);
+                    foreach (AssemblyName refAsmName in asmbly.GetReferencedAssemblies())
                     {
-                       LoadReferencedAssemblys(refAsmName.FullName);
+                        if (!LoadedAssemblies.ContainsKey(refAsmName.FullName))
+                        {
+                            LoadReferencedAssemblys(refAsmName.FullName);
+                        }
                     }
+                }
+                catch(System.IO.FileNotFoundException ex)
+                {
+                    ;
                 }
             }
         }

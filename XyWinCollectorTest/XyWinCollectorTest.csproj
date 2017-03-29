@@ -79,14 +79,6 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\CollectorCore.Sql\CollectorCore.Sql.csproj">
-      <Project>{2c34fe3c-ab90-43a9-9271-fa4ce16b4249}</Project>
-      <Name>CollectorCore.Sql</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\CollectorCore.WMI\CollectorCore.WMI.csproj">
-      <Project>{288612ce-89a2-4c74-8dce-e6f2fde639bb}</Project>
-      <Name>CollectorCore.WMI</Name>
-    </ProjectReference>
     <ProjectReference Include="..\CollectorCore\CollectorCore.csproj">
       <Project>{838ad087-fa69-49ea-bb1b-d1cb7544cd6d}</Project>
       <Name>CollectorCore</Name>
