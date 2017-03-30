@@ -15,9 +15,9 @@
 		</settings>
 
     <providers>
-      <provider name="CollectorCore.SQL" path="C:\Projects\XyWin\XyWin\XyWinCollector\CollectorCore.Sql\bin\Debug\CollectorCore.Sql.dll" 
+      <provider name="CollectorCore.SQL.dll" path="C:\Projects\XyWin\XyWin\XyWinCollector\CollectorCore.Sql\bin\Debug" 
                 providerName="SQLServer" enabled="true" />
-      <provider name="CollectorCore.WMI" path="C:\Projects\XyWin\XyWin\XyWinCollector\CollectorCore.WMI\bin\Debug\CollectorCore.WMI.dll" 
+      <provider name="CollectorCore.WMI.dll" path="C:\Projects\XyWin\XyWin\XyWinCollector\CollectorCore.WMI\bin\Debug" 
                 providerName="WMI" enabled="true" />
     </providers>
 		
