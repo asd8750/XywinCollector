@@ -54,28 +54,28 @@ namespace CollectorCore
         //
         private void LoadAllReferencedAssemblys()
         {
-            LoadReferencedAssemblys(Assembly.GetExecutingAssembly().FullName); // Load any 
+            LoadReferencedAssemblys(Assembly.GetExecutingAssembly(), Assembly.GetExecutingAssembly().FullName); // Load any 
 
             foreach (ConfigModule cnfPrv in _MC.DefinedProviders.Values)
             {
-                LoadReferencedAssemblys(cnfPrv.ModAssembly.FullName);
+                LoadReferencedAssemblys(cnfPrv.ModAssembly, cnfPrv.ModAssembly.FullName);
             }
         }
 
 
-        private void LoadReferencedAssemblys(string asmName)
+        private void LoadReferencedAssemblys(Assembly modAsm, string asmName)
         {
             if (!LoadedAssemblies.ContainsKey(asmName))
             {
                 try
                 {
-                    Assembly asmbly = Assembly.Load(asmName);
-                    LoadedAssemblies.Add(asmName, asmbly);
-                    foreach (AssemblyName refAsmName in asmbly.GetReferencedAssemblies())
+                    //Assembly asmbly = Assembly.Load(modAsm.GetName())     .Load(asmName);
+                    LoadedAssemblies.Add(asmName, modAsm);
+                    foreach (AssemblyName refAsmName in modAsm.GetReferencedAssemblies())
                     {
                         if (!LoadedAssemblies.ContainsKey(refAsmName.FullName))
                         {
-                            LoadReferencedAssemblys(refAsmName.FullName);
+                            LoadReferencedAssemblys(modAsm, refAsmName.FullName);
                         }
                     }
                 }
