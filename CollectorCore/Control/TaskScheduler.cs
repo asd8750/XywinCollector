@@ -67,15 +67,15 @@ namespace CollectorCore
                         //  Currently, a max of one active TaskRunner can be active per TaskDefinition
                         //  First check if TaskDefinition is idle (No attached TaskRunners)
                         //
-                        if ((tDef.CnfSchedule.IsSchedulable) && (tDef.ActiveTasks.Count == 0) && (DateTime.Now >= tDef.NextStartTime))
+                        if (DateTime.Now >= tDef.NextStartTime)
                         {
                             //TODO: Check for tight memory hold
                             //
-                            //if (DateTime.Now >= tDef.NextStartTime)
-                            //{
+                            if (tDef.ActiveTasks.Count == 0)
+                            {
                                 TaskRunner tRun = new TaskRunner(_mc, tDef); // Create a task execution object 
                                 RunTask(tRun);
-                            //}
+                            }
                         }
 
                         //  Otherwise, it must have an active TaskRunner
@@ -114,11 +114,8 @@ namespace CollectorCore
                                     //    break;
 
                                     case TaskState.Completed:
-
                                         tRun.Status.EndTime = DateTime.Now;
-                                        ;
                                         RepCache.SubmitChanges();
-
                                         tRun.State = TaskState.Idle;
                                         break;
                                 }
@@ -135,15 +132,15 @@ namespace CollectorCore
                     {
                         tqc.WorkerStartUp(); // Startup another TQueueWorkerBase thread is the conditions are okay
                     }
+                }
 
-                    //
-                    //  Wait for more work 
-                    //
-                    lock (_mc.SleepLock)
-                    {
-                        Monitor.Wait(_mc.SleepLock);
-                        Monitor.PulseAll(_mc.SleepLock);
-                    }
+                //
+                //  After cycling through all TDefs, wait until the timer fires to begin the loop again
+                //
+                lock (_mc.SleepLock)
+                {
+                    Monitor.Wait(_mc.SleepLock);
+                    Monitor.PulseAll(_mc.SleepLock);
                 }
             }
 
