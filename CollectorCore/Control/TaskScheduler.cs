@@ -76,8 +76,8 @@ namespace CollectorCore
                             //
                             if (DateTime.Now >= tDef.NextStartTime)
                             {
-                                TaskRunner tRun = new TaskRunner(_mc, tDef); // Create a task execution object 
-                                RunTask(tRun);
+                                //TaskRunner tRun = new TaskRunner(_mc, tDef); // Create a task execution object 
+                                tDef.RunTask();
                             }
                         }
 

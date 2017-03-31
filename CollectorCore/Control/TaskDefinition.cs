@@ -85,7 +85,15 @@ namespace CollectorCore
         //  Methods
         //
 
-       
+        /// <summary>
+        /// Compile this task into a TaskRunner object and execute the task components
+        /// </summary>
+        public void RunTask()
+        {
+            if (ActiveTasks.Count > 0) 
+                throw new ApplicationException(string.Format("A TaskRunner is already active"));
+        }
+
 
 
         // =============================================================================
@@ -102,6 +110,7 @@ namespace CollectorCore
 
             CnfTask = cfTsk;
             CnfTaskWork = cfTskWrk;
+            CnfSchedule = cfTskWrk.Schedule; // Initialize reference to our schedule object
 
             //  Setup the default info source and work queue
             //
@@ -173,31 +182,31 @@ namespace CollectorCore
 
             //TaskUnitGate StartGate = new TaskUnitGate();
 
-            foreach (TaskPhase tPhase in PhaseTaskQueryList.Keys)
-            {
-                IEnumerable<IGrouping<int, TaskDefQuery>> ordQueries = PhaseTaskQueryList[tPhase].Values.GroupBy(tdq => tdq.TCnfQuery.Order);
-                foreach (IGrouping<int, TaskDefQuery> phTasks in ordQueries)
-                {
-                    foreach (TaskDefQuery tdq in phTasks.OrderBy(tq0 => tq0.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count))
-                    {
+            //foreach (TaskPhase tPhase in PhaseTaskQueryList.Keys)
+            //{
+            //    IEnumerable<IGrouping<int, TaskDefQuery>> ordQueries = PhaseTaskQueryList[tPhase].Values.GroupBy(tdq => tdq.TCnfQuery.Order);
+            //    foreach (IGrouping<int, TaskDefQuery> phTasks in ordQueries)
+            //    {
+            //        foreach (TaskDefQuery tdq in phTasks.OrderBy(tq0 => tq0.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count))
+            //        {
                         
-                    }
+            //        }
                     
-                }
-            }
+            //    }
+            //}
 
 
 
-            foreach (TaskPhase tskPhase in PhaseTaskQueryList.Keys)
-            {
-                foreach (TaskDefQuery tq in PhaseTaskQueryList[tskPhase].Values.OrderBy(tq0 => tq0.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count))
-                {
-                    if (tq.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
-                    {
-                        int a = 6;
-                    }
-                }
-            }
+            //foreach (TaskPhase tskPhase in PhaseTaskQueryList.Keys)
+            //{
+            //    foreach (TaskDefQuery tq in PhaseTaskQueryList[tskPhase].Values.OrderBy(tq0 => tq0.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count))
+            //    {
+            //        if (tq.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
+            //        {
+            //            int a = 6;
+            //        }
+            //    }
+            //}
 
 
 
@@ -213,7 +222,6 @@ namespace CollectorCore
 
             //  Finalize the TaskDefinition
             //
-            CnfSchedule = cfTskWrk.Schedule; // Initialize reference to our schedule object
 
             Enabled = enabled;  // Now set the enabled prooerty to the desired value
         }
