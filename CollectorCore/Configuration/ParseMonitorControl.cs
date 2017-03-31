@@ -105,8 +105,8 @@ namespace CollectorCore
                                     Path.GetFileNameWithoutExtension(GetXmlAttr(mdl,
                                         "path",
                                         string.Format("Module-{0}", idx)))),
-                                Path = GetXmlAttr(mdl, "path", defaultPath),
-                                ProviderName = GetXmlAttr(mdl, "providerName", string.Format("provider-{0}", idx)),
+                                Path = GetXmlAttr(mdl, "path", ""),
+                                ProviderName = GetXmlAttr(mdl, "providerName", ""),
                                 Enabled = bool.Parse(GetXmlAttr(mdl, "enabled", "true"))
                             }).ToDictionary(
                                 mdln => mdln.Name,
@@ -116,8 +116,7 @@ namespace CollectorCore
                                     Path = mdcnf.Path,
                                     Enabled = mdcnf.Enabled,
                                     ProviderName = mdcnf.ProviderName,
-                                    //ModAssembly = Assembly.LoadFrom(mdcnf.Path)
-                                    ModAssembly = Assembly.LoadFrom(string.Format(@"{0}\{1}", mdcnf.Path, mdcnf.Name))
+                                    ModAssembly = Assembly.LoadFile(string.Format(@"{0}\{1}", defaultPath, mdcnf.Path))
                                 },
                                 StringComparer.CurrentCultureIgnoreCase);
                 }
@@ -719,7 +718,7 @@ namespace CollectorCore
                     {
                         TaskDefinition tskDef = new TaskDefinition(_mc, cfTsk, cTskWrk, true);
 
-                        if (tskDef.Enabled)
+                        if (tskDef.PhaseTaskQueryList.Count > 0)
                         {
                             //  Setup the initial schedule times
                             //

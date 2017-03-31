@@ -15,10 +15,8 @@
 		</settings>
 
     <providers>
-      <provider name="CollectorCore.SQL.dll" path="C:\Projects\XyWin\XyWin\XyWinCollector\CollectorCore.Sql\bin\Debug" 
-                providerName="SQLServer" enabled="true" />
-      <provider name="CollectorCore.WMI.dll" path="C:\Projects\XyWin\XyWin\XyWinCollector\CollectorCore.WMI\bin\Debug" 
-                providerName="WMI" enabled="true" />
+      <provider name="CollectorCore.SQL" path="CollectorCore.Sql.dll" providerName="SQLServer" enabled="true" />
+      <provider name="CollectorCore.WMI" path="CollectorCore.WMI.dll" providerName="WMI" enabled="true" />
     </providers>
 		
 		<repository providerName="SQLServer" server="(Local)\SQL16" database="FSSqlServerStatusDev" />
