@@ -93,6 +93,15 @@ namespace CollectorCore
             }
         }
 
+
+        //  
+        //  Compile -- Compile the TaskDefinition queries into a TaskUnit/TaskGate structure for execution
+        //
+        private void Compile()
+        { }
+
+
+
         //  Constructor
         //
         public TaskRunner(MonitorControl mc, TaskDefinition tDef)

@@ -94,6 +94,30 @@ namespace CollectorCore
                 throw new ApplicationException(string.Format("A TaskRunner is already active"));
         }
 
+        /// <summary>
+        /// RunTask -- Invoked to run all plugin work associated with a schedule.  This method will invoke the RunTaskWork either 
+        /// directly or via a new thread based on the task config XML.
+        /// </summary>
+        public void RunTask(TaskRunner tRun)
+        {
+            tRun.TskDef.ActiveTasks.AddOrUpdate(tRun.GetHashCode(), tRun, (key, value) => tRun); // Add this TaskRunner to the active list
+            tRun.TskDef.StartTime = DateTime.Now; // Record task start time
+            tRun.TskDef.NextStartTime = tRun.TskDef.StartTime + tRun.TskDef.CnfTaskWork.Schedule.Repeat; // Set the next time for this task
+            tRun.Status = RepCache.CreateTaskStatus(_mc.MConfig.Name, tRun.TskDef, tRun, tRun.TskDef.StartTime, null);
+
+
+            //if (_mc.MConfig.MaxSchedulerThreads == 0)
+            //    RunTaskWork(tRun); // No extra scheduler threads - run inline
+            //else
+            //{
+            //    if (tRun.WorkThread != null)
+            //        throw new ApplicationException("Workthread property must be null");
+            //    tRun.WorkThread = new Thread(() => RunTaskWork(tRun));
+            //    tRun.WorkThread.IsBackground = true;
+            //    tRun.WorkThread.Start();
+            //}
+        }
+
 
 
         // =============================================================================
