@@ -27,7 +27,7 @@ namespace CollectorCore
 
     public class TaskRunner
     {
-        private int _nextTaskSeq = 1;
+        //private int _nextTaskSeq = 1;
         public object TRLock = new object(); // Object used for lock synchronizing
 
         //  TaskRunner identity and state information
@@ -98,26 +98,15 @@ namespace CollectorCore
         //  Compile -- Compile the TaskDefinition queries into a TaskUnit/TaskGate structure for execution
         //
         private void Compile()
-        { }
-
-
-
-        //  Constructor
-        //
-        public TaskRunner(MonitorControl mc, TaskDefinition tDef)
         {
             TaskUnitGate gateIn = new TaskUnitGate(this, "Initial Gate");
             this.Gates.Add(gateIn);
 
-            MC = mc;
-            TskDef = tDef;
-            State = TaskState.Initializing;
-
             //  Build the basic TaskUnit gate=>query->gate structure for this scheduled task
             //
-            foreach (TaskPhase tPhase in tDef.Phases.OrderBy(p => p))
-            {            
-                Dictionary<string,TaskUnitQuery> pTasks = new Dictionary<string, TaskUnitQuery>();
+            foreach (TaskPhase tPhase in TskDef.Phases.OrderBy(p => p))
+            {
+                Dictionary<string, TaskUnitQuery> pTasks = new Dictionary<string, TaskUnitQuery>();
                 TaskUnitGate gateOut = new TaskUnitGate(this, string.Format("PhaseOut-{0}", tPhase));
                 this.Gates.Add(gateOut);
                 //foreach (ConfigQuery cnfQry in tDef.PhaseTaskQueryList[tPhase].Values)
@@ -152,6 +141,19 @@ namespace CollectorCore
                 //
                 gateIn = gateOut;  // This phase complete
             }
+        }
+
+
+
+        //  Constructor
+        //
+        public TaskRunner(MonitorControl mc, TaskDefinition tDef)
+        {
+
+            MC = mc;
+            TskDef = tDef;
+            State = TaskState.Initializing;
+
         }
     }
 
