@@ -99,6 +99,28 @@ namespace CollectorCore
         //
         private void Compile()
         {
+
+
+            //  Review/reorder/compile by phase
+            //
+            foreach (TaskPhase tPhase in TskDef.PhaseTaskQueryList.Keys)
+            {
+                //  Reorder queries if they are based on other queries within the same phase via a topological sort
+                //
+                Dictionary<string,List<string>> UsedBy = new Dictionary<string, List<string>>(StringComparer.CurrentCultureIgnoreCase);
+                
+
+                //  Now compile into TaskGate/TaskUnit groups based on ordering with the phase
+                //
+                IEnumerable<IGrouping<int, TaskDefQuery>> ordQueries = TskDef.PhaseTaskQueryList[tPhase].Values.GroupBy(tdq => tdq.TCnfQuery.Order);
+                foreach (IGrouping<int, TaskDefQuery> phTasks in ordQueries)
+                {
+                    int qOrd = phTasks.Key;     // Get the key for this group
+                    foreach (TaskDefQuery tdq in phTasks.OrderBy(tq0 => tq0.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count)) {}
+
+                }
+            }
+
             TaskUnitGate gateIn = new TaskUnitGate(this, "Initial Gate");
             this.Gates.Add(gateIn);
 
@@ -109,6 +131,9 @@ namespace CollectorCore
                 Dictionary<string, TaskUnitQuery> pTasks = new Dictionary<string, TaskUnitQuery>();
                 TaskUnitGate gateOut = new TaskUnitGate(this, string.Format("PhaseOut-{0}", tPhase));
                 this.Gates.Add(gateOut);
+
+
+
                 //foreach (ConfigQuery cnfQry in tDef.PhaseTaskQueryList[tPhase].Values)
                 //{
                 //    TargetQueryBase trgtQry = TargetQueryBase.CreateTargetQuery(MC, cnfQry);
@@ -149,11 +174,9 @@ namespace CollectorCore
         //
         public TaskRunner(MonitorControl mc, TaskDefinition tDef)
         {
-
-            MC = mc;
+            MC = mc; // Save the entry parameters 
             TskDef = tDef;
-            State = TaskState.Initializing;
-
+            State = TaskState.Initializing; // This TaskRunner is being initialized
         }
     }
 
