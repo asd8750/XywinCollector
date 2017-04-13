@@ -194,16 +194,16 @@ namespace CollectorCore
             if (PhaseTaskQueryList.Count == 0)
                 return; // Return if no ConfigQuery objects defined
 
-            //  Setup the PreReq & ReqBy linkages
-            //
-            // TODO: Test for unknwon prereqs
-            // TODO: Set ReqBy
-            // TODO: Make each ReqBy a separate TaskUnit/Gate
-            // TODO: Place noReq in default gate
+            //  
+            //  Next step is to compile the task queries lists by phase/order into TaskGate/TaskUnit hierarchies
             // 
-
-            int nextGate = 0; // Next new gate to assign
-
+            // TODO: Topologically sort the queries within thee same phase/order to make sure any prerequisites are done in the correct order
+            // TODO: Each phase will have a separate execution hierarchy.  Any Query ORDER attributes will explicitly help determine the execution ordering.
+            // TODO: Ordering can also be directed by the repository tables used by the queries. A selecting query will be ordered after a table populating query
+            // TODO: At execution time, the parsed query hierarchy will be compiled into a TaskGate/TaskUnit structure fo actual execution.
+            // 
+ 
+            
             //TaskUnitGate StartGate = new TaskUnitGate();
 
             //foreach (TaskPhase tPhase in PhaseTaskQueryList.Keys)

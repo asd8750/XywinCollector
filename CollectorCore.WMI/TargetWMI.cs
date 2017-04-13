@@ -25,12 +25,11 @@ namespace CollectorCore.WMI
         {
             if (Credential == null)
                 Credential = new ALCredential(ALCredentialType.ADPassThrough); // Ensure a valid credential
-            wmiScope = ALWmi.BuildWMIConnection(Name,
-                                                Credential); // Get a WMI connection object
+            wmiScope = ALWmi.BuildWMIConnection(Name, Credential); // Get a WMI connection object
             // Now issue a trial query to verify connection
             //
             using (ManagementObjectCollection qryResults = ALWmi.QueryWMI(wmiScope,
-                                                                          "select * from Win32_CurrentTime"))
+                "select * from Win32_CurrentTime"))
             {
                 foreach (ManagementObject mo in qryResults)
                     ;
