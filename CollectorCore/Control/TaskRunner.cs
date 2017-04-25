@@ -27,7 +27,7 @@ namespace CollectorCore
 
     public class TaskRunner
     {
-        //private int _nextTaskSeq = 1;
+        private int _nextTaskSeq = 1;
         public object TRLock = new object(); // Object used for lock synchronizing
 
         //  TaskRunner identity and state information

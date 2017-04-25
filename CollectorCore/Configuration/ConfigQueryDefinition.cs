@@ -10,8 +10,11 @@ namespace CollectorCore
     //
     public class ConfigQueryDefinition
     {
+        private static int _nextCqdSeq = 1;  // next sequence number to assign (STATIC)
+
         public string Name = String.Empty; // Name for this query set definition 
         public string Path; // File path to the XML definition file
+        public readonly int CqdSeq = _nextCqdSeq++; //Sequence number of this ConfigQueryDefinition
 
         public XElement QDefXml; // In-memory XML structure
 

@@ -72,12 +72,11 @@ namespace CollectorCore
                         //
                         if ((DateTime.Now >= tDef.NextStartTime) && tDef.CnfSchedule.IsSchedulable)
                         {
-                            //TODO: Check for tight memory hold
+                            //  TODO: Check for tight memory hold
                             //
                             if (DateTime.Now >= tDef.NextStartTime)
                             {
-                                //TaskRunner tRun = new TaskRunner(_mc, tDef); // Create a task execution object 
-                                tDef.RunTask();
+                                tDef.RunTask(_mc);
                             }
                         }
 

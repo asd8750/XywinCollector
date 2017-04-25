@@ -30,9 +30,9 @@ namespace CollectorCore
     public class TaskDefQuery
     {
         public ConfigQuery TCnfQuery = null;
-        public int Group = 0;
-        public int PreQuelGate = -1; // 0 is the default starting gate
-        public int SequelGate = -1; // 1 is the default finish gate
+        // public int Group = 0;
+        public int PreQuelGate = 0; // 0 is the default starting gate
+        public int SequelGate = 1; // 1 is the default finish gate
 
         public TaskDefQuery(ConfigQuery tQry)
         {
@@ -88,23 +88,17 @@ namespace CollectorCore
         /// <summary>
         /// Compile this task into a TaskRunner object and execute the task components
         /// </summary>
-        public void RunTask()
+        public void RunTask(MonitorControl mc)
         {
             if (ActiveTasks.Count > 0) 
                 throw new ApplicationException(string.Format("A TaskRunner is already active"));
-        }
 
-        /// <summary>
-        /// RunTask -- Invoked to run all plugin work associated with a schedule.  This method will invoke the RunTaskWork either 
-        /// directly or via a new thread based on the task config XML.
-        /// </summary>
-        public void RunTask(TaskRunner tRun)
-        {
+            TaskRunner tRun = new TaskRunner(mc, this);
+
             tRun.TskDef.ActiveTasks.AddOrUpdate(tRun.GetHashCode(), tRun, (key, value) => tRun); // Add this TaskRunner to the active list
             tRun.TskDef.StartTime = DateTime.Now; // Record task start time
             tRun.TskDef.NextStartTime = tRun.TskDef.StartTime + tRun.TskDef.CnfTaskWork.Schedule.Repeat; // Set the next time for this task
-            tRun.Status = RepCache.CreateTaskStatus(_mc.MConfig.Name, tRun.TskDef, tRun, tRun.TskDef.StartTime, null);
-
+            tRun.Status = RepCache.CreateTaskStatus(mc.MConfig.Name, tRun.TskDef, tRun, tRun.TskDef.StartTime, null);
 
             //if (_mc.MConfig.MaxSchedulerThreads == 0)
             //    RunTaskWork(tRun); // No extra scheduler threads - run inline
@@ -130,7 +124,7 @@ namespace CollectorCore
             //  Task Identification  
             //
             Name = cfTskWrk.Name;
-            Enabled = false;    // default to disabled for now
+            Enabled = false; // default to disabled for now
 
             CnfTask = cfTsk;
             CnfTaskWork = cfTskWrk;
@@ -148,6 +142,8 @@ namespace CollectorCore
                 ? cfTskWrk.QueryList
                 : (cfTsk.QueryList.Count > 0) ? cfTsk.QueryList : new List<string>();
 
+            //  Loop for each phase in the task configuration and extract the list of associated queries
+            //
             foreach (string qgName in QueryList)
             {
                 List<ConfigQuery> mbrQrys = new List<ConfigQuery>();
@@ -169,30 +165,29 @@ namespace CollectorCore
                 //  Individually named single query
                 // 
                 // TODO: Implement individual query references
+                //
                 else
                 {
                     mc.AddErrorMsg(string.Format("Unknown query list name: '{0}'", qgName));
                 }
 
-                //  Add the new queries to the big list
+                //  Add the selected queries to the current phase collection 
                 //
-                IEnumerable<IGrouping<TaskPhase, ConfigQuery>> phQueries = mbrQrys.GroupBy(q => q.Phase, q => q);
-
-                foreach (IGrouping<TaskPhase, ConfigQuery> tskGroup in phQueries)
+                foreach (ConfigQuery tQry in mbrQrys)
                 {
-                    if (!PhaseTaskQueryList.ContainsKey(tskGroup.Key))
-                        PhaseTaskQueryList.Add(tskGroup.Key, new Dictionary<string, TaskDefQuery>(StringComparer.CurrentCultureIgnoreCase));
-                    foreach (ConfigQuery tQry in tskGroup)
-                    {
-                        if (!PhaseTaskQueryList[tskGroup.Key].ContainsKey(tQry.FullTableName))
-                            PhaseTaskQueryList[tskGroup.Key].Add(tQry.FullTableName, 
-                                new TaskDefQuery(tQry));
-                    }
+                    TaskPhase tph = tQry.Phase; // Get the query phase
+                    if (!PhaseTaskQueryList.ContainsKey(tph))
+                        PhaseTaskQueryList.Add(tph, new Dictionary<string, TaskDefQuery>(StringComparer.CurrentCultureIgnoreCase));
+                    if (!PhaseTaskQueryList[tph].ContainsKey(tQry.FullTableName))
+                        PhaseTaskQueryList[tph].Add(tQry.FullTableName,
+                            new TaskDefQuery(tQry));
+                    int a = tQry.QryDefinition.CqdSeq;
                 }
             }
 
             if (PhaseTaskQueryList.Count == 0)
                 return; // Return if no ConfigQuery objects defined
+
 
             //  
             //  Next step is to compile the task queries lists by phase/order into TaskGate/TaskUnit hierarchies
@@ -202,8 +197,36 @@ namespace CollectorCore
             // TODO: Ordering can also be directed by the repository tables used by the queries. A selecting query will be ordered after a table populating query
             // TODO: At execution time, the parsed query hierarchy will be compiled into a TaskGate/TaskUnit structure fo actual execution.
             // 
- 
-            
+
+            foreach (TaskPhase tPhase in PhaseTaskQueryList.Keys)
+            {
+                int nextGate = 0; // Next TaskGate Index
+                IEnumerable<IGrouping<int, TaskDefQuery>> ordQueries = PhaseTaskQueryList[tPhase].Values.GroupBy(tdq => tdq.TCnfQuery.Order);
+                foreach (IGrouping<int, TaskDefQuery> phTdq in ordQueries)
+                {
+                    Dictionary<string,TaskDefQuery> ordTQD = new Dictionary<string, TaskDefQuery>(StringComparer.CurrentCultureIgnoreCase);
+                    int gateIn = nextGate++;
+                    int gateOut = nextGate++;
+                    int order = phTdq.Key; // Current order value
+                    foreach (TaskDefQuery tqd in phTdq)
+                    {
+                        tqd.PreQuelGate = gateIn;
+                        tqd.SequelGate = gateOut;
+                        ordTQD.Add(tqd.TCnfQuery.Name,tqd); // Ad this query to the list
+                    }
+
+                    foreach (TaskDefQuery tqd in phTdq)
+                    {
+                        if 
+                    }
+
+
+                    gateIn = gateOut;
+                    gateOut = nextGate++;
+                }
+            }
+
+
             //TaskUnitGate StartGate = new TaskUnitGate();
 
             //foreach (TaskPhase tPhase in PhaseTaskQueryList.Keys)
@@ -213,12 +236,10 @@ namespace CollectorCore
             //    {
             //        foreach (TaskDefQuery tdq in phTasks.OrderBy(tq0 => tq0.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count))
             //        {
-                        
-            //        }
-                    
+
+            //        }                    
             //    }
             //}
-
 
 
             //foreach (TaskPhase tskPhase in PhaseTaskQueryList.Keys)
@@ -231,8 +252,6 @@ namespace CollectorCore
             //        }
             //    }
             //}
-
-
 
 
             //  Now separate each phase queries into schedulable groups
