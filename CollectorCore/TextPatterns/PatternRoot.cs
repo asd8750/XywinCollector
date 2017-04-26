@@ -24,7 +24,7 @@ namespace CollectorCore
         protected Action<string> ActionSubmitQueryText;
         protected Func<string, string, string> FuncGetValue;
 
-        public Dictionary<string, List<string>> RequiredQueries = new Dictionary<string, List<string>>(StringComparer.InvariantCultureIgnoreCase); // <queryName>,<queryDefName>
+        public Dictionary<string, List<string>> RequiredQueries = new Dictionary<string, List<string>>(StringComparer.CurrentCultureIgnoreCase); // <queryName>,<queryDefName>
 
         public int UnscannedCount = 0;
 

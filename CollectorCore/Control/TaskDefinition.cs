@@ -31,8 +31,8 @@ namespace CollectorCore
     {
         public ConfigQuery TCnfQuery = null;
         // public int Group = 0;
-        public int PreQuelGate = 0; // 0 is the default starting gate
-        public int SequelGate = 1; // 1 is the default finish gate
+        public List<int> PreQuelGates = new List<int>();
+        public List<int> SequelGates = new List<int>();
 
         public TaskDefQuery(ConfigQuery tQry)
         {
@@ -204,20 +204,22 @@ namespace CollectorCore
                 IEnumerable<IGrouping<int, TaskDefQuery>> ordQueries = PhaseTaskQueryList[tPhase].Values.GroupBy(tdq => tdq.TCnfQuery.Order);
                 foreach (IGrouping<int, TaskDefQuery> phTdq in ordQueries)
                 {
-                    Dictionary<string,TaskDefQuery> ordTQD = new Dictionary<string, TaskDefQuery>(StringComparer.CurrentCultureIgnoreCase);
-                    int gateIn = nextGate++;
-                    int gateOut = nextGate++;
                     int order = phTdq.Key; // Current order value
-                    foreach (TaskDefQuery tqd in phTdq)
-                    {
-                        tqd.PreQuelGate = gateIn;
-                        tqd.SequelGate = gateOut;
-                        ordTQD.Add(tqd.TCnfQuery.Name,tqd); // Ad this query to the list
-                    }
+                    Dictionary<string, TaskDefQuery> ord2TQD = phTdq.ToDictionary(pq => pq.TCnfQuery.Name, pq => pq);
 
-                    foreach (TaskDefQuery tqd in phTdq)
+                    foreach (TaskDefQuery tqd in phTdq.Where(tq => tq.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count > 0))
                     {
-                        if 
+                        // TODO: Use the TaskDefName
+                        int newGate = 0;
+                        foreach (string strRQ in tqd.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Keys)
+                        {
+                            if (ord2TQD.ContainsKey(strRQ))
+                            {
+                                if (newGate == 0) newGate = nextGate++;
+                                ord2TQD[strRQ].SequelGates.Add(newGate); //
+                                tqd.PreQuelGates.Add(newGate);
+                            }
+                        }
                     }
 
 
