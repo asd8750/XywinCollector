@@ -30,7 +30,8 @@ namespace CollectorCore
     public class TaskDefQuery
     {
         public ConfigQuery TCnfQuery = null;
-        // public int Group = 0;
+
+        public int Order = 0;
         public List<int> PreQuelGates = new List<int>();
         public List<int> SequelGates = new List<int>();
 
@@ -190,7 +191,7 @@ namespace CollectorCore
 
 
             //  
-            //  Next step is to compile the task queries lists by phase/order into TaskGate/TaskUnit hierarchies
+            // Next step is to compile the task queries lists by phase/order into TaskGate/TaskUnit hierarchies
             // 
             // TODO: Topologically sort the queries within thee same phase/order to make sure any prerequisites are done in the correct order
             // TODO: Each phase will have a separate execution hierarchy.  Any Query ORDER attributes will explicitly help determine the execution ordering.
@@ -204,27 +205,23 @@ namespace CollectorCore
                 IEnumerable<IGrouping<int, TaskDefQuery>> ordQueries = PhaseTaskQueryList[tPhase].Values.GroupBy(tdq => tdq.TCnfQuery.Order);
                 foreach (IGrouping<int, TaskDefQuery> phTdq in ordQueries)
                 {
-                    int order = phTdq.Key; // Current order value
                     Dictionary<string, TaskDefQuery> ord2TQD = phTdq.ToDictionary(pq => pq.TCnfQuery.Name, pq => pq);
-
-                    foreach (TaskDefQuery tqd in phTdq.Where(tq => tq.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count > 0))
+                    foreach (TaskDefQuery tqd in phTdq)
                     {
                         // TODO: Use the TaskDefName
                         int newGate = 0;
-                        foreach (string strRQ in tqd.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Keys)
+                        tqd.Order = phTdq.Key; // Current order value
+                        if (tqd.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
                         {
-                            if (ord2TQD.ContainsKey(strRQ))
+                            foreach (string strRQ in tqd.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Keys)
                             {
+                                if (!ord2TQD.ContainsKey(strRQ)) continue;
                                 if (newGate == 0) newGate = nextGate++;
                                 ord2TQD[strRQ].SequelGates.Add(newGate); //
                                 tqd.PreQuelGates.Add(newGate);
-                            }
+                            }                            
                         }
                     }
-
-
-                    gateIn = gateOut;
-                    gateOut = nextGate++;
                 }
             }
 
@@ -238,7 +235,6 @@ namespace CollectorCore
             //    {
             //        foreach (TaskDefQuery tdq in phTasks.OrderBy(tq0 => tq0.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count))
             //        {
-
             //        }                    
             //    }
             //}
@@ -267,7 +263,6 @@ namespace CollectorCore
 
             //  Finalize the TaskDefinition
             //
-
             Enabled = enabled;  // Now set the enabled prooerty to the desired value
         }
     }
