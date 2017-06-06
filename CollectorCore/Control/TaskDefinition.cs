@@ -196,6 +196,8 @@ namespace CollectorCore
             // TODO: Topologically sort the queries within thee same phase/order to make sure any prerequisites are done in the correct order
             // TODO: Each phase will have a separate execution hierarchy.  Any Query ORDER attributes will explicitly help determine the execution ordering.
             // TODO: Ordering can also be directed by the repository tables used by the queries. A selecting query will be ordered after a table populating query
+            // TODO: A query may refer to the results of another query that is in the same or smaller ORDER value.  Depending on a query result that occurs in a later
+            // TODO: ORDER is not allowed.  Dependency loops within an ORDER will be flagged in error.
             // TODO: At execution time, the parsed query hierarchy will be compiled into a TaskGate/TaskUnit structure fo actual execution.
             // 
 
@@ -203,7 +205,7 @@ namespace CollectorCore
             {
                 int nextGate = 0; // Next TaskGate Index
                 IEnumerable<IGrouping<int, TaskDefQuery>> ordQueries = PhaseTaskQueryList[tPhase].Values.GroupBy(tdq => tdq.TCnfQuery.Order);
-                foreach (IGrouping<int, TaskDefQuery> phTdq in ordQueries)
+                foreach (IGrouping<int, TaskDefQuery> phTdq in ordQueries.OrderBy(pq => pq.Key))
                 {
                     Dictionary<string, TaskDefQuery> ord2TQD = phTdq.ToDictionary(pq => pq.TCnfQuery.Name, pq => pq);
                     foreach (TaskDefQuery tqd in phTdq)

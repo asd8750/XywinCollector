@@ -3,7 +3,7 @@
   <queries scope="site" provider="SqlServer">
 
     <query name="Info.BackupSet"
-			   phase="Configure"
+			   phase="Collect"
 			   >
       <columns>
         <column name="#TargetCode"  />
@@ -71,6 +71,11 @@
         </index>
       </indexes>
       <![CDATA[
+	SELECT BKMF.*
+		FROM [msdb].[dbo].[backupmediafamily] BKMF
+			]]>
+      <Older>
+        <![CDATA[
 	WITH MDSET AS (
 		SELECT DISTINCT BKS.media_set_id
 			FROM [msdb].[dbo].[backupset] BKS
@@ -81,6 +86,7 @@
 			INNER JOIN MDSET
 				ON (BKMF.media_set_id = MDSET.media_set_id)
 			]]>
+      </Older>
     </query>
 
     <query name="Info.BackupFile"
