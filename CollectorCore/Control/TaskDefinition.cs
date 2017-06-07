@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 
 namespace CollectorCore
 {
@@ -31,13 +32,21 @@ namespace CollectorCore
     {
         public ConfigQuery TCnfQuery = null;
 
-        public int Order = 0;
-        public List<int> PreQuelGates = new List<int>();
-        public List<int> SequelGates = new List<int>();
+        public int Order = 0;   // Ordering value declared in the query def
+        public int LoopVar = 0; // Variable used by circular loop detection
+        public List<string> RequiredQueryNames = new List<string>();
+
+        public List<TaskDefQuery> PreQuelGates = new List<TaskDefQuery>();
+        public List<TaskDefQuery> SequelGates = new List<TaskDefQuery>();
 
         public TaskDefQuery(ConfigQuery tQry)
         {
             TCnfQuery = tQry;
+            Order = tQry.Order;
+            if (tQry.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
+            {
+                RequiredQueryNames = tQry.CompiledPattern.PtnRoot.RequiredQueries.Keys.ToList();
+            }
         }
     }
 
@@ -65,6 +74,8 @@ namespace CollectorCore
         public ConfigTask CnfTask;
         public ConfigTaskWork CnfTaskWork;
         public TaskSchedule CnfSchedule;
+
+        static private int _loopRefId = 0;
 
         //  Execution plan
         //
@@ -121,6 +132,7 @@ namespace CollectorCore
         //
         public TaskDefinition(MonitorControl mc, ConfigTask cfTsk, ConfigTaskWork cfTskWrk, bool enabled = true)
         {
+           
 
             //  Task Identification  
             //
@@ -212,60 +224,67 @@ namespace CollectorCore
                     {
                         // TODO: Use the TaskDefName
                         int newGate = 0;
-                        tqd.Order = phTdq.Key; // Current order value
-                        if (tqd.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
+                        foreach (string strRQ in tqd.RequiredQueryNames)
                         {
-                            foreach (string strRQ in tqd.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Keys)
+                            if (ord2TQD.ContainsKey(strRQ))
                             {
-                                if (!ord2TQD.ContainsKey(strRQ)) continue;
-                                if (newGate == 0) newGate = nextGate++;
-                                ord2TQD[strRQ].SequelGates.Add(newGate); //
-                                tqd.PreQuelGates.Add(newGate);
-                            }                            
+                                TaskDefQuery reqTqd = ord2TQD[strRQ];
+                                if (tqd.Order > reqTqd.Order)
+                                {
+                                    //TODO: ERROR!! Output a warning
+                                    continue; // Required query is before this one - SKIP
+                                }
+                                else if (tqd.Order < reqTqd.Order)
+                                {
+                                    continue; // Required query is after this one - OK
+                                }
+
+                                // Required query is in the same ORDER as current query.  Check for circular reference
+                                //
+                                if (TestCircularRef(tqd, reqTqd, ++_loopRefId))
+                                {
+                                    //TODO: ERROR!!!
+                                    continue;
+                                }
+
+                                reqTqd.SequelGates.Add(tqd); // Link current to follow required query
+                                tqd.PreQuelGates.Add(reqTqd); // Ditto
+                            }
                         }
                     }
                 }
             }
 
 
-            //TaskUnitGate StartGate = new TaskUnitGate();
-
-            //foreach (TaskPhase tPhase in PhaseTaskQueryList.Keys)
-            //{
-            //    IEnumerable<IGrouping<int, TaskDefQuery>> ordQueries = PhaseTaskQueryList[tPhase].Values.GroupBy(tdq => tdq.TCnfQuery.Order);
-            //    foreach (IGrouping<int, TaskDefQuery> phTasks in ordQueries)
-            //    {
-            //        foreach (TaskDefQuery tdq in phTasks.OrderBy(tq0 => tq0.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count))
-            //        {
-            //        }                    
-            //    }
-            //}
-
-
-            //foreach (TaskPhase tskPhase in PhaseTaskQueryList.Keys)
-            //{
-            //    foreach (TaskDefQuery tq in PhaseTaskQueryList[tskPhase].Values.OrderBy(tq0 => tq0.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count))
-            //    {
-            //        if (tq.TCnfQuery.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
-            //        {
-            //            int a = 6;
-            //        }
-            //    }
-            //}
-
-
-            //  Now separate each phase queries into schedulable groups
-            //
-            //foreach (TaskPhase thisPhase in phTaskList.Keys)
-            //{
-            //    Dictionary<string, ConfigQuery> phQueries = CnfQryList[thisPhase]; // Get this phases query list
-            //}
-
-
-
             //  Finalize the TaskDefinition
             //
             Enabled = enabled;  // Now set the enabled prooerty to the desired value
         }
+
+
+        /// <summary>
+        /// Test the query sequencing chain that follows this query.  Return true if we detect a loop
+        /// </summary>
+        /// <returns>Return true if loop detected</returns>
+        private bool TestCircularRef(TaskDefQuery curQry, TaskDefQuery reqQry, int loopID)
+        {
+            curQry.LoopVar = loopID;  // Set our Looping var
+            foreach (TaskDefQuery nxtTqd in curQry.SequelGates)
+            {
+                if (nxtTqd.LoopVar == loopID)
+                {
+                    //TODO: Loop Error!!
+                    return true;
+                }
+                else if (nxtTqd.Equals(reqQry))
+                {
+                    //TODO: Loop detected!
+                    return true;
+                }
+                if (TestCircularRef(nxtTqd, reqQry, loopID)) return true;
+            }
+            return false;
+        }
+
     }
 }
