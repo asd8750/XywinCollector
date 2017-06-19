@@ -94,6 +94,18 @@ namespace CollectorCore
 
         // =============================================================================
         //
+        //  Properties
+        //
+        private int _runCount = 0;      // Number of times this TaskDef has been run
+
+        public int GetNextRunCount
+        {
+            get { return ++_runCount; }
+        }
+
+
+        // =============================================================================
+        //
         //  Methods
         //
 

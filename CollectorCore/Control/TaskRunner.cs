@@ -7,6 +7,21 @@ namespace CollectorCore
 {
 
     /// <summary>
+    /// Life cycle steps for a TaskUnit
+    /// </summary>
+    public enum TaskState
+    {
+        Initializing = 0, // Initial state of a task
+        Idle, // Initialization complete, now idle
+        Pending, // Initialized and waiting for a preceeding TaskUnit to complete
+        Ready, // TaskUnit is now ready to start working
+        Running, // Actively working
+        Stopping, // TaskUnit has completed, but waiting for the scheduler to acknowledge stop
+        Completed, // Task completed, the scheduler can cleanup this TaskRunner
+        Errored // Task completed but with an error, follow on tasks do not get scheduled        
+    }
+
+    /// <summary>
     /// Task Counters  -- Used at both the task unit and task unit controller level 
     /// </summary>
     public class TUCounters
@@ -177,6 +192,7 @@ namespace CollectorCore
             MC = mc; // Save the entry parameters 
             TskDef = tDef;
             State = TaskState.Initializing; // This TaskRunner is being initialized
+            Name = string.Format("{0}_{1}", tDef.Name, tDef.GetNextRunCount);  // Generate the TaskRunner Name
         }
     }
 

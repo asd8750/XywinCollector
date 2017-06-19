@@ -8,20 +8,20 @@ using CollectorCore.Repository;
 namespace CollectorCore
 {
 
-    /// <summary>
-    /// Life cycle steps for a TaskUnit
-    /// </summary>
-    public enum TaskState
-    {
-        Initializing = 0, // Initial state of a task
-        Idle, // Initialization complete, now idle
-        Pending, // Initialized and waiting for a preceeding TaskUnit to complete
-        Ready, // TaskUnit is now ready to start working
-        Running, // Actively working
-        Stopping, // TaskUnit has completed, but waiting for the scheduler to acknowledge stop
-        Completed, // Task completed, the scheduler can cleanup this TaskRunner
-        Errored // Task completed but with an error, follow on tasks do not get scheduled        
-    }
+    ///// <summary>
+    ///// Life cycle steps for a TaskUnit
+    ///// </summary>
+    //public enum TaskState
+    //{
+    //    Initializing = 0, // Initial state of a task
+    //    Idle, // Initialization complete, now idle
+    //    Pending, // Initialized and waiting for a preceeding TaskUnit to complete
+    //    Ready, // TaskUnit is now ready to start working
+    //    Running, // Actively working
+    //    Stopping, // TaskUnit has completed, but waiting for the scheduler to acknowledge stop
+    //    Completed, // Task completed, the scheduler can cleanup this TaskRunner
+    //    Errored // Task completed but with an error, follow on tasks do not get scheduled        
+    //}
 
 
     public class TaskScheduler
