@@ -193,6 +193,7 @@ namespace CollectorCore
             TskDef = tDef;
             State = TaskState.Initializing; // This TaskRunner is being initialized
             Name = string.Format("{0}_{1}", tDef.Name, tDef.GetNextRunCount);  // Generate the TaskRunner Name
+            Compile();  // Compile into an execution task/gate structure
         }
     }
 
