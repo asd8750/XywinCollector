@@ -137,6 +137,31 @@ namespace CollectorCore
         }
 
 
+        /// <summary>
+        /// Test the query sequencing chain that follows this query.  Return true if we detect a loop
+        /// </summary>
+        /// <returns>Return true if loop detected</returns>
+        private bool TestCircularRef(TaskDefQuery curQry, TaskDefQuery reqQry, int loopID)
+        {
+            curQry.LoopVar = loopID;  // Set our Looping var
+            foreach (TaskDefQuery nxtTqd in curQry.SequelGates)
+            {
+                if (nxtTqd.LoopVar == loopID)
+                {
+                    //TODO: Loop Error!!
+                    return true;
+                }
+                else if (nxtTqd.Equals(reqQry))
+                {
+                    //TODO: Loop detected!
+                    return true;
+                }
+                if (TestCircularRef(nxtTqd, reqQry, loopID)) return true;
+            }
+            return false;
+        }
+
+
 
         // =============================================================================
         //
@@ -271,31 +296,6 @@ namespace CollectorCore
             //  Finalize the TaskDefinition
             //
             Enabled = enabled;  // Now set the enabled prooerty to the desired value
-        }
-
-
-        /// <summary>
-        /// Test the query sequencing chain that follows this query.  Return true if we detect a loop
-        /// </summary>
-        /// <returns>Return true if loop detected</returns>
-        private bool TestCircularRef(TaskDefQuery curQry, TaskDefQuery reqQry, int loopID)
-        {
-            curQry.LoopVar = loopID;  // Set our Looping var
-            foreach (TaskDefQuery nxtTqd in curQry.SequelGates)
-            {
-                if (nxtTqd.LoopVar == loopID)
-                {
-                    //TODO: Loop Error!!
-                    return true;
-                }
-                else if (nxtTqd.Equals(reqQry))
-                {
-                    //TODO: Loop detected!
-                    return true;
-                }
-                if (TestCircularRef(nxtTqd, reqQry, loopID)) return true;
-            }
-            return false;
         }
 
     }

@@ -61,7 +61,8 @@ namespace CollectorCore
             //
             while (_mc.flgShutdown == false)
             {
-                lock (schedulerLock)
+                lock (_mc.DefinedTaskDefs)
+                    //lock (schedulerLock)
                 {
                     // Look at each TaskDefinition to determine if a new TaskRunner should be instantiated and scheduled for work
                     //
@@ -76,6 +77,8 @@ namespace CollectorCore
                             //
                             if (DateTime.Now >= tDef.NextStartTime)
                             {
+                                Task
+                                tDef.CompileTask();
                                 tDef.RunTask(_mc);
                             }
                         }
