@@ -82,7 +82,7 @@ namespace CollectorCore
         //public int GateCnt = 2; // Number of execution gates required
         public readonly Dictionary<TaskPhase, Dictionary<string, TaskDefQuery>> PhaseTaskQueryList = 
             new Dictionary<TaskPhase, Dictionary<string, TaskDefQuery>>();
-        public List<TaskUnitGate> TskGates = new List<TaskUnitGate>(); // List of defined TaskUnitGates for this task 
+        //public List<TaskUnitGate> TskGates = new List<TaskUnitGate>(); // List of defined TaskUnitGates for this task 
 
         //  Operational information
         //
@@ -98,69 +98,13 @@ namespace CollectorCore
         //
         private int _runCount = 0;      // Number of times this TaskDef has been run
 
-        public int GetNextRunCount
-        {
-            get { return ++_runCount; }
-        }
+        public int GetNextRunCount => ++_runCount;
 
 
         // =============================================================================
         //
         //  Methods
         //
-
-        /// <summary>
-        /// Compile this task into a TaskRunner object and execute the task components
-        /// </summary>
-        public void RunTask(MonitorControl mc)
-        {
-            if (ActiveTasks.Count > 0) 
-                throw new ApplicationException(string.Format("A TaskRunner is already active"));
-
-            TaskRunner tRun = new TaskRunner(mc, this);
-
-            tRun.TskDef.ActiveTasks.AddOrUpdate(tRun.GetHashCode(), tRun, (key, value) => tRun); // Add this TaskRunner to the active list
-            tRun.TskDef.StartTime = DateTime.Now; // Record task start time
-            tRun.TskDef.NextStartTime = tRun.TskDef.StartTime + tRun.TskDef.CnfTaskWork.Schedule.Repeat; // Set the next time for this task
-            tRun.Status = RepCache.CreateTaskStatus(mc.MConfig.Name, tRun.TskDef, tRun, tRun.TskDef.StartTime, null);
-
-            //if (_mc.MConfig.MaxSchedulerThreads == 0)
-            //    RunTaskWork(tRun); // No extra scheduler threads - run inline
-            //else
-            //{
-            //    if (tRun.WorkThread != null)
-            //        throw new ApplicationException("Workthread property must be null");
-            //    tRun.WorkThread = new Thread(() => RunTaskWork(tRun));
-            //    tRun.WorkThread.IsBackground = true;
-            //    tRun.WorkThread.Start();
-            //}
-        }
-
-
-        /// <summary>
-        /// Test the query sequencing chain that follows this query.  Return true if we detect a loop
-        /// </summary>
-        /// <returns>Return true if loop detected</returns>
-        private bool TestCircularRef(TaskDefQuery curQry, TaskDefQuery reqQry, int loopID)
-        {
-            curQry.LoopVar = loopID;  // Set our Looping var
-            foreach (TaskDefQuery nxtTqd in curQry.SequelGates)
-            {
-                if (nxtTqd.LoopVar == loopID)
-                {
-                    //TODO: Loop Error!!
-                    return true;
-                }
-                else if (nxtTqd.Equals(reqQry))
-                {
-                    //TODO: Loop detected!
-                    return true;
-                }
-                if (TestCircularRef(nxtTqd, reqQry, loopID)) return true;
-            }
-            return false;
-        }
-
 
 
         // =============================================================================
@@ -170,7 +114,6 @@ namespace CollectorCore
         public TaskDefinition(MonitorControl mc, ConfigTask cfTsk, ConfigTaskWork cfTskWrk, bool enabled = true)
         {
            
-
             //  Task Identification  
             //
             Name = cfTskWrk.Name;
@@ -292,10 +235,34 @@ namespace CollectorCore
                 }
             }
 
-
             //  Finalize the TaskDefinition
             //
             Enabled = enabled;  // Now set the enabled prooerty to the desired value
+        }
+
+
+        /// <summary>
+        /// Test the query sequencing chain that follows this query.  Return true if we detect a loop
+        /// </summary>
+        /// <returns>Return true if loop detected</returns>
+        private bool TestCircularRef(TaskDefQuery curQry, TaskDefQuery reqQry, int loopID)
+        {
+            curQry.LoopVar = loopID;  // Set our Looping var
+            foreach (TaskDefQuery nxtTqd in curQry.SequelGates)
+            {
+                if (nxtTqd.LoopVar == loopID)
+                {
+                    //TODO: Loop Error!!
+                    return true;
+                }
+                else if (nxtTqd.Equals(reqQry))
+                {
+                    //TODO: Loop detected!
+                    return true;
+                }
+                if (TestCircularRef(nxtTqd, reqQry, loopID)) return true;
+            }
+            return false;
         }
 
     }

@@ -108,7 +108,7 @@ namespace CollectorCore
         public TaskUnitBase(TaskRunner tuCtl, string name)
         {
             TUCtl = tuCtl;
-            Seq = TUCtl.NextTaskSeq;
+            Seq = TUCtl.GetNextTaskSeq();
             Name = name;
             State = TaskState.Initializing;
             Counts = new TUCounters();
@@ -119,7 +119,7 @@ namespace CollectorCore
     /// <summary>
     /// TaskUnit -- A unit of work performed by the task.  One query running within a single phase.
     /// </summary>
-    public class TaskUnitQuery : TaskUnitBase
+    public class TaskUnitWork : TaskUnitBase
     {
         public ConfigQuery TaskQuery;
         public TaskPhase Phase;
@@ -144,7 +144,7 @@ namespace CollectorCore
         {
             //lock (TULock)
             {
-                if (!Counts.Closed)
+                if (Counts.Open)
                     Counts.CountSubmitted++;  // Increment the work started counter
                 else
                     throw new ApplicationException("Attempt to incement CountSubmitted after task is closed");
@@ -159,7 +159,7 @@ namespace CollectorCore
             //NextGate.MarkComplete(this); // Mark this task complete in the following gate
         }
 
-        public TaskUnitQuery(TaskRunner tuCtl, string name, ConfigQuery cnfQuery, TaskPhase phase) : base(tuCtl, name)
+        public TaskUnitWork(TaskRunner tuCtl, string name, ConfigQuery cnfQuery, TaskPhase phase) : base(tuCtl, name)
         {
             Phase = phase;  // Save this query's phase name
             TaskQuery = cnfQuery;
@@ -173,8 +173,8 @@ namespace CollectorCore
     public class TaskUnitGate : TaskUnitBase
     {
         public int CompletedCount = 0;   // Number of preceeding tasks completed
-        public List<TaskUnitQuery> TasksPreceding = new List<TaskUnitQuery>();
-        public List<TaskUnitQuery> TasksFollowing = new List<TaskUnitQuery>(); 
+        public List<TaskUnitWork> TasksPreceding = new List<TaskUnitWork>();
+        public List<TaskUnitWork> TasksFollowing = new List<TaskUnitWork>(); 
 
         public override void ProcessTaskUnit()
         {
