@@ -62,47 +62,42 @@ namespace CollectorCore
     /// </summary>
     public class TaskRunner
     {
-        //
-        //  Properties
-        //
-        private static int _nextTaskSeq = 0;
-        public object TRLock = new object(); // Object used for lock synchronizing
-
         //  TaskRunner identity and state information
         //
+        //public object TRLock = new object(); // Object used for lock synchronizing
         public string Name; // Task unit name
         public TaskState State { get; set; } // TaskRunner active state
 
         public TaskDefinition TskDef; // TaskContext associated with these TaskUnits
         public MonitorControl MC { get; private set; }  // Reference to the MonitorControl structure
-        public TaskStatus Status = null; // Status record for databaase
-        
+
+        public Dictionary<TaskPhase, List<TaskUnitGate>> PhaseGates = new Dictionary<TaskPhase, List<TaskUnitGate>>(); // List of all gates associated with this scheduled task
+       
         //  Progress information
         //
-        public List<TaskUnitGate> Gates = new List<TaskUnitGate>(); // List of all gates associated with this scheduled task
+        public TaskStatus Status = null; // Status record for databaase
 
         public TUCounters TotalCounts = new TUCounters();  // Global task counters, updated when individual sub-TaskUnits complete
-
-        public int GetNextTaskSeq => ++_nextTaskSeq;
 
         //public List<TaskUnitBase> ReadyTaskUnits = new List<TaskUnitBase>(); // TaskUnits that are ready and waiting for work
         //public List<TaskUnitBase> AllTaskUnits = new List<TaskUnitBase>();
 
+        //
+        //  Properties
+        //
+        private static int _nextTaskSeq = 0;
+        public int GetNextTaskSeq => ++_nextTaskSeq;
+
+        //
         //  Methods
         //
-        public void AddTaskUnit()
-        {
-            throw new ApplicationException("Not Implemented");
-        }
-
-
 
         /// <summary>
         /// Compile this task into a TaskRunner object and execute the task components
         /// </summary>
         public void RunTask(MonitorControl mc)
         {
-            if (ActiveTasks.Count > 0)
+            if (TskDef.ActiveTasks.Count > 0)
                 throw new ApplicationException(string.Format("A TaskRunner is already active"));
 
             TaskRunner tRun = new TaskRunner(mc, this);
@@ -131,7 +126,15 @@ namespace CollectorCore
         //
         private void Compile()
         {
+            //  Interate for each execution phase required in this task
+            //
+            foreach (TaskPhase tPhase in TskDef.PhaseTaskQueryList.Keys.OrderBy(p => p))
+            {
+                PhaseGates[tPhase] = new List<TaskUnitGate>(); // Create the gate list for this phase
+                
+                TaskUnitGate phGateEntry = new TaskUnitGate(this, );
 
+            }
   
         }
 
@@ -144,7 +147,7 @@ namespace CollectorCore
             MC = mc; // Save the entry parameters 
             TskDef = tDef; // Save the reference to the TaskDefinition object
             State = TaskState.Initializing; // This TaskRunner is being initialized
-            Name = string.Format("{0}_[{1}-{2}]", tDef.Name, tDef.GetNextRunCount, GetNextTaskSeq());  // Generate the TaskRunner Name
+            Name = string.Format("{0}_[{1}-{2}]", tDef.Name, tDef.GetNextRunCount, GetNextTaskSeq);  // Generate the TaskRunner Name
             Compile();  // Compile into an execution task/gate structure
         }
     }

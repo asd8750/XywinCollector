@@ -1,6 +1,6 @@
 ﻿using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Linq;
 using System.Runtime.InteropServices;
 
@@ -34,10 +34,11 @@ namespace CollectorCore
 
         public int Order = 0;   // Ordering value declared in the query def
         public int LoopVar = 0; // Variable used by circular loop detection
+
         public List<string> RequiredQueryNames = new List<string>();
 
-        public List<TaskDefQuery> PreQuelGates = new List<TaskDefQuery>();
-        public List<TaskDefQuery> SequelGates = new List<TaskDefQuery>();
+        public List<TaskDefQuery> PreQuelTDQ = new List<TaskDefQuery>();
+        public List<TaskDefQuery> SequelTDQ = new List<TaskDefQuery>();
 
         public TaskDefQuery(ConfigQuery tQry)
         {
@@ -60,6 +61,7 @@ namespace CollectorCore
         //
         public string Name; // Work unit name
         public bool Enabled = false;
+        static private int _loopRefId = 0;
 
         public string InfoListName = string.Empty;
         public TQueueControllerBase WorkQueueCtl = null; // Reference to destination queue for target requests initiated by this task
@@ -69,35 +71,27 @@ namespace CollectorCore
         public List<TaskPhase> Phases { get; private set; } // List of phases for this task def
         public List<string> QueryList { get; set; } // List of all the QueryLists for this task
 
+        public readonly SortedDictionary<TaskPhase, Dictionary<string, TaskDefQuery>> PhaseTaskQueryList = new SortedDictionary<TaskPhase, Dictionary<string, TaskDefQuery>>();
+
         //  General task config objects
         //
-        public ConfigTask CnfTask;
-        public ConfigTaskWork CnfTaskWork;
-        public TaskSchedule CnfSchedule;
-
-        static private int _loopRefId = 0;
-
-        //  Execution plan
-        //
-        //public int GateCnt = 2; // Number of execution gates required
-        public readonly Dictionary<TaskPhase, Dictionary<string, TaskDefQuery>> PhaseTaskQueryList = 
-            new Dictionary<TaskPhase, Dictionary<string, TaskDefQuery>>();
-        //public List<TaskUnitGate> TskGates = new List<TaskUnitGate>(); // List of defined TaskUnitGates for this task 
+        public ConfigTask CnfTask { get; private set; }
+        public ConfigTaskWork CnfTaskWork { get; private set; }
+        public TaskSchedule CnfSchedule { get; private set; }
 
         //  Operational information
         //
+        private int _runCount = 0;      // Number of times this TaskDef has been run
         public DateTime StartTime;
         public DateTime NextStartTime;
+
         public ConcurrentDictionary<int, TaskRunner> ActiveTasks = 
             new ConcurrentDictionary<int, TaskRunner>(); // Active TaskUnitControllers for this task are added to this list
-
 
         // =============================================================================
         //
         //  Properties
         //
-        private int _runCount = 0;      // Number of times this TaskDef has been run
-
         public int GetNextRunCount => ++_runCount;
 
 
@@ -114,7 +108,7 @@ namespace CollectorCore
         public TaskDefinition(MonitorControl mc, ConfigTask cfTsk, ConfigTaskWork cfTskWrk, bool enabled = true)
         {
            
-            //  Task Identification  
+            //  TaskDefinition Identification  
             //
             Name = cfTskWrk.Name;
             Enabled = false; // default to disabled for now
@@ -227,8 +221,8 @@ namespace CollectorCore
                                     continue;
                                 }
 
-                                reqTqd.SequelGates.Add(tqd); // Link current to follow required query
-                                tqd.PreQuelGates.Add(reqTqd); // Ditto
+                                reqTqd.SequelTDQ.Add(tqd); // Link current to follow required query
+                                tqd.PreQuelTDQ.Add(reqTqd); // Ditto
                             }
                         }
                     }
@@ -248,7 +242,7 @@ namespace CollectorCore
         private bool TestCircularRef(TaskDefQuery curQry, TaskDefQuery reqQry, int loopID)
         {
             curQry.LoopVar = loopID;  // Set our Looping var
-            foreach (TaskDefQuery nxtTqd in curQry.SequelGates)
+            foreach (TaskDefQuery nxtTqd in curQry.SequelTDQ)
             {
                 if (nxtTqd.LoopVar == loopID)
                 {

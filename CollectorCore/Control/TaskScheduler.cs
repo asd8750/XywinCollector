@@ -66,7 +66,7 @@ namespace CollectorCore
                 {
                     // Look at each TaskDefinition to determine if a new TaskRunner should be instantiated and scheduled for work
                     //
-                    foreach (TaskDefinition tDef in _mc.DefinedTaskDefs.AsQueryable().Where(p => (p.CnfSchedule.IsSchedulable)))
+                    foreach (TaskDefinition tDef in _mc.DefinedTaskDefs.AsQueryable().Where(p => ((p.CnfSchedule.IsSchedulable) && (p.ActiveTasks.Count == 0) )))
                     {
                         //  Currently, a max of one active TaskRunner can be active per TaskDefinition
                         //  First check if TaskDefinition is idle (No attached TaskRunners)
@@ -77,9 +77,8 @@ namespace CollectorCore
                             //
                             if (DateTime.Now >= tDef.NextStartTime)
                             {
-                                Task
-                                tDef.CompileTask();
-                                tDef.RunTask(_mc);
+                                TaskRunner tRun = new TaskRunner(_mc, tDef);
+                                tRun.RunTask(_mc);
                             }
                         }
 
