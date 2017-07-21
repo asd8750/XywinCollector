@@ -93,9 +93,9 @@ namespace CollectorCore
         //
         //  List of query XML definitions
         public Dictionary<string, ConfigQueryDefinition> DefinedQueryDefs = 
-            new Dictionary<string, ConfigQueryDefinition>(StringComparer.CurrentCultureIgnoreCase);
+            new Dictionary<string, ConfigQueryDefinition>(StringComparer.CurrentCultureIgnoreCase); // List of Query definition files holding query source XML
 
-        //  List of queries by (whatever)
+        //  List of queries cross-referenced by definition file
         public readonly ConcurrentDictionary<string, Dictionary<string, ConfigQuery>> DefinedQueriesByQDefQName =
             new ConcurrentDictionary<string, Dictionary<string, ConfigQuery>>(StringComparer.CurrentCultureIgnoreCase); 
 
@@ -103,11 +103,13 @@ namespace CollectorCore
             new ConcurrentDictionary<string, Dictionary<string, ConfigQuery>>(StringComparer.CurrentCultureIgnoreCase);
 
 
-        //  Query groups 
+        //  Query groups - queries that are explicitly grouped in the main configuration file
         public Dictionary<string, ConfigQueryGroup> DefinedQueryGroups = new Dictionary<string, ConfigQueryGroup>(StringComparer.CurrentCultureIgnoreCase);
 
+        // Standard queries -- (Experimental) meant to hold standard queries that are not target type dependant
         public Dictionary<string, string> DefinedStandardQueries = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
 
+        // List of data queries used as input to some queries
         public Dictionary<string, ConfigInfoList> DefinedInfoLists = new Dictionary<string, ConfigInfoList>(StringComparer.CurrentCultureIgnoreCase);
 
         //

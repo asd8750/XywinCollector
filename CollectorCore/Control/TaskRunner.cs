@@ -100,7 +100,7 @@ namespace CollectorCore
             if (TskDef.ActiveTasks.Count > 0)
                 throw new ApplicationException(string.Format("A TaskRunner is already active"));
 
-            TaskRunner tRun = new TaskRunner(mc, this);
+            TaskRunner tRun = new TaskRunner(mc, TskDef);
 
             tRun.TskDef.ActiveTasks.AddOrUpdate(tRun.GetHashCode(), tRun, (key, value) => tRun); // Add this TaskRunner to the active list
             tRun.TskDef.StartTime = DateTime.Now; // Record task start time
@@ -132,12 +132,10 @@ namespace CollectorCore
             {
                 PhaseGates[tPhase] = new List<TaskUnitGate>(); // Create the gate list for this phase
                 
-                TaskUnitGate phGateEntry = new TaskUnitGate(this, );
-
+                TaskUnitGate phGateEntry = new TaskUnitGate(this, string.Format("G-Entry"));
             }
   
         }
-
 
 
         //  Constructor

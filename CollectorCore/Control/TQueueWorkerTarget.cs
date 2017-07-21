@@ -77,18 +77,18 @@ namespace CollectorCore
 
                 if ((tReq.Target != null) && (tReq.ResultTable != null) && (tReq.ResultTable.Rows.Count > 0))
                 {
-                    tReq.RequestingTU.CountWorkCompleted(true, tReq.ResultTable.Rows.Count);
+                    //tReq.RequestingTU.CountWorkCompleted(true, tReq.ResultTable.Rows.Count);
                 }
                 else
                 {
-                    tReq.RequestingTU.CountWorkCompleted(true, 0); // Nothing to persist
+                    //tReq.RequestingTU.CountWorkCompleted(true, 0); // Nothing to persist
                 }
                 finalStatus = TQueueTaskCompletionStatus.Success;
             }
 
             catch (Exception ex)
             {
-                tReq.RequestingTU.CountWorkCompleted(false, 0); // Nothing to persist
+                //tReq.RequestingTU.CountWorkCompleted(false, 0); // Nothing to persist
                 tReq.CaughtException = ex; // Capture the exception details
                 tReq.Target.LastException = ex;
                 finalStatus = TQueueTaskCompletionStatus.Failure;

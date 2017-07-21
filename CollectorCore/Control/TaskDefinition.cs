@@ -30,20 +30,32 @@ namespace CollectorCore
     /// </summary>
     public class TaskDefQuery
     {
-        public ConfigQuery TCnfQuery = null;
+        //  Private 
+        private static int _TDQCouunt = 0; // 
+        public int LoopID { get; set; } // Loop ID is used during circular reference detection
 
-        public int Order = 0;   // Ordering value declared in the query def
-        public int LoopVar = 0; // Variable used by circular loop detection
+        //  Public properties / fields
+        //
+        public ConfigQuery TCnfQuery = null;  // Reference to the associated parsd query definition
+        public int TdqSeq { get; private set; } // TQD creation sequence
 
-        public List<string> RequiredQueryNames = new List<string>();
+        public int Order = 0;   // Ordering value declared in the query def / overridden order value
+
+        public List<string> RequiredQueryNames = new List<string>(); // List of 
 
         public List<TaskDefQuery> PreQuelTDQ = new List<TaskDefQuery>();
         public List<TaskDefQuery> SequelTDQ = new List<TaskDefQuery>();
 
+
+        /// <summary>
+        /// Constructor 
+        /// </summary>
+        /// <param name="tQry">Reference to the associated parsed XML query</param>
         public TaskDefQuery(ConfigQuery tQry)
         {
             TCnfQuery = tQry;
             Order = tQry.Order;
+            TdqSeq = ++_TDQCouunt; // Get a sequence count
             if (tQry.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
             {
                 RequiredQueryNames = tQry.CompiledPattern.PtnRoot.RequiredQueries.Keys.ToList();
@@ -61,7 +73,8 @@ namespace CollectorCore
         //
         public string Name; // Work unit name
         public bool Enabled = false;
-        static private int _loopRefId = 0;
+
+        private int _loopRefId = 0;
 
         public string InfoListName = string.Empty;
         public TQueueControllerBase WorkQueueCtl = null; // Reference to destination queue for target requests initiated by this task
@@ -241,10 +254,10 @@ namespace CollectorCore
         /// <returns>Return true if loop detected</returns>
         private bool TestCircularRef(TaskDefQuery curQry, TaskDefQuery reqQry, int loopID)
         {
-            curQry.LoopVar = loopID;  // Set our Looping var
+            curQry.LoopID = loopID;  // Set our Looping var
             foreach (TaskDefQuery nxtTqd in curQry.SequelTDQ)
             {
-                if (nxtTqd.LoopVar == loopID)
+                if (nxtTqd.LoopID == loopID)
                 {
                     //TODO: Loop Error!!
                     return true;

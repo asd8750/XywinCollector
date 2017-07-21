@@ -663,12 +663,10 @@ namespace CollectorCore
                                             .Where(
                                                 qry =>
                                                     ((_mc.DefinedQueryDefs.ContainsKey(qry.QDef) &&
-                                                      _mc.DefinedQueryDefs[qry.QDef].ContainsKey(qry.Name))
-                                                        ? true
-                                                        : _mc.AddErrorMsg(
-                                                            string.Format(
-                                                                "Unknown query '{1}'[#{2}] in QueryGroup<{0}>", qry.QDef,
-                                                                qry.Name, qry.QIdx), false))
+                                                      _mc.DefinedQueryDefs[qry.QDef].ContainsKey(qry.Name)) || _mc.AddErrorMsg(
+                                                         string.Format(
+                                                             "Unknown query '{1}'[#{2}] in QueryGroup<{0}>", qry.QDef,
+                                                             qry.Name, qry.QIdx), false))
                                             )
 
                                             .ToDictionary(
