@@ -16,6 +16,9 @@ namespace CollectorCore
         public string ProviderName; // Data provider classname
         public string QueryText; // Text of the main query text
 
+        private static int _cnfQSeq = 0; // 
+        public int CnfQSeq { get; private set; } // Creation sequence number for the ConfigQuery
+
         public ConfigQueryDefinition QryDefinition;
 
         //  Resulting repository table identification
@@ -63,6 +66,12 @@ namespace CollectorCore
                         return idx;
                 return (Indexes.Count > 0) ? 0 : -1;
             }
+        }
+
+
+        public ConfigQuery()
+        {
+            CnfQSeq = ++_cnfQSeq; // Assign the next sequence number to this ConfigQuery
         }
     }
 

@@ -92,7 +92,7 @@ namespace CollectorCore
         public ConfigTaskWork CnfTaskWork { get; private set; }
         public TaskSchedule CnfSchedule { get; private set; }
 
-        //  Operational information
+         //  Operational information
         //
         private int _runCount = 0;      // Number of times this TaskDef has been run
         public DateTime StartTime;
