@@ -240,18 +240,12 @@ namespace CollectorCore
                                 //
                                 Queue<int> LoopQ = new Queue<int>();
                                 LoopQ.Enqueue(curTdq.TdqSeq);
-                                //SortedList<int, TaskDefQuery> LoopList =
-                                //    new SortedList<int, TaskDefQuery>()
-                                //    {
-                                //        {curTdq.TdqSeq, curTdq}  
-                                //    }; // Clear the loop detection array and add the current query
-                                //if (IsCircularRef(reqTdq, ref LoopList))
+
                                 if (IsCircularRef(reqTdq, LoopQ))
                                 {
                                     //TODO: ERROR!!!
                                     continue;
                                 }
-                                LoopQ.Dequeue(); 
 
                                 reqTdq.SequelTDQ.Add(curTdq.TdqSeq, curTdq); // Link current to follow required query
                                 curTdq.PreQuelTDQ.Add(reqTdq.TdqSeq, reqTdq); // Ditto
@@ -271,7 +265,6 @@ namespace CollectorCore
         /// Test the query sequencing chain that follows this query.  Return true if we detect a loop
         /// </summary>
         /// <returns>Return true if loop detected</returns>
-       // private bool IsCircularRef(TaskDefQuery reqTdq, ref SortedList<int, TaskDefQuery> loopList)
         private bool IsCircularRef(TaskDefQuery reqTdq, Queue<int> loopQ)
         {
             if (loopQ.Contains(reqTdq.TdqSeq))

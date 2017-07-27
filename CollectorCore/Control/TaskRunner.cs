@@ -128,9 +128,9 @@ namespace CollectorCore
         {
             //  Interate for each execution phase required in this task
             //
-            foreach (TaskPhase tPhase in TskDef.PhaseTaskQueryList.Keys.OrderBy(p => p))
+            foreach (KeyValuePair<TaskPhase, SortedList<int, TaskDefQuery>> kvPhaseTqd in TskDef.PhaseTaskQueryList.OrderBy(p => p.Key))
             {
-                PhaseGates[tPhase] = new List<TaskUnitGate>(); // Create the gate list for this phase
+                PhaseGates[kvPhaseTqd.Key] = new List<TaskUnitGate>(); // Create the gate list for this phase
                 
                 TaskUnitGate phGateEntry = new TaskUnitGate(this, string.Format("G-Entry"));
             }
