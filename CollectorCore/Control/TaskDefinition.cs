@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Xml.Linq;
 
 namespace CollectorCore
 {
@@ -204,11 +205,17 @@ namespace CollectorCore
             // TODO: At execution time, the parsed query hierarchy will be compiled into a TaskGate/TaskUnit structure fo actual execution.
             // 
 
+
             foreach (KeyValuePair<TaskPhase, SortedList<int, TaskDefQuery>> phaseList in PhaseTaskQueryList)
             {
+                TaskDefQuery reqTdq;
+
                 SortedList<int, TaskDefQuery> phTdqList = phaseList.Value;  // List of TDQs in this phase
                 Dictionary<string, TaskDefQuery> phTdqListByName = 
                     phTdqList.Values.ToDictionary(pq => pq.TCnfQuery.Name, pq => pq, StringComparer.CurrentCultureIgnoreCase); // Access phase TDQ by name
+
+                Func<SortedList<int, TaskDefQuery>, string, TaskDefQuery> getTdqByName =
+                        (tqdLst, name) =>  tqdLst.Values.FirstOrDefault(t => (string.Compare(t.TCnfQuery.Name, name,StringComparison.CurrentCultureIgnoreCase) == 0));
 
                 IEnumerable<IGrouping<int, TaskDefQuery>> grpTdqByOrder = phTdqList.Values.GroupBy(tdq => tdq.TCnfQuery.Order); // Group phase TDQ by ORDER
                 foreach (IGrouping<int, TaskDefQuery> tqdListByOrder in grpTdqByOrder.OrderBy(pq => pq.Key))  // Loop through each ORDER value
@@ -218,9 +225,10 @@ namespace CollectorCore
                         // TODO: Use the TaskDefName
                         foreach (string strRQ in curTdq.RequiredQueryNames) // Loop through all prereq TDQs
                         {
-                            if (phTdqListByName.ContainsKey(strRQ)) // Is the prereq TDQ in this ORDER list?
+                            if ((reqTdq = getTdqByName(phTdqList, strRQ)) != null)
+                            //if (phTdqListByName.ContainsKey(strRQ)) // Is the prereq TDQ in this ORDER list?
                             {
-                                TaskDefQuery reqTdq = phTdqListByName[strRQ];  // TDQ is in the ORDER list! Get a reference
+                                //TaskDefQuery reqTdq = phTdqListByName[strRQ];  // TDQ is in the ORDER list! Get a reference
                                 if (curTdq.Order < reqTdq.Order) 
                                 {
                                     //TODO: ERROR!! Output a warning
@@ -246,7 +254,6 @@ namespace CollectorCore
                                     //TODO: ERROR!!!
                                     continue;
                                 }
-
                                 reqTdq.SequelTDQ.Add(curTdq.TdqSeq, curTdq); // Link current to follow required query
                                 curTdq.PreQuelTDQ.Add(reqTdq.TdqSeq, reqTdq); // Ditto
                             }
