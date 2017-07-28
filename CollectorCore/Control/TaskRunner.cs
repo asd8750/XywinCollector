@@ -126,6 +126,8 @@ namespace CollectorCore
         //
         private void Compile()
         {
+
+
             //  Interate for each execution phase required in this task
             //
             foreach (KeyValuePair<TaskPhase, SortedList<int, TaskDefQuery>> kvPhaseTqd in TskDef.PhaseTaskQueryList.OrderBy(p => p.Key))

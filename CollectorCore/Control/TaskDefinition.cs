@@ -118,6 +118,26 @@ namespace CollectorCore
         //  Methods
         //
 
+        /// <summary>
+        /// Test the query sequencing chain that follows this query.  Return true if we detect a loop
+        /// </summary>
+        /// <returns>Return true if loop detected</returns>
+        private bool IsCircularRef(TaskDefQuery reqTdq, Queue<int> loopQ)
+        {
+            if (loopQ.Contains(reqTdq.TdqSeq))
+            {
+                //TODO: Loop Error!!
+                return true;
+            }
+            loopQ.Enqueue(reqTdq.TdqSeq);
+            foreach (TaskDefQuery nxtTdq in reqTdq.SequelTDQ.Values)
+            {
+                if (IsCircularRef(nxtTdq, loopQ)) return true;
+            }
+            loopQ.Dequeue();
+            return false;
+        }
+
 
         // =============================================================================
         //
@@ -265,27 +285,6 @@ namespace CollectorCore
             //  Finalize the TaskDefinition
             //
             Enabled = enabled;  // Now set the enabled prooerty to the desired value
-        }
-
-
-        /// <summary>
-        /// Test the query sequencing chain that follows this query.  Return true if we detect a loop
-        /// </summary>
-        /// <returns>Return true if loop detected</returns>
-        private bool IsCircularRef(TaskDefQuery reqTdq, Queue<int> loopQ)
-        {
-            if (loopQ.Contains(reqTdq.TdqSeq))
-            {
-                //TODO: Loop Error!!
-                return true;
-            }
-            loopQ.Enqueue(reqTdq.TdqSeq);
-            foreach (TaskDefQuery nxtTdq in reqTdq.SequelTDQ.Values)
-            {
-                if (IsCircularRef(nxtTdq, loopQ)) return true;
-            }
-            loopQ.Dequeue();
-            return false;
         }
 
     }

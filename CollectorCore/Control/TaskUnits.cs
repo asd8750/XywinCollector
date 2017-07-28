@@ -29,7 +29,7 @@ namespace CollectorCore
         public string Name { get; protected set; } // Task unit name
         public int Seq { private set; get; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in Target queue
         
-        public TaskRunner TrCtl { get; protected set; } // Reference to the main TaskUnit control instance managing this task
+        public TaskRunner TRun { get; protected set; } // Reference to the main TaskUnit control instance managing this task
         public TaskUnitState State { get; protected set; } // Current scheduling status of this task unit
 
         public readonly TUCounters Counts = new TUCounters(); // Counters for work accomplished by this TaskUnit
@@ -85,11 +85,7 @@ namespace CollectorCore
         //    //}
         //}
 
-        /// <summary>
-        /// This method is invoked after a result from a query is completely processed
-        /// </summary>
-        /// <param name="flgSucceeded">True if the query is successful</param>
-        /// <param name="rowCount">Number of rows returned by a successful query</param>
+
         //public void CountWorkCompleted(bool flgSucceeded, int rowCount)
         //{
         //    // (TULock)
@@ -122,7 +118,7 @@ namespace CollectorCore
         //
         public TaskUnitBase(TaskRunner tuCtl, string name)
         {
-            TrCtl = tuCtl;
+            TRun = tuCtl;
             Seq = 0; // Sequence not set until actual execution begins
             Name = name;
             State = TaskUnitState.Initializing;
@@ -136,10 +132,9 @@ namespace CollectorCore
     /// </summary>
     public class TaskUnitWork : TaskUnitBase
     {
-        public ConfigQuery TaskQuery;
-        public TaskPhase Phase;
+        public TaskDefQuery TDefQry { get; protected set; }
 
-        public TaskUnitGate GatePreceding = null;
+        public int GatePreceding = null;
         public TaskUnitGate GateFollowing = null;
 
         //public override void ProcessTaskUnit()
