@@ -70,6 +70,15 @@ namespace CollectorCore
 
         public TaskDefinition TskDef; // TaskContext associated with these TaskUnits
         public MonitorControl MC { get; private set; }  // Reference to the MonitorControl structure
+
+        //  TaskUnit Components
+        //
+        public struct PhaseGate
+        {
+            public int StartGate;  // Index of the entry gate
+            public int FinishGate; // INdex of the exit gate
+        }
+        public List<PhaseGate> PhaseGates = new List<PhaseGate>();  // Start and end TaskGate information for each task phase
        
         //  Progress information
         //
@@ -77,7 +86,7 @@ namespace CollectorCore
 
         public TUCounters TotalCounts = new TUCounters();  // Global task counters, updated when individual sub-TaskUnits complete
 
-        public Dictionary<TaskPhase, List<TaskUnitGate>> PhaseGates = new Dictionary<TaskPhase, List<TaskUnitGate>>(); // List of all gates associated with this scheduled task
+        //public Dictionary<TaskPhase, List<TaskUnitGate>> PhaseGates = new Dictionary<TaskPhase, List<TaskUnitGate>>(); // List of all gates associated with this scheduled task
 
         //public List<TaskUnitBase> ReadyTaskUnits = new List<TaskUnitBase>(); // TaskUnits that are ready and waiting for work
         //public List<TaskUnitBase> AllTaskUnits = new List<TaskUnitBase>();
