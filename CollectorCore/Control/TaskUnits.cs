@@ -20,70 +20,25 @@ namespace CollectorCore
 
 
     /// <summary>
-    /// TaskUnitBase is the basic task block that will be scheduled and executed by the TaskScheduler.
-    /// The TaskUnitBase class will not be used directly.  Derived classes will perform all actual task work.
+    /// TaskUnit is the basic task block that will be scheduled and executed by the TaskScheduler.
     /// </summary>
-    public class TaskUnitBase
+    public class TaskUnit
     {
         //protected object TULock = new object();
         public string Name { get; protected set; } // Task unit name
         public int Seq { private set; get; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in Target queue
         
+        ]
         public TaskRunner TRun { get; protected set; } // Reference to the main TaskUnit control instance managing this task
         public TaskUnitState State { get; protected set; } // Current scheduling status of this task unit
 
         public readonly TUCounters Counts = new TUCounters(); // Counters for work accomplished by this TaskUnit
 
+        public TaskDefQuery TDefQry { get; protected set; }
+
+
         //  Properties
         //
-        //public virtual TaskState ChangeStatus(TaskState newStatus)
-        //{
-        //    switch (newStatus)
-        //    {
-        //        case TaskState.Pending:
-        //            break;
-
-        //        case TaskState.Ready:
-        //            break;
-
-        //        case TaskState.Running:
-        //            break;
-
-        //        case TaskState.Stopping:
-        //            break;
-
-        //        case TaskState.Completed:
-        //            MarkComplete(this); // Mark this complete
-        //            break;
-        //    }
-
-        //    State = newStatus;
-        //    return State;
-        //}
-
-
-        //  Methods
-        //
-        //public virtual void ProcessTaskUnit()
-        //{
-        //    if (State != TaskUnitState.Ready)
-        //        throw new ApplicationException("TaskUnit - ProcessTask invoked when not in ready state");
-        //}
-
-
-        //public virtual void MarkComplete(TaskUnitBase tskUnit)
-        //{
-        //    throw new ApplicationException("Method not implemented");
-        //}
-
-
-        //public void CountWorkStarted()
-        //{
-        //    //lock (TULock)
-        //    //{
-        //    //    ; //if ()
-        //    //}
-        //}
 
 
         //public void CountWorkCompleted(bool flgSucceeded, int rowCount)
@@ -116,7 +71,7 @@ namespace CollectorCore
 
         //  Constructors
         //
-        public TaskUnitBase(TaskRunner tuCtl, string name)
+        public TaskUnit(TaskRunner tuCtl, string name)
         {
             TRun = tuCtl;
             Seq = 0; // Sequence not set until actual execution begins
@@ -127,94 +82,94 @@ namespace CollectorCore
     }
 
 
-    /// <summary>
-    /// TaskUnit -- A unit of work performed by the task.  One query running within a single phase.
-    /// </summary>
-    public class TaskUnitWork : TaskUnitBase
-    {
-        public TaskDefQuery TDefQry { get; protected set; }
+    ///// <summary>
+    ///// TaskUnit -- A unit of work performed by the task.  One query running within a single phase.
+    ///// </summary>
+    //public class TaskUnitWork : TaskUnitBase
+    //{
+    //    public TaskDefQuery TDefQry { get; protected set; }
 
-        public int GatePreceding = null;
-        public TaskUnitGate GateFollowing = null;
+    //    public int GatePreceding = null;
+    //    public TaskUnitGate GateFollowing = null;
 
-        //public override void ProcessTaskUnit()
-        //{
-        //    State = TaskState.Running;
+    //    //public override void ProcessTaskUnit()
+    //    //{
+    //    //    State = TaskState.Running;
 
-        //    // Call the ProcessTaskWorker(this)
-        //    // Mark completed
-        //    // Wait for work here?
-        //}
+    //    //    // Call the ProcessTaskWorker(this)
+    //    //    // Mark completed
+    //    //    // Wait for work here?
+    //    //}
 
 
-        /// <summary>
-        /// This method is invoked when each query is submitted to a Target
-        /// </summary>
-        public void CountWorkStart()
-        {
-            //lock (TULock)
-            {
-                if (Counts.Open)
-                    Counts.CountSubmitted++;  // Increment the work started counter
-                else
-                    throw new ApplicationException("Attempt to incement CountSubmitted after task is closed");
-            }
-        }
+    //    /// <summary>
+    //    /// This method is invoked when each query is submitted to a Target
+    //    /// </summary>
+    //    public void CountWorkStart()
+    //    {
+    //        //lock (TULock)
+    //        {
+    //            if (Counts.Open)
+    //                Counts.CountSubmitted++;  // Increment the work started counter
+    //            else
+    //                throw new ApplicationException("Attempt to incement CountSubmitted after task is closed");
+    //        }
+    //    }
 
-        //public override void MarkComplete(TaskUnitBase taskCompleted)
-        //{
-        //    State = TaskState.Completed;
-        //    TrCtl.MarkTaskUnitComplete(this); // Have the controller perform the completion tasks.
-        //    //NextGates.ForEach(ng => { ng.MarkComplete(this); });
-        //    //NextGate.MarkComplete(this); // Mark this task complete in the following gate
-        //}
+    //    //public override void MarkComplete(TaskUnitBase taskCompleted)
+    //    //{
+    //    //    State = TaskState.Completed;
+    //    //    TrCtl.MarkTaskUnitComplete(this); // Have the controller perform the completion tasks.
+    //    //    //NextGates.ForEach(ng => { ng.MarkComplete(this); });
+    //    //    //NextGate.MarkComplete(this); // Mark this task complete in the following gate
+    //    //}
 
-        public TaskUnitWork(TaskRunner tuCtl, string name, ConfigQuery cnfQuery, TaskPhase phase) : base(tuCtl, name)
-        {
-            Phase = phase;  // Save this query's phase name
-            TaskQuery = cnfQuery;
-        }
-    }
+    //    public TaskUnitWork(TaskRunner tuCtl, string name, ConfigQuery cnfQuery, TaskPhase phase) : base(tuCtl, name)
+    //    {
+    //        Phase = phase;  // Save this query's phase name
+    //        TaskQuery = cnfQuery;
+    //    }
+    //}
 
 
     /// <summary>
     /// This TaskUnit prevents the scheduler from executing TasksAfter until all preceeding tasks are completed.
     /// </summary>
-    public class TaskUnitGate : TaskUnitBase
-    {
-        public int CompletedCount = 0;   // Number of preceeding tasks completed
-        public List<TaskUnitWork> TasksPreceding = new List<TaskUnitWork>();
-        public List<TaskUnitWork> TasksFollowing = new List<TaskUnitWork>(); 
+    //public class TaskUnitGate : TaskUnitBase
+    //{
+    //    public int CompletedCount = 0;   // Number of preceeding tasks completed
+    //    public List<TaskUnitWork> TasksPreceding = new List<TaskUnitWork>();
+    //    public List<TaskUnitWork> TasksFollowing = new List<TaskUnitWork>(); 
 
-        //public override void ProcessTaskUnit()
-        //{
-        //    foreach (TaskUnitBase tUnit in TasksFollowing)
-        //    {
-        //        //TUCtl.ScheduleTaskUnit(tUnit);
-        //    }
-        //}
+    //    //public override void ProcessTaskUnit()
+    //    //{
+    //    //    foreach (TaskUnitBase tUnit in TasksFollowing)
+    //    //    {
+    //    //        //TUCtl.ScheduleTaskUnit(tUnit);
+    //    //    }
+    //    //}
 
 
-        //public override void MarkComplete(TaskUnitBase taskCompleted)
-        //{
-        //    //lock (TULock) 
-        //    {
-        //        // Transfer the task count to the gate
+    //    //public override void MarkComplete(TaskUnitBase taskCompleted)
+    //    //{
+    //    //    //lock (TULock) 
+    //    //    {
+    //    //        // Transfer the task count to the gate
 
-        //        /*
-        //        ++CompletedCount; // Add to the completion count
-        //        if (CompletedCount > TasksBefore.Count)
-        //            throw new ApplicationException("TaskUnitGate; Negative CompletedCount");
-        //        else if (CompletedCount == TasksBefore.Count)
-        //        {
-        //            Status = TaskState.Completed;
-        //            TUCtl.ScheduleTaskUnit(this);  // Mark this task completed
-        //        }
-        //         */
-        //    }
-        //}
+    //    //        /*
+    //    //        ++CompletedCount; // Add to the completion count
+    //    //        if (CompletedCount > TasksBefore.Count)
+    //    //            throw new ApplicationException("TaskUnitGate; Negative CompletedCount");
+    //    //        else if (CompletedCount == TasksBefore.Count)
+    //    //        {
+    //    //            Status = TaskState.Completed;
+    //    //            TUCtl.ScheduleTaskUnit(this);  // Mark this task completed
+    //    //        }
+    //    //         */
+    //    //    }
+    //    //}
 
-        public TaskUnitGate(TaskRunner tuCtl, string name) : base(tuCtl, name) { }
-    }
+    //    public TaskUnitGate(TaskRunner tuCtl, string name) : base(tuCtl, name) { }
+    //}
 
 }
