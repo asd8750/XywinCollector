@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace CollectorCore
 {
@@ -24,22 +25,22 @@ namespace CollectorCore
     /// </summary>
     public class TaskUnit
     {
+
+        //  Properties
+        //
         //protected object TULock = new object();
         public string Name { get; protected set; } // Task unit name
-        public int Seq { private set; get; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in Target queue
+        public int Seq { private set; get; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in Target queue 
         
-        ]
         public TaskRunner TRun { get; protected set; } // Reference to the main TaskUnit control instance managing this task
         public TaskUnitState State { get; protected set; } // Current scheduling status of this task unit
 
         public readonly TUCounters Counts = new TUCounters(); // Counters for work accomplished by this TaskUnit
 
-        public TaskDefQuery TDefQry { get; protected set; }
-
-
-        //  Properties
-        //
-
+        public SortedList<int, int> PrecedingGates = new SortedList<int, int>(); // Indexes of preceeding gates -- index, task complete flag
+        public TaskDefQuery TDefQry { get; protected set; }  // Reference to the associated TaskDefQuery or null for entry / exit gate
+        public SortedList<int, int> SucceedingGates = new SortedList<int, int>(); // Indexes of succeeding gates -- index
+        
 
         //public void CountWorkCompleted(bool flgSucceeded, int rowCount)
         //{
@@ -71,13 +72,25 @@ namespace CollectorCore
 
         //  Constructors
         //
-        public TaskUnit(TaskRunner tuCtl, string name)
+        public TaskUnit(TaskRunner tuCtl, TaskDefQuery tDef)
         {
             TRun = tuCtl;
+            TDefQry = tDef;
             Seq = 0; // Sequence not set until actual execution begins
-            Name = name;
             State = TaskUnitState.Initializing;
             Counts = new TUCounters();
+
+            if (tDef != null)
+            {
+                foreach (KeyValuePair<int, TaskDefQuery> kvp in tDef.PreQuelTDQ)
+                {
+                    PrecedingGates.Add(kvp.Key, 0);
+                }
+                foreach (KeyValuePair<int, TaskDefQuery> kvp in tDef.SequelTDQ)
+                {
+                    SucceedingGates.Add(kvp.Key, 0);
+                }
+            }
         }
     }
 
