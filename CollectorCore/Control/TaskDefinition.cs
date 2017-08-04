@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Xml.Linq;
 
 namespace CollectorCore
@@ -33,7 +34,7 @@ namespace CollectorCore
     public class TaskDefQuery
     {
         //  Private 
-        private static int _TDQCouunt = 0; // 
+        private static int _TDQCount = 0; // 
         public int LoopID { get; set; } // Loop ID is used during circular reference detection
 
         //  Public properties / fields
@@ -59,7 +60,8 @@ namespace CollectorCore
         {
             TCnfQuery = tQry;
             Order = tQry.Order;
-            TdqSeq = ++_TDQCouunt; // Get a sequence count
+            //TdqSeq = ++_TDQCount; // Get a sequence count
+            TdqSeq = Interlocked.Increment(ref _TDQCount);
             if (tQry.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
             {
                 RequiredQueryNames = tQry.CompiledPattern.PtnRoot.RequiredQueries.Keys.ToList();

@@ -28,6 +28,7 @@ namespace CollectorCore
 
         //  Properties
         //
+
         //protected object TULock = new object();
         public string Name { get; protected set; } // Task unit name
         public int Seq { private set; get; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in Target queue 
@@ -72,11 +73,11 @@ namespace CollectorCore
 
         //  Constructors
         //
-        public TaskUnit(TaskRunner tuCtl, TaskDefQuery tDef)
+        public TaskUnit(TaskRunner tuCtl, TaskDefQuery tDef, int seq)
         {
             TRun = tuCtl;
             TDefQry = tDef;
-            Seq = 0; // Sequence not set until actual execution begins
+            Seq = seq; // Sequence not set until actual execution begins
             State = TaskUnitState.Initializing;
             Counts = new TUCounters();
 

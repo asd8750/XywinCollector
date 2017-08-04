@@ -50,6 +50,10 @@ namespace CollectorCore
         //
         public DvrGroupList VcMonitorControl { get; set; }   // Global information about this montoring session
 
+        //  Sequences
+        //
+        public int NextTRunnerSeq = 1; // Next TaskRunner sequence number
+
         //  Task and worker pools
         //
         public Dictionary<string, TQueueControllerBase> DefinedQueueControllers = new Dictionary<string, TQueueControllerBase>();

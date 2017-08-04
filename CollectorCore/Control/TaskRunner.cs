@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Dynamic;
 using System.Linq;
+using System.Threading;
 using CollectorCore.Repository;
 
 namespace CollectorCore
@@ -67,18 +69,21 @@ namespace CollectorCore
         //public object TRLock = new object(); // Object used for lock synchronizing
         public string Name; // Task unit name
         public TaskState State { get; set; } // TaskRunner active state
+        public int Seq { get; private set; } // TaskRunner sequence, 
 
         public TaskDefinition TskDef; // TaskContext associated with these TaskUnits
         public MonitorControl MC { get; private set; }  // Reference to the MonitorControl structure
 
         //  TaskUnit Components
         //
-        public struct PhaseGate
-        {
-            public int StartGate;  // Index of the entry gate
-            public int FinishGate; // INdex of the exit gate
-        }
-        public List<PhaseGate> PhaseGates = new List<PhaseGate>();  // Start and end TaskGate information for each task phase
+        //public struct PhaseGate
+        //{
+        //    public int StartGate;  // Index of the entry gate
+        //    public int FinishGate; // INdex of the exit gate
+        //}
+        //public List<PhaseGate> PhaseGates = new List<PhaseGate>();  // Start and end TaskGate information for each task phase
+
+        public SortedList<int,TaskUnit> TaskUnitList = new SortedList<int, TaskUnit>();  // List of TaskUnits that define this TaskRunner's work
        
         //  Progress information
         //
@@ -94,8 +99,14 @@ namespace CollectorCore
         //
         //  Properties
         //
-        private static int _nextTaskSeq = 0;
-        public int GetNextTaskSeq => ++_nextTaskSeq;
+        private static int _nxtTRunnerSeq = 0; // Next TaskRunner sequence number -- Reset when the program is restarted
+
+        private int _nxtTDQ = 1; // Next TaskDefQuery sequence in this TaskRunner -- Set to zero for each new TaskRunner - Increases by one per TaskDefQuery
+        private int _nxtTDQGates = 0; // Used to track phase start/end TaskGates -- Decrements by one -- all less than zero
+
+        public int GetNextTRunnerSeq => _nxtTRunnerSeq++;
+        public int GetNextTDQSeq => _nxtTDQ++;
+        public int GetNextTDQSeqGates => _nxtTDQGates++;
 
         //
         //  Methods
@@ -135,17 +146,63 @@ namespace CollectorCore
         //
         private void Compile()
         {
-
+            int nxtGateSeq = -1; // Next sequence for entry / exit TaskGate
+            int prevExitGate = 0;
 
             //  Interate for each execution phase required in this task
             //
             foreach (KeyValuePair<TaskPhase, SortedList<int, TaskDefQuery>> kvPhaseTqd in TskDef.PhaseTaskQueryList.OrderBy(p => p.Key))
             {
-                PhaseGates[kvPhaseTqd.Key] = new List<TaskUnitGate>(); // Create the gate list for this phase
-                
-                TaskUnitGate phGateEntry = new TaskUnitGate(this, string.Format("G-Entry"));
+                TaskUnit EntryGate = new TaskUnit(this, null, nxtGateSeq--); // Create this phase's entry gate
+                TaskUnitList.Add(EntryGate.Seq, EntryGate);
+                if (prevExitGate != 0)
+                    EntryGate.PrecedingGates.Add(prevExitGate, 0);
+
+                TaskUnit ExitGate = new TaskUnit(this, null, nxtGateSeq--); // Create exit gate now
+                TaskUnitList.Add(ExitGate.Seq, ExitGate);
+
+                SortedList<int, TaskDefQuery> lstPhTdq = kvPhaseTqd.Value;
+                foreach (int seqTdq in lstPhTdq.Keys)
+                {
+                    TaskDefQuery tdq = lstPhTdq[seqTdq];
+                    TaskUnit tuTdq = new TaskUnit(this, tdq, seqTdq);
+                    TaskUnitList.Add(seqTdq, tuTdq);
+                }
+
+                foreach (int seqTdq in lstPhTdq.Keys)
+                {
+                    TaskDefQuery tdq = lstPhTdq[seqTdq];
+                    TaskUnit tuTdq = TaskUnitList[seqTdq];
+
+                    if (tdq.PreQuelTDQ.Count > 0)
+                    {
+                        foreach (int prqIdx in tdq.PreQuelTDQ.Keys)
+                        {
+                            TaskUnitList[prqIdx].SucceedingGates.Add(seqTdq, 0);
+                            TaskUnitList[seqTdq].PrecedingGates.Add(prqIdx, 0);
+                        }
+                    }
+                    else
+                    {
+                        EntryGate.SucceedingGates.Add(seqTdq, 0);
+                    }
+                    
+                    if (tdq.SequelTDQ.Count > 0)
+                    {
+                        foreach (int sqlIdx in tdq.SequelTDQ.Keys)
+                        {
+                            TaskUnitList[sqlIdx].PrecedingGates.Add(seqTdq, 0);
+                            TaskUnitList[seqTdq].SucceedingGates.Add(sqlIdx, 0);
+                        }
+                    }
+                    else
+                    {
+                        ExitGate.PrecedingGates.Add(seqTdq, 0);
+                    }
+                }
+                prevExitGate = ExitGate.Seq;
             }
-  
+
         }
 
 
@@ -154,9 +211,10 @@ namespace CollectorCore
         public TaskRunner(MonitorControl mc, TaskDefinition tDef)
         {
             MC = mc; // Save the entry parameters 
+            Seq = Interlocked.Increment(ref mc.NextTRunnerSeq); // Get this TaskRunner sequence number
             TskDef = tDef; // Save the reference to the TaskDefinition object
             State = TaskState.Initializing; // This TaskRunner is being initialized
-            Name = string.Format("{0}_[{1}-{2}]", tDef.Name, tDef.GetNextRunCount, GetNextTaskSeq);  // Generate the TaskRunner Name
+            Name = string.Format("{0}_[{1}-{2}]", tDef.Name, tDef.GetNextRunCount, Seq);  // Generate the TaskRunner Name
             Compile();  // Compile into an execution task/gate structure
         }
     }
