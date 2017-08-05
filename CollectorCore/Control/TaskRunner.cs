@@ -167,31 +167,30 @@ namespace CollectorCore
 
                     //  Link the preceeding and succeeding tasks to the current task
                     //
+                    Action<int, int> setTaskLinks = (preTask, pstTask) =>
+                    {
+                        TaskUnitList[preTask].SucceedingGates.Add(pstTask, 0);
+                        TaskUnitList[pstTask].PrecedingGates.Add(preTask, 0);
+                    };
                     foreach (TaskDefQuery tdq in kvPOrdTqd)
                     {
                         TaskUnit tuTdq = TaskUnitList[tdq.Seq];
 
-                        Action<int, int> SetTaskLinks = (preTask, pstTask) =>
-                        {
-                            TaskUnitList[preTask].SucceedingGates.Add(pstTask, 0);
-                            TaskUnitList[pstTask].PrecedingGates.Add(preTask, 0);
-                        };
-
                         if (tdq.PreQuelTDQ.Count > 0)
                         {
                             foreach (int prqIdx in tdq.PreQuelTDQ.Keys)
-                                SetTaskLinks(prqIdx, tdq.Seq);
+                                setTaskLinks(prqIdx, tdq.Seq);
                         }
                         else
-                            SetTaskLinks(EntryGate.Seq, tdq.Seq);
+                            setTaskLinks(EntryGate.Seq, tdq.Seq);
 
                         if (tdq.SequelTDQ.Count > 0)
                         {
                             foreach (int sqlIdx in tdq.SequelTDQ.Keys)
-                                SetTaskLinks(sqlIdx, tdq.Seq);
+                                setTaskLinks(tdq.Seq, sqlIdx);
                         }
                         else
-                            SetTaskLinks(ExitGate.Seq, tdq.Seq);
+                            setTaskLinks(tdq.Seq, ExitGate.Seq);
                     }
                     prevExitGate = ExitGate;
                 }
