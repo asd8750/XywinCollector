@@ -36,7 +36,7 @@ namespace CollectorCore
         public TaskRunner TRun { get; protected set; } // Reference to the main TaskUnit control instance managing this task
         public TaskUnitState State { get; protected set; } // Current scheduling status of this task unit
 
-        public readonly TUCounters Counts = new TUCounters(); // Counters for work accomplished by this TaskUnit
+        public readonly TUCounters Counts; // Counters for work accomplished by this TaskUnit
 
         public SortedList<int, int> PrecedingGates = new SortedList<int, int>(); // Indexes of preceeding gates -- index, task complete flag
         public TaskDefQuery TDefQry { get; protected set; }  // Reference to the associated TaskDefQuery or null for entry / exit gate
