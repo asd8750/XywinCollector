@@ -5,7 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 
-using AlgerSoftwareDesigns.AlgerLib;
+//using AlgerSoftwareDesigns.AlgerLib;
 
 namespace CollectorCore
 {
@@ -52,6 +52,7 @@ namespace CollectorCore
 
         //  Sequences
         //
+        public int NextTaskDefSeq = 1; // Next TaskDefinition sequence number  
         public int NextTRunnerSeq = 1; // Next TaskRunner sequence number
 
         //  Task and worker pools

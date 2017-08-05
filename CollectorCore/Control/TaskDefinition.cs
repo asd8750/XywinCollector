@@ -34,20 +34,18 @@ namespace CollectorCore
     public class TaskDefQuery
     {
         //  Private 
-        private static int _TDQCount = 0; // 
+        //private static int _TDQCount = 0; // 
         public int LoopID { get; set; } // Loop ID is used during circular reference detection
 
         //  Public properties / fields
         //
         public ConfigQuery TCnfQuery = null;  // Reference to the associated parsd query definition
-        public int TdqSeq { get; private set; } // TDQ creation sequence
+        public int Seq { get; private set; } // TDQ creation sequence
 
         public int Order = 0;   // Ordering value declared in the query def / overridden order value
 
         public List<string> RequiredQueryNames = new List<string>(); // List of 
 
-        //public List<TaskDefQuery> PreQuelTDQ = new List<TaskDefQuery>();
-        //public List<TaskDefQuery> SequelTDQ = new List<TaskDefQuery>();
         public SortedList<int, TaskDefQuery> PreQuelTDQ = new SortedList<int, TaskDefQuery>();
         public SortedList<int, TaskDefQuery> SequelTDQ = new SortedList<int, TaskDefQuery>();
 
@@ -56,12 +54,11 @@ namespace CollectorCore
         /// Constructor 
         /// </summary>
         /// <param name="tQry">Reference to the associated parsed XML query</param>
-        public TaskDefQuery(ConfigQuery tQry)
+        public TaskDefQuery(MonitorControl mc, ConfigQuery tQry)
         {
             TCnfQuery = tQry;
             Order = tQry.Order;
-            //TdqSeq = ++_TDQCount; // Get a sequence count
-            TdqSeq = Interlocked.Increment(ref _TDQCount);
+            Seq = Interlocked.Increment(ref mc.NextTaskDefSeq); // Get the next TaskDefinition sequence
             if (tQry.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
             {
                 RequiredQueryNames = tQry.CompiledPattern.PtnRoot.RequiredQueries.Keys.ToList();
@@ -81,7 +78,6 @@ namespace CollectorCore
         public bool Enabled = false;
 
         private readonly int _loopRefId = 0;
-        //internal SortedList<int, TaskDefQuery> LoopList = new SortedList<int, TaskDefQuery>(); // Sorted list used for detecting query loops
 
         public string InfoListName = string.Empty;
         public TQueueControllerBase WorkQueueCtl = null; // Reference to destination queue for target requests initiated by this task
@@ -126,12 +122,12 @@ namespace CollectorCore
         /// <returns>Return true if loop detected</returns>
         private bool IsCircularRef(TaskDefQuery reqTdq, Queue<int> loopQ)
         {
-            if (loopQ.Contains(reqTdq.TdqSeq))
+            if (loopQ.Contains(reqTdq.Seq))
             {
                 //TODO: Loop Error!!
                 return true;
             }
-            loopQ.Enqueue(reqTdq.TdqSeq);
+            loopQ.Enqueue(reqTdq.Seq);
             foreach (TaskDefQuery nxtTdq in reqTdq.SequelTDQ.Values)
             {
                 if (IsCircularRef(nxtTdq, loopQ)) return true;
@@ -207,7 +203,7 @@ namespace CollectorCore
                         PhaseTaskQueryList.Add(tph, new SortedList<int, TaskDefQuery>());
                     if (!PhaseTaskQueryList[tph].ContainsKey(tQry.CnfQSeq))
                         PhaseTaskQueryList[tph].Add(tQry.CnfQSeq,
-                            new TaskDefQuery(tQry));
+                            new TaskDefQuery(mc, tQry));
                     int a = tQry.QryDefinition.CqdSeq;
                 }
             }
@@ -248,9 +244,7 @@ namespace CollectorCore
                         foreach (string strRQ in curTdq.RequiredQueryNames) // Loop through all prereq TDQs
                         {
                             if ((reqTdq = getTdqByName(phTdqList, strRQ)) != null)
-                            //if (phTdqListByName.ContainsKey(strRQ)) // Is the prereq TDQ in this ORDER list?
                             {
-                                //TaskDefQuery reqTdq = phTdqListByName[strRQ];  // TDQ is in the ORDER list! Get a reference
                                 if (curTdq.Order < reqTdq.Order) 
                                 {
                                     //TODO: ERROR!! Output a warning
@@ -260,7 +254,7 @@ namespace CollectorCore
                                 {
                                     continue; // Required query is ORDERed before this one - OK - No special handling needed
                                 }
-                                else if (curTdq.TdqSeq == reqTdq.TdqSeq)
+                                else if (curTdq.Seq == reqTdq.Seq)
                                 {
                                     //TODO: ERROR!! Output a warning
                                     continue; // Required query is self! - SKIP
@@ -269,15 +263,15 @@ namespace CollectorCore
                                 // Required query is in the same ORDER as current query.  Will need to place a TaskGate between them
                                 //
                                 Queue<int> LoopQ = new Queue<int>();
-                                LoopQ.Enqueue(curTdq.TdqSeq);
+                                LoopQ.Enqueue(curTdq.Seq);
 
                                 if (IsCircularRef(reqTdq, LoopQ))
                                 {
                                     //TODO: ERROR!!!
                                     continue;
                                 }
-                                reqTdq.SequelTDQ.Add(curTdq.TdqSeq, curTdq); // Link current to follow required query
-                                curTdq.PreQuelTDQ.Add(reqTdq.TdqSeq, reqTdq); // Ditto
+                                reqTdq.SequelTDQ.Add(curTdq.Seq, curTdq); // Link current to follow required query
+                                curTdq.PreQuelTDQ.Add(reqTdq.Seq, reqTdq); // Ditto
                             }
                         }
                     }
