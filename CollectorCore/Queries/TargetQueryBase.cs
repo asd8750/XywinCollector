@@ -120,7 +120,7 @@ namespace CollectorCore
             throw new ApplicationException("Method not implemented");
         }
 
-        public virtual void SubmitQuery(TaskUnitBase tuBase, TargetBase trgt, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
+        public virtual void SubmitQuery(TaskUnit tuBase, TargetBase trgt, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
         {
             string querySourceStr = CnfQuery.QueryText;
 
@@ -143,7 +143,7 @@ namespace CollectorCore
         //  
         //  Build the TargetRequest object and submit it to the target for processing
         //
-        public void InitiateQueryToTarget(TaskUnitBase tuBase, TargetBase trgt, string qrySourceStr, DateTime captureTime)
+        public void InitiateQueryToTarget(TaskUnit tuBase, TargetBase trgt, string qrySourceStr, DateTime captureTime)
         {
             TargetRequest tReq = new TargetRequest(tuBase, this, trgt, qrySourceStr, captureTime);
 

@@ -42,13 +42,12 @@ namespace CollectorCore
         public ConfigQuery TCnfQuery = null;  // Reference to the associated parsd query definition
         public int Seq { get; private set; } // TDQ creation sequence
 
-        public int Order = 0;   // Ordering value declared in the query def / overridden order value
+        public int Order = 0; // Ordering value declared in the query def / overridden order value
 
         public List<string> RequiredQueryNames = new List<string>(); // List of 
 
         public SortedList<int, TaskDefQuery> PreQuelTDQ = new SortedList<int, TaskDefQuery>();
         public SortedList<int, TaskDefQuery> SequelTDQ = new SortedList<int, TaskDefQuery>();
-
 
         /// <summary>
         /// Constructor 

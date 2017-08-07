@@ -12,7 +12,7 @@ namespace CollectorCore
         //  ExecutePhase  --  Execute all queries and methods associated with this phase.
         //
         //public void ExecutePhase(TaskContext tCtx, TaskPhase currentPhase, DateTime captureTime, DataTable vTrgtList)
-        public void ExecutePhase(TaskUnitBase tuBase, TaskPhase currentPhase, DateTime captureTime)
+        public void ExecutePhase(TaskUnit tuBase, TaskPhase currentPhase, DateTime captureTime)
         {
             DateTime phaseStartTime = DateTime.Now; // Phase start time
 

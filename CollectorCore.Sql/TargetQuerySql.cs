@@ -20,7 +20,7 @@ namespace CollectorCore.Sql
 
         //  Methods
         //
-        public override void SubmitQuery(TaskUnitBase tuBase, TargetBase trgt, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
+        public override void SubmitQuery(TaskUnit tuBase, TargetBase trgt, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
         {
             //  TODO: Add any special collections to the source text substitution collection
 

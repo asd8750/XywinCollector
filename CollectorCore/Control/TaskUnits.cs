@@ -20,6 +20,7 @@ namespace CollectorCore
     }
 
 
+
     /// <summary>
     /// TaskUnit is the basic task block that will be scheduled and executed by the TaskScheduler.
     /// </summary>

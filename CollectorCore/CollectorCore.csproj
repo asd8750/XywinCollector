@@ -39,9 +39,6 @@
     <CodeAnalysisRuleSet>MinimumRecommendedRules.ruleset</CodeAnalysisRuleSet>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="AlgerLib">
-      <HintPath>..\..\..\..\AlgerLib\AlgerUtils\obj\Debug\AlgerLib.dll</HintPath>
-    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Data.Linq" />
@@ -146,6 +143,12 @@
     <EmbeddedResource Include="Control\MonitorLibConfig.xml">
       <SubType>Designer</SubType>
     </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\AlgerLib\AlgerUtils\AlgerLib.csproj">
+      <Project>{16130b53-bfba-4f80-b7f7-c3c60ce048fe}</Project>
+      <Name>AlgerLib</Name>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 

@@ -25,7 +25,7 @@ namespace CollectorCore
         public TargetRequestState Status { get; set; }
 
         //public MonitorControl MC { get; private set; }
-        public TaskUnitBase RequestingTU { get; private set; }
+        public TaskUnit RequestingTU { get; private set; }
         //public TaskPhaseWorker RequestingWorker { get; private set; }
         public TargetQueryBase TargetQuery; // Reference to the TargetQuery object defining this request
 
@@ -86,7 +86,7 @@ namespace CollectorCore
         //    return (TargetRequest) this.MemberwiseClone();
         //}
 
-        public TargetRequest(TaskUnitBase tuBase, TargetQueryBase trgtQuery, TargetBase target, string qrySrcStr, DateTime? captureTime = null)
+        public TargetRequest(TaskUnit tuBase, TargetQueryBase trgtQuery, TargetBase target, string qrySrcStr, DateTime? captureTime = null)
             : this()
         {
             RequestingTU = tuBase;
