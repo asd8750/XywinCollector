@@ -29,19 +29,21 @@ namespace CollectorCore
         //  Properties
         //
 
-        //protected object TULock = new object();
+        protected object TULock = new object(); // Object lock
         public string Name { get; protected set; } // Task unit name
         public int Seq { private set; get; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in Target queue 
         
         public TaskRunner TRun { get; protected set; } // Reference to the main TaskUnit control instance managing this task
+        public TaskDefQuery TDefQry { get; protected set; }  // Reference to the associated TaskDefQuery or null for entry / exit gate
+
+        //  Execution Properties
+        //
         public TaskUnitState State { get; protected set; } // Current scheduling status of this task unit
 
         public readonly TUCounters Counts; // Counters for work accomplished by this TaskUnit
 
-        public SortedList<int, int> PrecedingGates = new SortedList<int, int>(); // Indexes of preceeding gates -- index, task complete flag
-        public TaskDefQuery TDefQry { get; protected set; }  // Reference to the associated TaskDefQuery or null for entry / exit gate
-        public SortedList<int, int> SucceedingGates = new SortedList<int, int>(); // Indexes of succeeding gates -- index
-        
+        public SortedList<int, TaskUnit> PrecedingGates = new SortedList<int, TaskUnit>(); // Indexes of preceeding gates -- index, task complete flag
+        public SortedList<int, TaskUnit> SucceedingGates = new SortedList<int, TaskUnit>(); // Indexes of succeeding gates -- index
 
         //public void CountWorkCompleted(bool flgSucceeded, int rowCount)
         //{
@@ -85,11 +87,11 @@ namespace CollectorCore
             {
                 foreach (KeyValuePair<int, TaskDefQuery> kvp in tDef.PreQuelTDQ)
                 {
-                    PrecedingGates.Add(kvp.Key, 0);
+                    PrecedingGates.Add(kvp.Key, null);
                 }
                 foreach (KeyValuePair<int, TaskDefQuery> kvp in tDef.SequelTDQ)
                 {
-                    SucceedingGates.Add(kvp.Key, 0);
+                    SucceedingGates.Add(kvp.Key, null);
                 }
             }
         }

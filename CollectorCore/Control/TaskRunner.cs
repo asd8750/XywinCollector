@@ -28,21 +28,49 @@ namespace CollectorCore
     /// </summary>
     public class TUCounters
     {
-        public bool Open { get; set; } // If true, these counters are still updateable
+        protected object CLock = new object(); // Object lock
+
+        public bool IsOpen { get; set; } // If true, these counters are still updateable
+
         public int CountSubmitted = 0; // Total queries submitted
         public int CountCompleted = 0; // Total queries completed (success or fail)
         public int CountErrored = 0; // Number of queries that returned errors
         public int CountEmpty = 0; // Number of queries that did not return data
-        public int CountRows = 0;
+        public Int64 CountRows = 0;
 
-        public int CountActive 
+        public int TotalActiveCount 
         {
             get { return CountSubmitted - CountCompleted; } // Number of active submissions
         }
 
+        public void CountNewSubmit()
+        {
+            if (!IsOpen)
+                throw new ApplicationException("Counter block is closed");
+            else
+                lock (CLock)
+                {
+                    ++CountSubmitted; // Increment open request count
+                }
+        }
+
+        public void CountCompletion(bool isSuccessful, Int64 rowsReturned)
+        {
+            if (!IsOpen)
+                throw new ApplicationException("Counter block is closed");
+            else
+                lock (CLock)
+                {
+                    ++CountCompleted; // Add to completion count
+                    if (!isSuccessful) ++CountErrored; // Count as error if not successful
+                    if (rowsReturned == 0) ++CountEmpty; // Add to empty count if no rows returned
+                    CountRows += rowsReturned; // Add to total row count
+                }
+        }
+
         public void CombineCounters(TUCounters newCounters)
         {
-            if (newCounters.Open)
+            if (newCounters.IsOpen)
                 throw new ApplicationException("Counter block being combined is still open");
             CountSubmitted += newCounters.CountSubmitted;
             CountCompleted += newCounters.CountCompleted;
@@ -51,9 +79,14 @@ namespace CollectorCore
             CountRows += newCounters.CountRows;
         }
 
+        public void Close() 
+        {
+            IsOpen = false; // Mark this counter closed
+        }
+
         public TUCounters()
         {
-            Open = true;
+            IsOpen = true;
         }
     }
 
@@ -78,7 +111,7 @@ namespace CollectorCore
 
         //  TaskUnit Components
         //
-        public SortedList<int,TaskUnit> TaskUnitList = new SortedList<int, TaskUnit>();  // List of TaskUnits that define this TaskRunner's work
+        public SortedDictionary<int,TaskUnit> TaskUnitList = new SortedDictionary<int, TaskUnit>();  // List of TaskUnits that define this TaskRunner's work
        
         //  Progress information
         //
@@ -133,45 +166,46 @@ namespace CollectorCore
         {
             int nxtGateSeq = -1; // Next sequence for entry / exit TaskGate
             TaskUnit prevExitGate = null;
+            TaskUnit EntryGate = null;
+            TaskUnit ExitGate = null;
 
             //  Interate for each execution phase required in this task
             //
             foreach (TaskPhase curPhase in TskDef.PhaseTaskQueryList.Select(p => p.Key).Distinct()
                 .OrderBy(p => p)) // Loop once per phase
             {
+                //  Create a TaskUnit for each task in this phase
+                //
+                foreach (TaskDefQuery tdq in TskDef.PhaseTaskQueryList[curPhase].Values)
+                {
+                    TaskUnit tuTdq = new TaskUnit(this, tdq, tdq.Seq);
+                    TaskUnitList.Add(tdq.Seq, tuTdq);
+                }
+
                 IEnumerable<IGrouping<int, TaskDefQuery>> grpTdqByOrder =
                     TskDef.PhaseTaskQueryList[curPhase].Values
                         .GroupBy(tdq => tdq.TCnfQuery.Order); // Group phase TDQ by ORDER
                 foreach (IGrouping<int, TaskDefQuery> kvPOrdTqd in grpTdqByOrder.OrderBy(pq => pq.Key)
                 ) // Loop through each ORDER value
                 {
-                    TaskUnit EntryGate = new TaskUnit(this, null, nxtGateSeq--); // Create this phase's entry gate
+                    Action<int, int> setTaskLinks = (preTask, pstTask) =>
+                    {
+                        TaskUnitList[preTask].SucceedingGates.Add(pstTask, TaskUnitList[pstTask]);
+                        TaskUnitList[pstTask].PrecedingGates.Add(preTask, TaskUnitList[preTask]);
+                    };
+
+                    EntryGate = new TaskUnit(this, null, nxtGateSeq--); // Create this phase's entry gate
                     TaskUnitList.Add(EntryGate.Seq, EntryGate);
 
                     if (prevExitGate != null)
-                    {
-                        EntryGate.PrecedingGates.Add(prevExitGate.Seq, 0);
-                        prevExitGate.SucceedingGates.Add(EntryGate.Seq, 0);
-                    }
+                        setTaskLinks(prevExitGate.Seq, EntryGate.Seq);
+                    prevExitGate = ExitGate;
 
-                    TaskUnit ExitGate = new TaskUnit(this, null, nxtGateSeq--); // Create exit gate now
+                    ExitGate = new TaskUnit(this, null, nxtGateSeq--); // Create exit gate now
                     TaskUnitList.Add(ExitGate.Seq, ExitGate);
-
-                    //  Create a TaskUnit for each task in this phase
-                    //
-                    foreach (TaskDefQuery tdq in kvPOrdTqd)
-                    {
-                        TaskUnit tuTdq = new TaskUnit(this, tdq, tdq.Seq);
-                        TaskUnitList.Add(tdq.Seq, tuTdq);
-                    }
 
                     //  Link the preceeding and succeeding tasks to the current task
                     //
-                    Action<int, int> setTaskLinks = (preTask, pstTask) =>
-                    {
-                        TaskUnitList[preTask].SucceedingGates.Add(pstTask, 0);
-                        TaskUnitList[pstTask].PrecedingGates.Add(preTask, 0);
-                    };
                     foreach (TaskDefQuery tdq in kvPOrdTqd)
                     {
                         TaskUnit tuTdq = TaskUnitList[tdq.Seq];
@@ -192,7 +226,6 @@ namespace CollectorCore
                         else
                             setTaskLinks(tdq.Seq, ExitGate.Seq);
                     }
-                    prevExitGate = ExitGate;
                 }
             }
 
