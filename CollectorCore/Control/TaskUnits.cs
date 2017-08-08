@@ -37,6 +37,9 @@ namespace CollectorCore
         public TaskRunner TRun { get; protected set; } // Reference to the main TaskUnit control instance managing this task
         public TaskDefQuery TDefQry { get; protected set; }  // Reference to the associated TaskDefQuery or null for entry / exit gate
 
+        public ConfigQuery CnfQry { get; private set; }  // Direct reference to the base query
+  
+
         //  Execution Properties
         //
         public TaskUnitState State { get; protected set; } // Current scheduling status of this task unit
@@ -83,6 +86,7 @@ namespace CollectorCore
             Seq = seq; // Sequence not set until actual execution begins
             State = TaskUnitState.Initializing;
             Counts = new TUCounters();
+            CnfQry = tDef.TCnfQuery;  // Copy the query reference to this object
 
             if (tDef != null)
             {
