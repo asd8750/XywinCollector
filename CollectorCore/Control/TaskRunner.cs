@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Dynamic;
 using System.Linq;
@@ -16,7 +17,7 @@ namespace CollectorCore
         Initializing = 0, // Initial state of a task
         Idle, // Initialization complete, now idle
         Pending, // Initialized and waiting for a preceeding TaskUnit to complete
-        Ready, // TaskUnit is now ready to start working
+       // Ready, // TaskUnit is now ready to start working
         Running, // Actively working
         Stopping, // TaskUnit has completed, but waiting for the scheduler to acknowledge stop
         Completed, // Task completed, the scheduler can cleanup this TaskRunner
@@ -56,9 +57,9 @@ namespace CollectorCore
 
         public void CountCompletion(bool isSuccessful, Int64 rowsReturned)
         {
-            if (!IsOpen)
-                throw new ApplicationException("Counter block is closed");
-            else
+            //if (!IsOpen)
+            //    throw new ApplicationException("Counter block is closed");
+            //else
                 lock (CLock)
                 {
                     ++CountCompleted; // Add to completion count
@@ -72,11 +73,17 @@ namespace CollectorCore
         {
             if (newCounters.IsOpen)
                 throw new ApplicationException("Counter block being combined is still open");
-            CountSubmitted += newCounters.CountSubmitted;
-            CountCompleted += newCounters.CountCompleted;
-            CountErrored += newCounters.CountErrored;
-            CountEmpty += newCounters.CountEmpty;
-            CountRows += newCounters.CountRows;
+            if (newCounters.CountSubmitted == newCounters.CountCompleted)
+                throw new ApplicationException("CountSubmitted not equal to CountCompleted");
+
+            lock (CLock)
+            {
+                CountSubmitted += newCounters.CountSubmitted;
+                CountCompleted += newCounters.CountCompleted;
+                CountErrored += newCounters.CountErrored;
+                CountEmpty += newCounters.CountEmpty;
+                CountRows += newCounters.CountRows;
+            }
         }
 
         public void Close() 
@@ -89,6 +96,7 @@ namespace CollectorCore
             IsOpen = true;
         }
     }
+
 
     /// <summary>
     /// The TaskRunner class will compile a TaskDefinition into a network of TaskUnitGates and TaskUnitWork objects that define the work and work sequence
@@ -111,18 +119,26 @@ namespace CollectorCore
 
         //  TaskUnit Components
         //
-        public SortedDictionary<int,TaskUnit> TaskUnitList = new SortedDictionary<int, TaskUnit>();  // List of TaskUnits that define this TaskRunner's work
-       
-        //  Progress information
+        
+
+        //public SortedList<TaskUnit, TaskUnit> ActiveUnits2 = new SortedList<TaskUnit, TaskUnit>(new IComparer() = (p => p.));
+
+        //  Execution information
         //
-        //public object TRLock = new object(); // Object used for lock synchronizing
+        public object TRLock = new object(); // Object used for lock synchronizing
+        public Thread WorkThread = null;
         public TaskStatus Status = null; // Status record for databaase
         public TUCounters TotalCounts = new TUCounters();  // Global task counters, updated when individual sub-TaskUnits complete
+        public SortedList<TaskUnit, TaskUnit> ActiveTaskUnits = new SortedList<TaskUnit, TaskUnit>(new TaskUnitComparer());
 
         //  Compilation properties
         //
         private int _nxtTDQ = 1; // Next TaskDefQuery sequence in this TaskRunner -- Set to zero for each new TaskRunner - Increases by one per TaskDefQuery
         private int _nxtTDQGates = -1; // Used to track phase start/end TaskGates -- Decrements by one -- all less than zero
+        public int EntryGate { get; private set; }
+        public int ExitGate { get; private set; }
+
+        public SortedDictionary<int,TaskUnit> TaskUnitList = new SortedDictionary<int, TaskUnit>();  // List of TaskUnits that define this TaskRunner's work
 
         public int GetNextTDQSeqGates => _nxtTDQGates--;
 
@@ -151,20 +167,41 @@ namespace CollectorCore
             TDef.ActiveTasks.AddOrUpdate(GetHashCode(), this, (key, value) => this); // Add this TaskRunner to the active list
             Status = RepCache.CreateTaskStatus(mc.MConfig.Name, TDef, this, TDef.StartTime, null);
 
-            //  All preparations are done, execute the TaskRunner
-            //            
+            //  Prepare the default input DataTable based on the scheduled task definition
+            //
+
+
+
+            //  All preparations are done, fire off the TaskRunner
+            //   
+            State = TaskState.Pending;  // Ready to Execute
             if (MC.MConfig.MaxSchedulerThreads == 0)
-                RunTaskWork(tRun); // No extra scheduler threads - run inline
+                RunTaskUnits(); // No extra scheduler threads - run inline
             else
             {
                 if (WorkThread != null)
                     throw new ApplicationException("Workthread property must be null");
-                tRun.WorkThread = new Thread(() => RunTaskWork(tRun));
-                tRun.WorkThread.IsBackground = true;
-                tRun.WorkThread.Start();
+                WorkThread = new Thread(RunTaskUnits);
+                WorkThread.IsBackground = true;
+                WorkThread.Start();
             }
         }
 
+
+        public void RunTaskUnits()
+        {
+            State = TaskState.Running; // Mark as ready to execute
+            TaskUnit curTU = TaskUnitList[EntryGate];
+            curTU.Execute(this);
+        }
+
+
+        //public void ExecuteTaskUnit(int tuIdx)
+        //{
+        //    lock (TRLock)
+        //    {
+        //    }
+        //}
 
 
         //  
@@ -174,8 +211,8 @@ namespace CollectorCore
         {
             int nxtGateSeq = -1; // Next sequence for entry / exit TaskGate
             TaskUnit prevExitGate = null;
-            TaskUnit EntryGate = null;
-            TaskUnit ExitGate = null;
+            TaskUnit firstGate = null;
+            TaskUnit lastGate = null;
 
             //  Interate for each execution phase required in this task
             //
@@ -202,15 +239,18 @@ namespace CollectorCore
                         TaskUnitList[pstTask].PrecedingGates.Add(preTask, TaskUnitList[preTask]);
                     };
 
-                    EntryGate = new TaskUnit(this, null, nxtGateSeq--); // Create this phase's entry gate
-                    TaskUnitList.Add(EntryGate.Seq, EntryGate);
+                    firstGate = new TaskUnit(this, null, nxtGateSeq--); // Create this phase's entry gate
+                    TaskUnitList.Add(firstGate.Seq, firstGate);
+                    if (EntryGate == 0)
+                        EntryGate = firstGate.Seq;  // Save the index of the very first TaskUnit
 
                     if (prevExitGate != null)
-                        setTaskLinks(prevExitGate.Seq, EntryGate.Seq);
-                    prevExitGate = ExitGate;
+                        setTaskLinks(prevExitGate.Seq, firstGate.Seq);
+                    prevExitGate = lastGate;
 
-                    ExitGate = new TaskUnit(this, null, nxtGateSeq--); // Create exit gate now
-                    TaskUnitList.Add(ExitGate.Seq, ExitGate);
+                    lastGate = new TaskUnit(this, null, nxtGateSeq--); // Create exit gate now
+                    TaskUnitList.Add(lastGate.Seq, lastGate);
+                    ExitGate = lastGate.Seq;  // Save the index of the very last gate
 
                     //  Link the preceeding and succeeding tasks to the current task
                     //
@@ -224,7 +264,7 @@ namespace CollectorCore
                                 setTaskLinks(prqIdx, tdq.Seq);
                         }
                         else
-                            setTaskLinks(EntryGate.Seq, tdq.Seq);
+                            setTaskLinks(firstGate.Seq, tdq.Seq);
 
                         if (tdq.SequelTDQ.Count > 0)
                         {
@@ -232,7 +272,7 @@ namespace CollectorCore
                                 setTaskLinks(tdq.Seq, sqlIdx);
                         }
                         else
-                            setTaskLinks(tdq.Seq, ExitGate.Seq);
+                            setTaskLinks(tdq.Seq, lastGate.Seq);
                     }
                 }
             }

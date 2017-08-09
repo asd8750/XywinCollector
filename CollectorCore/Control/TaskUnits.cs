@@ -20,6 +20,12 @@ namespace CollectorCore
     }
 
 
+    public class TaskUnitComparer : IComparer<TaskUnit>
+    {
+        public int Compare(TaskUnit a, TaskUnit b)
+        { return a.Seq.CompareTo(b.Seq); }
+    }
+
 
     /// <summary>
     /// TaskUnit is the basic task block that will be scheduled and executed by the TaskScheduler.
@@ -29,7 +35,6 @@ namespace CollectorCore
 
         //  Properties
         //
-
         protected object TULock = new object(); // Object lock
         public string Name { get; protected set; } // Task unit name
         public int Seq { private set; get; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in Target queue 
@@ -49,32 +54,59 @@ namespace CollectorCore
         public SortedList<int, TaskUnit> PrecedingGates = new SortedList<int, TaskUnit>(); // Indexes of preceeding gates -- index, task complete flag
         public SortedList<int, TaskUnit> SucceedingGates = new SortedList<int, TaskUnit>(); // Indexes of succeeding gates -- index
 
-        //public void CountWorkCompleted(bool flgSucceeded, int rowCount)
-        //{
-        //    // (TULock)
-        //    {
-        //        Counts.CountCompleted++;
-        //        if (flgSucceeded)
-        //        {
-        //            if (rowCount > 0)
-        //            {
-        //                Counts.CountRows += rowCount;
-        //            }
-        //            else
-        //            {
-        //                Counts.CountEmpty++;
-        //            }
-        //        }
-        //        else
-        //        {
-        //            Counts.CountErrored++;
-        //        }
-        //        if (Counts.CountActive == 0)
-        //        {
-        //            // Pulse the waiting TaskUnit
-        //        }
-        //    }
-        //}
+        public int PrecedingCompletionCount = 0; // Number of preceding tasks completed
+
+        //  Methods
+        //
+        public void ExecuteStart(TaskRunner tRun, TaskUnit precedingTU)
+        {
+            //  Make a note that the preceding TaskUnit has completed
+            //
+            lock (TULock)
+            {
+                if (precedingTU != null)
+                {
+                    if (PrecedingCompletionCount == 0)
+                        State = TaskUnitState.Pending; // Mark as Pending Preceding TaskUnits
+                    if (PrecedingGates.ContainsKey(precedingTU.Seq))
+                    {
+                        if (++PrecedingCompletionCount < PrecedingGates.Count) return;
+                    }
+                    else
+                    {
+                        throw new ApplicationException("Cannot find precedingTU in our PrecedingGates collection");
+                    }
+                }
+                State = TaskUnitState.Running; // Mark as running this TaskUnit
+            }
+
+            //  Execute any query associated with this TaskUnit
+            //
+            if (TDefQry != null) // Check for any associated query on this TaskUnit, entry/exit gates do not have any
+            {
+                ExecuteQuery(this);
+            }
+            else
+            {
+                ExecuteFinish(tRun, this);
+            }
+        }
+
+
+        public void ExecuteFinish(TaskRunner tRun, TaskUnit precedingTU)
+        {
+            //  Record this tasks results
+            //
+            tRun.TotalCounts.CombineCounters(Counts);  // Add our counts to the full TaskRunner
+
+            //  After executing our associated query, kick off all suceeding TaskUnits
+            //
+            foreach (TaskUnit nxtTU in SucceedingGates.Values)
+            {
+                nxtTU.ExecuteStart(tRun,this);
+            }
+            State = TaskUnitState.Stopping; 
+        }
 
 
         //  Constructors
