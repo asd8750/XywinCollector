@@ -106,7 +106,7 @@ namespace CollectorCore
         public TaskState State { get; set; } // TaskRunner active state
         public int Seq { get; private set; } // TaskRunner sequence, 
 
-        public TaskDefinition TskDef; // TaskContext associated with these TaskUnits
+        public TaskDefinition TDef; // TaskContext associated with these TaskUnits
         public MonitorControl MC { get; private set; }  // Reference to the MonitorControl structure
 
         //  TaskUnit Components
@@ -133,30 +133,36 @@ namespace CollectorCore
         /// <summary>
         /// Compile this task into a TaskRunner object and execute the task components
         /// </summary>
-        public void RunTask(MonitorControl mc)
+        public void ExecuteTaskRunner(MonitorControl mc)
         {
-            if (TskDef.ActiveTasks.Count > 0)
+            //  Perform checks to make sure this object is ready for execution
+            //
+            if (TDef.ActiveTasks.Count > 0)
                 throw new ApplicationException(string.Format("A TaskRunner is already active"));
             if (State != TaskState.Initializing)
-                throw new ApplicationException("TaskRunner must be in Initializing state to RunTask");
+                throw new ApplicationException("TaskRunner must be in Initializing state to ExecuteTaskRunner");
 
-            TaskRunner tRun = this; // Capture this object referencr
+            //  Perform last minute preparations
+            //
+            Seq = Interlocked.Increment(ref mc.NextTRunnerSeq); // Get this TaskRunner sequence number
 
-            tRun.TskDef.ActiveTasks.AddOrUpdate(tRun.GetHashCode(), tRun, (key, value) => tRun); // Add this TaskRunner to the active list
-            tRun.TskDef.StartTime = DateTime.Now; // Record task start time
-            tRun.TskDef.NextStartTime = tRun.TskDef.StartTime + tRun.TskDef.CnfTaskWork.Schedule.Repeat; // Set the next time for this task
-            tRun.Status = RepCache.CreateTaskStatus(mc.MConfig.Name, tRun.TskDef, tRun, tRun.TskDef.StartTime, null);
+            TDef.StartTime = DateTime.Now; // Record task start time
+            TDef.NextStartTime = TDef.StartTime + TDef.CnfTaskWork.Schedule.Repeat; // Set the next time for this task
+            TDef.ActiveTasks.AddOrUpdate(GetHashCode(), this, (key, value) => this); // Add this TaskRunner to the active list
+            Status = RepCache.CreateTaskStatus(mc.MConfig.Name, TDef, this, TDef.StartTime, null);
 
-            //if (_mc.MConfig.MaxSchedulerThreads == 0)
-            //    RunTaskWork(tRun); // No extra scheduler threads - run inline
-            //else
-            //{
-            //    if (tRun.WorkThread != null)
-            //        throw new ApplicationException("Workthread property must be null");
-            //    tRun.WorkThread = new Thread(() => RunTaskWork(tRun));
-            //    tRun.WorkThread.IsBackground = true;
-            //    tRun.WorkThread.Start();
-            //}
+            //  All preparations are done, execute the TaskRunner
+            //            
+            if (MC.MConfig.MaxSchedulerThreads == 0)
+                RunTaskWork(tRun); // No extra scheduler threads - run inline
+            else
+            {
+                if (WorkThread != null)
+                    throw new ApplicationException("Workthread property must be null");
+                tRun.WorkThread = new Thread(() => RunTaskWork(tRun));
+                tRun.WorkThread.IsBackground = true;
+                tRun.WorkThread.Start();
+            }
         }
 
 
@@ -173,19 +179,19 @@ namespace CollectorCore
 
             //  Interate for each execution phase required in this task
             //
-            foreach (TaskPhase curPhase in TskDef.PhaseTaskQueryList.Select(p => p.Key).Distinct()
+            foreach (TaskPhase curPhase in TDef.PhaseTaskQueryList.Select(p => p.Key).Distinct()
                 .OrderBy(p => p)) // Loop once per phase
             {
                 //  Create a TaskUnit for each task in this phase
                 //
-                foreach (TaskDefQuery tdq in TskDef.PhaseTaskQueryList[curPhase].Values)
+                foreach (TaskDefQuery tdq in TDef.PhaseTaskQueryList[curPhase].Values)
                 {
                     TaskUnit tuTdq = new TaskUnit(this, tdq, tdq.Seq);
                     TaskUnitList.Add(tdq.Seq, tuTdq);
                 }
 
                 IEnumerable<IGrouping<int, TaskDefQuery>> grpTdqByOrder =
-                    TskDef.PhaseTaskQueryList[curPhase].Values
+                    TDef.PhaseTaskQueryList[curPhase].Values
                         .GroupBy(tdq => tdq.TCnfQuery.Order); // Group phase TDQ by ORDER
                 foreach (IGrouping<int, TaskDefQuery> kvPOrdTqd in grpTdqByOrder.OrderBy(pq => pq.Key)
                 ) // Loop through each ORDER value
@@ -239,8 +245,7 @@ namespace CollectorCore
         public TaskRunner(MonitorControl mc, TaskDefinition tDef)
         {
             MC = mc; // Save the entry parameters 
-            Seq = Interlocked.Increment(ref mc.NextTRunnerSeq); // Get this TaskRunner sequence number
-            TskDef = tDef; // Save the reference to the TaskDefinition object
+            TDef = tDef; // Save the reference to the TaskDefinition object
             State = TaskState.Initializing; // This TaskRunner is being initialized
             Name = string.Format("{0}_[{1}]", tDef.Name, Seq);  // Generate the TaskRunner Name
             Compile();  // Compile into an execution task/gate structure

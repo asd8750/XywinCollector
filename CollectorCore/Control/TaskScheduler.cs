@@ -78,7 +78,7 @@ namespace CollectorCore
                             if (DateTime.Now >= tDef.NextStartTime)
                             {
                                 TaskRunner tRun = new TaskRunner(_mc, tDef);
-                                tRun.RunTask(_mc);
+                                tRun.ExecuteTaskRunner(_mc);
                             }
                         }
 
@@ -113,7 +113,7 @@ namespace CollectorCore
 
                                     //        tDef.CurrentStatus = tStatus;
                                     //        tDef.CnfTask.ID = tStatus.ID;
-                                    //        RunTask(tDef);
+                                    //        ExecuteTaskRunner(tDef);
                                     //    }
                                     //    break;
 
@@ -160,10 +160,10 @@ namespace CollectorCore
 
 
         ///// <summary>
-        ///// RunTask -- Invoked to run all plugin work associated with a schedule.  This method will invoke the RunTaskWork either 
+        ///// ExecuteTaskRunner -- Invoked to run all plugin work associated with a schedule.  This method will invoke the RunTaskWork either 
         ///// directly or via a new thread based on the task config XML.
         ///// </summary>
-        //public void RunTask(TaskRunner tRun)
+        //public void ExecuteTaskRunner(TaskRunner tRun)
         //{
         //    tRun.TskDef.ActiveTasks.AddOrUpdate(tRun.GetHashCode(), tRun, (key, value) => tRun); // Add this TaskRunner to the active list
         //    tRun.TskDef.StartTime = DateTime.Now; // Record task start time
