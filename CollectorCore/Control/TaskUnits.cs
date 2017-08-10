@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 namespace CollectorCore
 {
@@ -12,7 +13,7 @@ namespace CollectorCore
     {
         Initializing = 0, // Initial state of a task unit
         Pending, // Initialized and waiting for a preceeding TaskUnit to complete
-        Starting, // TaskUnit activated and is preparing to do work
+        //Starting, // TaskUnit activated and is preparing to do work
         Running, // Activities have been queued, waiting for completion
         Stopping, // TaskUnit activities have completed, cleaning up before passing control to the next task unit
         Completed, // Task completed
@@ -58,67 +59,60 @@ namespace CollectorCore
 
         //  Methods
         //
-        public void ExecuteStart(TaskRunner tRun, TaskUnit precedingTU)
+        public void ExecuteStart() //, TaskUnit precedingTU)
         {
             //  Make a note that the preceding TaskUnit has completed
             //
             lock (TULock)
             {
-                if (precedingTU != null)
-                {
-                    if (PrecedingCompletionCount == 0)
-                        State = TaskUnitState.Pending; // Mark as Pending Preceding TaskUnits
-                    if (PrecedingGates.ContainsKey(precedingTU.Seq))
-                    {
-                        if (++PrecedingCompletionCount < PrecedingGates.Count) return;
-                    }
-                    else
-                    {
-                        throw new ApplicationException("Cannot find precedingTU in our PrecedingGates collection");
-                    }
-                }
-                State = TaskUnitState.Running; // Mark as running this TaskUnit
-            }
-
-            //  Execute any query associated with this TaskUnit
-            //
-            if (TDefQry != null) // Check for any associated query on this TaskUnit, entry/exit gates do not have any
-            {
-                ExecuteQuery(this);
-            }
-            else
-            {
-                ExecuteFinish(tRun, this);
+                if (PrecedingCompletionCount == PrecedingGates.Count)
+                    TRun.EnqueueTU(this); //  All preceding tasks are complete, queue this TaskUnit for immediate execution
             }
         }
 
 
-        public void ExecuteFinish(TaskRunner tRun, TaskUnit precedingTU)
+        public void ExecuteFinish()
         {
+            State = TaskUnitState.Stopping;
+
             //  Record this tasks results
             //
-            tRun.TotalCounts.CombineCounters(Counts);  // Add our counts to the full TaskRunner
+            TRun.TotalCounts.CombineCounters(Counts); // Add our counts to the full TaskRunner
 
             //  After executing our associated query, kick off all suceeding TaskUnits
             //
             foreach (TaskUnit nxtTU in SucceedingGates.Values)
             {
-                nxtTU.ExecuteStart(tRun,this);
+                if (nxtTU.PrecedingGates.ContainsKey(Seq))
+                {
+                    int cmplCnt = Interlocked.Increment(ref nxtTU.PrecedingCompletionCount); // Increment th next task's preceding task completion count
+
+                    if (cmplCnt > nxtTU.PrecedingGates.Count) // Did we exceed the max?
+                        throw new ApplicationException("Incremented PrecedingCompletionCount too high");
+                }
+                else
+                {
+                    throw new ApplicationException("Cannot find precedingTU in our PrecedingGates collection");
+                }
+
+                nxtTU.ExecuteStart(); // Fire off the next task if it is ready
             }
-            State = TaskUnitState.Stopping; 
+
+            Interlocked.Increment(ref TRun.CompletionCount); // Count this TaskUnit completed
+            State = TaskUnitState.Completed;
         }
 
 
         //  Constructors
         //
-        public TaskUnit(TaskRunner tuCtl, TaskDefQuery tDef, int seq)
+        public TaskUnit(TaskRunner tRun, TaskDefQuery tDef, int seq)
         {
-            TRun = tuCtl;
+            TRun = tRun;
             TDefQry = tDef;
+            CnfQry = tDef?.TCnfQuery;  // Copy the query reference to this object
             Seq = seq; // Sequence not set until actual execution begins
             State = TaskUnitState.Initializing;
             Counts = new TUCounters();
-            CnfQry = tDef.TCnfQuery;  // Copy the query reference to this object
 
             if (tDef != null)
             {

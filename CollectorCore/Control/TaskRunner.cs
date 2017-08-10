@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Dynamic;
 using System.Linq;
@@ -73,7 +74,7 @@ namespace CollectorCore
         {
             if (newCounters.IsOpen)
                 throw new ApplicationException("Counter block being combined is still open");
-            if (newCounters.CountSubmitted == newCounters.CountCompleted)
+            if (newCounters.CountSubmitted != newCounters.CountCompleted)
                 throw new ApplicationException("CountSubmitted not equal to CountCompleted");
 
             lock (CLock)
@@ -117,26 +118,25 @@ namespace CollectorCore
         public TaskDefinition TDef; // TaskContext associated with these TaskUnits
         public MonitorControl MC { get; private set; }  // Reference to the MonitorControl structure
 
-        //  TaskUnit Components
-        //
-        
-
-        //public SortedList<TaskUnit, TaskUnit> ActiveUnits2 = new SortedList<TaskUnit, TaskUnit>(new IComparer() = (p => p.));
-
+ 
         //  Execution information
         //
         public object TRLock = new object(); // Object used for lock synchronizing
         public Thread WorkThread = null;
         public TaskStatus Status = null; // Status record for databaase
-        public TUCounters TotalCounts = new TUCounters();  // Global task counters, updated when individual sub-TaskUnits complete
-        public SortedList<TaskUnit, TaskUnit> ActiveTaskUnits = new SortedList<TaskUnit, TaskUnit>(new TaskUnitComparer());
+        public TUCounters TotalCounts = new TUCounters();  // Global task counters, updated when individual sub-TaskUnits complete    
+        // public SortedList<TaskUnit, TaskUnit> ActiveTaskUnits = new SortedList<TaskUnit, TaskUnit>(new TaskUnitComparer());
+
+        public int CompletionCount = 0; // Number of TaskUnits that have completed work
+
+        public ConcurrentQueue<TaskUnit> TUQueue = new ConcurrentQueue<TaskUnit>(); // Queue of TaskUnits ready for immediate execution
 
         //  Compilation properties
         //
         private int _nxtTDQ = 1; // Next TaskDefQuery sequence in this TaskRunner -- Set to zero for each new TaskRunner - Increases by one per TaskDefQuery
         private int _nxtTDQGates = -1; // Used to track phase start/end TaskGates -- Decrements by one -- all less than zero
-        public int EntryGate { get; private set; }
-        public int ExitGate { get; private set; }
+        public TaskUnit EntryGate { get; private set; }
+        public TaskUnit ExitGate { get; private set; }
 
         public SortedDictionary<int,TaskUnit> TaskUnitList = new SortedDictionary<int, TaskUnit>();  // List of TaskUnits that define this TaskRunner's work
 
@@ -145,6 +145,18 @@ namespace CollectorCore
         //
         //  Methods
         //
+        public void EnqueueTU(TaskUnit tu)
+        {
+            TUQueue.Enqueue(tu); // Enqueue a TaskUnit for immediate execution
+        }
+
+        public TaskUnit DeQueueTU()
+        {
+            TaskUnit tu = null;
+            TUQueue.TryDequeue(out tu); // Remove a TaskUnit from the execution queue
+            return tu; // Return it to the user
+        }
+
 
         /// <summary>
         /// Compile this task into a TaskRunner object and execute the task components
@@ -191,17 +203,20 @@ namespace CollectorCore
         public void RunTaskUnits()
         {
             State = TaskState.Running; // Mark as ready to execute
-            TaskUnit curTU = TaskUnitList[EntryGate];
-            curTU.Execute(this);
+            EntryGate.ExecuteStart(); //Enqueue the very first TaskUnit in the task compilation
+            
+
+            for (TaskUnit curTU = DeQueueTU(); curTU != null; curTU = DeQueueTU())
+            {
+                TaskUnit tuCopy = curTU;
+
+                //TODO: Run the Query
+
+                tuCopy.Counts.Close();
+
+                tuCopy.ExecuteFinish();
+            }
         }
-
-
-        //public void ExecuteTaskUnit(int tuIdx)
-        //{
-        //    lock (TRLock)
-        //    {
-        //    }
-        //}
 
 
         //  
@@ -213,6 +228,9 @@ namespace CollectorCore
             TaskUnit prevExitGate = null;
             TaskUnit firstGate = null;
             TaskUnit lastGate = null;
+
+            EntryGate = null;   // Set TaskRunner entry/exit gate references to null
+            ExitGate = null;
 
             //  Interate for each execution phase required in this task
             //
@@ -241,8 +259,8 @@ namespace CollectorCore
 
                     firstGate = new TaskUnit(this, null, nxtGateSeq--); // Create this phase's entry gate
                     TaskUnitList.Add(firstGate.Seq, firstGate);
-                    if (EntryGate == 0)
-                        EntryGate = firstGate.Seq;  // Save the index of the very first TaskUnit
+                    if (EntryGate == null)
+                        EntryGate = firstGate;  // Save the index of the very first TaskUnit
 
                     if (prevExitGate != null)
                         setTaskLinks(prevExitGate.Seq, firstGate.Seq);
@@ -250,7 +268,7 @@ namespace CollectorCore
 
                     lastGate = new TaskUnit(this, null, nxtGateSeq--); // Create exit gate now
                     TaskUnitList.Add(lastGate.Seq, lastGate);
-                    ExitGate = lastGate.Seq;  // Save the index of the very last gate
+                    ExitGate = lastGate;  // Save the index of the very last gate
 
                     //  Link the preceeding and succeeding tasks to the current task
                     //
