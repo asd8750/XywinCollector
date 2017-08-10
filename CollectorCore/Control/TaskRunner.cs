@@ -216,6 +216,9 @@ namespace CollectorCore
 
                 tuCopy.ExecuteFinish();
             }
+
+            if (CompletionCount != TaskUnitList.Count)
+                throw new ApplicationException("Completion count is different from task count");
         }
 
 
@@ -264,11 +267,11 @@ namespace CollectorCore
 
                     if (prevExitGate != null)
                         setTaskLinks(prevExitGate.Seq, firstGate.Seq);
-                    prevExitGate = lastGate;
 
                     lastGate = new TaskUnit(this, null, nxtGateSeq--); // Create exit gate now
                     TaskUnitList.Add(lastGate.Seq, lastGate);
                     ExitGate = lastGate;  // Save the index of the very last gate
+                    prevExitGate = lastGate;
 
                     //  Link the preceeding and succeeding tasks to the current task
                     //
