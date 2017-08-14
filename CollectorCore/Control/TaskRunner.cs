@@ -18,7 +18,7 @@ namespace CollectorCore
         Initializing = 0, // Initial state of a task
         Idle, // Initialization complete, now idle
         Pending, // Initialized and waiting for a preceeding TaskUnit to complete
-       // Ready, // TaskUnit is now ready to start working
+        // Ready, // TaskUnit is now ready to start working
         Running, // Actively working
         Stopping, // TaskUnit has completed, but waiting for the scheduler to acknowledge stop
         Completed, // Task completed, the scheduler can cleanup this TaskRunner
@@ -48,7 +48,7 @@ namespace CollectorCore
         public void CountNewSubmit()
         {
             if (!IsOpen)
-                throw new ApplicationException("Counter block is closed");
+                throw new ApplicationException("Cannot submit - Counter block is closed");
             else
                 lock (CLock)
                 {
@@ -58,16 +58,15 @@ namespace CollectorCore
 
         public void CountCompletion(bool isSuccessful, Int64 rowsReturned)
         {
-            //if (!IsOpen)
-            //    throw new ApplicationException("Counter block is closed");
-            //else
-                lock (CLock)
-                {
-                    ++CountCompleted; // Add to completion count
-                    if (!isSuccessful) ++CountErrored; // Count as error if not successful
-                    if (rowsReturned == 0) ++CountEmpty; // Add to empty count if no rows returned
-                    CountRows += rowsReturned; // Add to total row count
-                }
+            lock (CLock)
+            {
+                if (CountCompleted >= CountSubmitted)
+                    throw new ApplicationException("CountComplete already equals CountSubmitted");
+                if (!isSuccessful) ++CountErrored; // Count as error if not successful
+                if (rowsReturned == 0) ++CountEmpty; // Add to empty count if no rows returned
+                CountRows += rowsReturned; // Add to total row count
+                ++CountCompleted; // Add to completion count
+            }
         }
 
         public void CombineCounters(TUCounters newCounters)
@@ -125,11 +124,14 @@ namespace CollectorCore
         public Thread WorkThread = null;
         public TaskStatus Status = null; // Status record for databaase
         public TUCounters TotalCounts = new TUCounters();  // Global task counters, updated when individual sub-TaskUnits complete    
-        // public SortedList<TaskUnit, TaskUnit> ActiveTaskUnits = new SortedList<TaskUnit, TaskUnit>(new TaskUnitComparer());
 
+        public InfoList DefInfoList = null; // the InfoList holding the target list
         public int CompletionCount = 0; // Number of TaskUnits that have completed work
 
+        public DateTime CaptureDateTime { get; private set; }
+
         public ConcurrentQueue<TaskUnit> TUQueue = new ConcurrentQueue<TaskUnit>(); // Queue of TaskUnits ready for immediate execution
+
 
         //  Compilation properties
         //
@@ -179,15 +181,21 @@ namespace CollectorCore
             TDef.ActiveTasks.AddOrUpdate(GetHashCode(), this, (key, value) => this); // Add this TaskRunner to the active list
             Status = RepCache.CreateTaskStatus(mc.MConfig.Name, TDef, this, TDef.StartTime, null);
 
+            CaptureDateTime = DateTime.Now;
+
             //  Prepare the default input DataTable based on the scheduled task definition
             //
+            DefInfoList = InfoList.CreateInfoList(MC, TDef.Name, TDef.InfoListName);
 
-
+            lock (MC.MCDbConn.RepDbLock)
+            {
+                DefInfoList.FillValueCollection(MC.MCDbConn);
+            }
 
             //  All preparations are done, fire off the TaskRunner
             //   
             State = TaskState.Pending;  // Ready to Execute
-            if (MC.MConfig.MaxSchedulerThreads == 0)
+            if (MC.MConfig.MaxSchedulerThreads == 0 || true)
                 RunTaskUnits(); // No extra scheduler threads - run inline
             else
             {
@@ -211,6 +219,23 @@ namespace CollectorCore
                 TaskUnit tuCopy = curTU;
 
                 //TODO: Run the Query
+
+                if (tuCopy.TDefQry != null)
+                {
+                    //  Now pass the query to the collection of targets
+                    //
+                    //DataTable vtrgtList = defInfoList.ValueCollection;
+                    using (DvrGroupList trgtList = new DvrGroupList("[Target]", DefInfoList.ValueCollection))
+                    {
+                        foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList()))  // TODO: add InfoList
+                        {
+                            string firstGroupKey = trgtList.ColumnNames[0];
+                            TargetBase trgt = TargetBase.CreateTarget(MC, tuCopy.CnfQry.ProviderName,
+                                trgtGrpRows[0][firstGroupKey].ToString(), null);  // Target name is the first column in the first row
+                            trgtQry.SubmitQuery(tuCopy, trgt, CaptureDateTime, trgtGrpRows);
+                        }
+                    }
+                }
 
                 tuCopy.Counts.Close();
 
