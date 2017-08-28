@@ -168,6 +168,8 @@ namespace CollectorCore
                                 GetXmlAttr(xqry, "phase", defPhase),
                                 true),
 
+                InputList = GetXmlAttr(xqry, "inputList", null),
+
                 TargetList = GetXmlAttr(xqry, "targetList", null),
 
                 ParseOrder = xqIdx

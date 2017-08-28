@@ -16,6 +16,8 @@ namespace CollectorCore
         public string ProviderName; // Data provider classname
         public string QueryText; // Text of the main query text
 
+        public string InputList; // 
+
         private static int _cnfQSeq = 0; // 
         public int CnfQSeq { get; private set; } // Creation sequence number for the ConfigQuery
 
