@@ -33,10 +33,6 @@ namespace CollectorCore
     /// </summary>
     public class TaskDefQuery
     {
-        //  Private 
-        //private static int _TDQCount = 0; // 
-        public int LoopID { get; set; } // Loop ID is used during circular reference detection
-
         //  Public properties / fields
         //
         public ConfigQuery TCnfQuery = null;  // Reference to the associated parsd query definition
@@ -49,18 +45,30 @@ namespace CollectorCore
         public SortedList<int, TaskDefQuery> PreQuelTDQ = new SortedList<int, TaskDefQuery>();
         public SortedList<int, TaskDefQuery> SequelTDQ = new SortedList<int, TaskDefQuery>();
 
-        /// <summary>
-        /// Constructor 
-        /// </summary>
-        /// <param name="tQry">Reference to the associated parsed XML query</param>
-        public TaskDefQuery(MonitorControl mc, ConfigQuery tQry)
+
+        public string SchemaName
         {
-            TCnfQuery = tQry;
-            Order = tQry.Order;
+            get { return TCnfQuery.SchemaName; }
+        }
+
+        public string TableNameName
+        {
+            get { return TCnfQuery.TableName; }
+        }
+
+
+        /// <summary>
+        /// TaskDefQuery Constructor 
+        /// </summary>
+        /// <param name="cnfQry">Reference to the associated parsed XML query</param>
+        public TaskDefQuery(MonitorControl mc, ConfigQuery cnfQry)
+        {
+            TCnfQuery = cnfQry;
+            Order = cnfQry.Order;
             Seq = Interlocked.Increment(ref mc.NextTaskDefSeq); // Get the next TaskDefinition sequence
-            if (tQry.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
+            if (cnfQry.CompiledPattern.PtnRoot.RequiredQueries.Count > 0)
             {
-                RequiredQueryNames = tQry.CompiledPattern.PtnRoot.RequiredQueries.Keys.ToList();
+                RequiredQueryNames = cnfQry.CompiledPattern.PtnRoot.RequiredQueries.Keys.ToList();
             }
         }
     }
@@ -214,15 +222,6 @@ namespace CollectorCore
             //  
             // Next step is to compile the task queries lists by phase/order into TaskGate/TaskUnit hierarchies
             // 
-            // TODO: Topologically sort the queries within thee same phase/order to make sure any prerequisites are done in the correct order
-            // TODO: Each phase will have a separate execution hierarchy.  Any Query ORDER attributes will explicitly help determine the execution ordering.
-            // TODO: Ordering can also be directed by the repository tables used by the queries. A selecting query will be ordered after a table populating query
-            // TODO: A query may refer to the results of another query that is in the same or smaller ORDER value.  Depending on a query result that occurs in a later
-            // TODO: ORDER is not allowed.  Dependency loops within an ORDER will be flagged in error.
-            // TODO: At execution time, the parsed query hierarchy will be compiled into a TaskGate/TaskUnit structure fo actual execution.
-            // 
-
-
             foreach (KeyValuePair<TaskPhase, SortedList<int, TaskDefQuery>> phaseList in PhaseTaskQueryList)
             {
                 TaskDefQuery reqTdq;

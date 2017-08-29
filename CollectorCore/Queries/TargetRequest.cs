@@ -81,10 +81,6 @@ namespace CollectorCore
         //
         //  Constructors
         //
-        //public TargetRequest Copy()
-        //{
-        //    return (TargetRequest) this.MemberwiseClone();
-        //}
 
         public TargetRequest(TaskUnit tuBase, TargetQueryBase trgtQuery, TargetBase target, string qrySrcStr, DateTime? captureTime = null)
             : this()

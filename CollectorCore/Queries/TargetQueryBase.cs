@@ -21,13 +21,6 @@ namespace CollectorCore
         Global = 1 // Permanent - Visible to all sites
     }
 
-    //public enum TargetQuerySubmitAction
-    //{
-    //    Once = 0,
-    //    Union,
-    //    UnionAll,
-    //    Separate
-    //}
 
     public class TargetQueryBase
     {
