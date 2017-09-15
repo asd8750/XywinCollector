@@ -230,9 +230,12 @@ namespace CollectorCore
                         foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList()))  // TODO: add InfoList
                         {
                             string firstGroupKey = trgtList.ColumnNames[0];
-                            TargetBase trgt = TargetBase.CreateTarget(MC, tuCopy.CnfQry.ProviderName,
+                            TargetBase trgt = TargetBase.GetTarget(MC, tuCopy.CnfQry.ProviderName,
                                 trgtGrpRows[0][firstGroupKey].ToString(), null);  // Target name is the first column in the first row
-                            trgtQry.SubmitQuery(tuCopy, trgt, CaptureDateTime, trgtGrpRows);
+                            trgt.SubmitQuery(this, tuCopy, trgtGrpRows, CaptureDateTime);
+                            //TargetQueryBase trgtQry = trgt.GetTargetQueryObj();  //TODO: Write method
+                            //trgtQry.SubmitQuery(tuCopy, CaptureDateTime, trgtGrpRows); //TODO: write method
+                            //trgtQry.SubmitQuery(tuCopy, trgt, CaptureDateTime, trgtGrpRows);
                         }
                     }
                 }

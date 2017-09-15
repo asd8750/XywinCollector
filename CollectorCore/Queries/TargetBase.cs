@@ -145,11 +145,21 @@ namespace CollectorCore
         //  Static Methods
         //
         // ==========================================================================================================
-        public static TargetBase CreateTarget(MonitorControl mc, string providerName, string targetName, ALCredential cred = null)
+        public static TargetBase GetTarget(MonitorControl mc, string providerName, string targetName, ALCredential cred = null)
         {
-            if (TargetTypeCodes == null)
-                PreloadTargetTypeCodes();
+            //  Preload the Target type list the first time through this method
+            //
+            if (TargetTypeCodes == null)  //  PreloadTargetTypeCodes();
+            {
+                TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
+                List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof(TargetBase).Name);
+                foreach (Inventory_CodeList icl in allTrgtCodes)
+                    TargetTypeCodes.TryAdd(icl.ItemName,
+                        icl.ItemCode);
+            }
 
+            //  Now search for an existing object for this target/type.  Return if found, else instantiate a new object
+            //
             Type derivedType = mc.ModMgr.GetDerivedClassType("TargetBase", providerName);
             if (derivedType == null)
                 throw new ApplicationException(string.Format("Unknown TargetBase type -> {0}", providerName));
@@ -173,14 +183,14 @@ namespace CollectorCore
             return newTarget; // return a copy of the cached object
         }
 
-        public static void PreloadTargetTypeCodes()
-        {
-            TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
-            List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof (TargetBase).Name);
-            foreach (Inventory_CodeList icl in allTrgtCodes)
-                TargetTypeCodes.TryAdd(icl.ItemName,
-                    icl.ItemCode);
-        }
+        //private static void PreloadTargetTypeCodes()
+        //{
+        //    TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
+        //    List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof (TargetBase).Name);
+        //    foreach (Inventory_CodeList icl in allTrgtCodes)
+        //        TargetTypeCodes.TryAdd(icl.ItemName,
+        //            icl.ItemCode);
+        //}
 
         // ==========================================================================================================
         //
@@ -199,7 +209,6 @@ namespace CollectorCore
             int trgtTypeCode = 0;
 
             //  Ensure that we have a list of all Target types
-            // TODO: Move cahce preload into MonitorControl initial setup
             //
             if (!TargetTypeCodes.TryGetValue(this.GetType().Name, out trgtTypeCode))
             {
