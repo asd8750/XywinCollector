@@ -232,7 +232,7 @@ namespace CollectorCore
                             string firstGroupKey = trgtList.ColumnNames[0];
                             TargetBase trgt = TargetBase.GetTarget(MC, tuCopy.CnfQry.ProviderName,
                                 trgtGrpRows[0][firstGroupKey].ToString(), null);  // Target name is the first column in the first row
-                            trgt.SubmitQuery(this, tuCopy, trgtGrpRows, CaptureDateTime);
+                            //trgt.SubmitQuery(this, tuCopy, trgtGrpRows, CaptureDateTime);
                             //TargetQueryBase trgtQry = trgt.GetTargetQueryObj();  //TODO: Write method
                             //trgtQry.SubmitQuery(tuCopy, CaptureDateTime, trgtGrpRows); //TODO: write method
                             //trgtQry.SubmitQuery(tuCopy, trgt, CaptureDateTime, trgtGrpRows);

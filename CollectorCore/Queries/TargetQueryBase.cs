@@ -37,37 +37,6 @@ namespace CollectorCore
 
         public ConfigQuery CnfQuery { get; private set; }
 
-        public string Name
-        {
-            get { return CnfQuery.Name; }
-        }
-
-        public int Order
-        {
-            get { return CnfQuery.Order; }
-        }
-
-        public TaskPhase Phase
-        {
-            get { return CnfQuery.Phase; }
-        }
-
-        public string ProviderName
-        {
-            get { return CnfQuery.ProviderName; }
-        }
-
-        public string TargetList { get; set; }
-
-        public string SchemaName
-        {
-            get { return CnfQuery.SchemaName; }
-        }
-
-        public string TableName
-        {
-            get { return CnfQuery.TableName; }
-        }
 
         public string FullTableName
         {
@@ -108,10 +77,10 @@ namespace CollectorCore
         //
         // ================================================================================================================
 
-        public virtual ResultSignature FetchResultSignature()
-        {
-            throw new ApplicationException("Method not implemented");
-        }
+        //public virtual ResultSignature FetchResultSignature()
+        //{
+        //    throw new ApplicationException("Method not implemented");
+        //}
 
         public virtual void SubmitQuery(TaskUnit tuBase, TargetBase trgt, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
         {
@@ -190,7 +159,7 @@ namespace CollectorCore
 
         public TargetQueryBase()
         {
-            TargetList = string.Empty;
+           // TargetList = string.Empty;
         }
     }
 

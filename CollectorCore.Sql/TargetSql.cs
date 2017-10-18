@@ -17,15 +17,16 @@ namespace CollectorCore.Sql
         //
         //  Properties
         //
+        public override Type TargetQueryType
+        {
+            get { return typeof(TargetQuerySql); } // Use TargetQuerySql to handle this request
+        } 
+
         public override bool IsOpen
         {
             get
             {
-                if (_dbConn != null)
-                {
-                    return (_dbConn.State == ConnectionState.Open);
-                }
-                return false;       // Default status
+                return _dbConn?.State == ConnectionState.Open;
             }
         }
 

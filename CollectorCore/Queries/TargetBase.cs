@@ -51,7 +51,16 @@ namespace CollectorCore
 
         public Exception LastException = null;
 
+        //
+        //  Virtual Properties
+        //
         public virtual bool IsOpen { get; protected set; }
+
+        public virtual Type TargetQueryType
+        {
+            get { return typeof(TargetQueryBase); }  // Return the type of TargetQuery that is associated with this Target
+        }
+
 
 
         // ======================================================================================================

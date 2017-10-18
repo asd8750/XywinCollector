@@ -12,6 +12,7 @@ namespace CollectorCore.Sql
     {
         //  Properties
         //
+       
 
         //public override string TableDefTypeName
         //{
