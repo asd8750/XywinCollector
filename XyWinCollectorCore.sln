@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 15
-VisualStudioVersion = 15.0.26430.12
+VisualStudioVersion = 15.0.27004.2002
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CollectorCore", "CollectorCore\CollectorCore.csproj", "{838AD087-FA69-49EA-BB1B-D1CB7544CD6D}"
 EndProject
@@ -13,7 +13,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CollectorCore.WMI", "Collec
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XyWinCollectorTest", "XyWinCollectorTest\XyWinCollectorTest.csproj", "{3AE71278-C03E-480E-BC21-1E44861739AE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlgerLib", "..\..\..\AlgerLib\AlgerUtils\AlgerLib.csproj", "{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlgerLib", "..\..\AlgerLib\AlgerUtils\AlgerLib.csproj", "{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -61,5 +61,8 @@ Global
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {AFE74C9A-2203-4B7B-9B06-282BE441AFBD}
 	EndGlobalSection
 EndGlobal

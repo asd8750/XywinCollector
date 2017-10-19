@@ -145,7 +145,7 @@
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\AlgerLib\AlgerUtils\AlgerLib.csproj">
+    <ProjectReference Include="..\..\..\AlgerLib\AlgerUtils\AlgerLib.csproj">
       <Project>{16130b53-bfba-4f80-b7f7-c3c60ce048fe}</Project>
       <Name>AlgerLib</Name>
     </ProjectReference>
