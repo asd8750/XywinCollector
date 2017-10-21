@@ -21,11 +21,11 @@ namespace CollectorCore
     }
 
 
-    public class TaskUnitComparer : IComparer<TaskUnit>
-    {
-        public int Compare(TaskUnit a, TaskUnit b)
-        { return a.Seq.CompareTo(b.Seq); }
-    }
+    //public class TaskUnitComparer : IComparer<TaskUnit>
+    //{
+    //    public int Compare(TaskUnit a, TaskUnit b)
+    //    { return a.Seq.CompareTo(b.Seq); }
+    //}
 
 
     /// <summary>
@@ -38,7 +38,7 @@ namespace CollectorCore
         //
         protected object TULock = new object(); // Object lock
         public string Name { get; protected set; } // Task unit name
-        public int Seq { private set; get; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in Target queue 
+        public int Seq { get; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in Target queue 
         
         public TaskRunner TRun { get; protected set; } // Reference to the main TaskUnit control instance managing this task
         public TaskDefQuery TDefQry { get; protected set; }  // Reference to the associated TaskDefQuery or null for entry / exit gate

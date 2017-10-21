@@ -45,7 +45,7 @@ namespace CollectorCore
             }
         }
 
-        public string Version { get; protected set; }
+        //public string Version { get; protected set; }
         public int OpenFailures { get; protected set; }
         public bool IsTargetUnreachable = false;
 
@@ -133,10 +133,10 @@ namespace CollectorCore
             //OpenFailures = 0;
         }
 
-        public TargetBase Copy()
-        {
-            return (TargetBase) this.MemberwiseClone();
-        }
+        //public TargetBase Copy()
+        //{
+        //    return (TargetBase) this.MemberwiseClone();
+        //}
 
         public virtual void SubmitQuery(TargetRequest tReq)
         {

@@ -59,14 +59,16 @@ namespace CollectorCore
             //
             //  Loop and look for work until we get a shutdown flag
             //
-            while (_mc.flgShutdown == false)
+            lock (_mc.DefinedTaskDefs) // Prevent any changes to the task list
             {
-                lock (_mc.DefinedTaskDefs)
-                    //lock (schedulerLock)
+                while (_mc.flgShutdown == false)
                 {
+
                     // Look at each TaskDefinition to determine if a new TaskRunner should be instantiated and scheduled for work
                     //
-                    foreach (TaskDefinition tDef in _mc.DefinedTaskDefs.AsQueryable().Where(p => ((p.CnfSchedule.IsSchedulable) && (p.ActiveTasks.Count == 0) )))
+                    int actions = 0; // Number of actions performed by the scheduler
+                    foreach (TaskDefinition tDef in _mc.DefinedTaskDefs.AsQueryable()
+                        .Where(p => ((p.CnfSchedule.IsSchedulable) && (p.ActiveTasks.Count == 0))))
                     {
                         //  Currently, a max of one active TaskRunner can be active per TaskDefinition
                         //  First check if TaskDefinition is idle (No attached TaskRunners)
@@ -77,6 +79,7 @@ namespace CollectorCore
                             //
                             if (DateTime.Now >= tDef.NextStartTime)
                             {
+                                ++actions; // something to do!
                                 TaskRunner tRun = new TaskRunner(_mc, tDef);
                                 tRun.ExecuteTaskRunner(_mc);
                             }
@@ -90,12 +93,14 @@ namespace CollectorCore
                                 switch (tRun.State)
                                 {
                                     case TaskState.Initializing:
+                                        ++actions; // something to do!
                                         tRun.State = TaskState.Idle; // Initial work unit setup                        
                                         break;
 
                                     //case TaskState.Stopped:
                                     //    if ((DateTime.Now >= tDef.NextStartTime) && tDef.IsSchedulable)
                                     //    {
+                                    //   ++actions;  // something to do!
                                     //        tRun.State = TaskState.Starting;
 
                                     //        tDef.StartTime = DateTime.Now; // Default start times
@@ -118,18 +123,16 @@ namespace CollectorCore
                                     //    break;
 
                                     case TaskState.Completed:
+                                        ++actions; // something to do!
 
                                         tRun.Status.EndTime = DateTime.Now;
-                                        ;
                                         RepCache.SubmitChanges();
 
                                         tRun.State = TaskState.Idle;
                                         break;
                                 }
-
                             }
                         }
-
                     }
 
                     //
@@ -143,11 +146,12 @@ namespace CollectorCore
                     //
                     //  Wait for more work 
                     //
-                    lock (_mc.SleepLock)
-                    {
-                        Monitor.Wait(_mc.SleepLock);
-                        Monitor.PulseAll(_mc.SleepLock);
-                    }
+                    if (actions == 0)
+                        lock (_mc.SleepLock)
+                        {
+                            Monitor.Wait(_mc.SleepLock);
+                            Monitor.PulseAll(_mc.SleepLock);
+                        }
                 }
             }
 

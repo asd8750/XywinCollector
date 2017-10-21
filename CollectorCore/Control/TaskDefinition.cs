@@ -46,15 +46,15 @@ namespace CollectorCore
         public SortedList<int, TaskDefQuery> SequelTDQ = new SortedList<int, TaskDefQuery>();
 
 
-        public string SchemaName
-        {
-            get { return TCnfQuery.SchemaName; }
-        }
+        //public string SchemaName
+        //{
+        //    get { return TCnfQuery.SchemaName; }
+        //}
 
-        public string TableNameName
-        {
-            get { return TCnfQuery.TableName; }
-        }
+        //public string TableNameName
+        //{
+        //    get { return TCnfQuery.TableName; }
+        //}
 
 
         /// <summary>
