@@ -13,8 +13,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CollectorCore.WMI", "Collec
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XyWinCollectorTest", "XyWinCollectorTest\XyWinCollectorTest.csproj", "{3AE71278-C03E-480E-BC21-1E44861739AE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlgerLib", "..\..\AlgerLib\AlgerUtils\AlgerLib.csproj", "{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -52,17 +50,11 @@ Global
 		{3AE71278-C03E-480E-BC21-1E44861739AE}.Debug-PBG1SQL01S514|Any CPU.Build.0 = Debug|Any CPU
 		{3AE71278-C03E-480E-BC21-1E44861739AE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3AE71278-C03E-480E-BC21-1E44861739AE}.Release|Any CPU.Build.0 = Release|Any CPU
-		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Debug-PBG1SQL01S514|Any CPU.ActiveCfg = Debug-PBG1SQL01S514|Any CPU
-		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Debug-PBG1SQL01S514|Any CPU.Build.0 = Debug-PBG1SQL01S514|Any CPU
-		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
-		SolutionGuid = {AFE74C9A-2203-4B7B-9B06-282BE441AFBD}
+		SolutionGuid = {E5F74F28-21B2-45AB-8906-E8C7DEEEF873}
 	EndGlobalSection
 EndGlobal
