@@ -57,13 +57,12 @@ namespace CollectorCore
                     _mc.MConfig.TimerRepeat);
 
             //
-            //  Loop and look for work until we get a shutdown flag
+            //  Lock down the task list and start processing tasks
             //
             lock (_mc.DefinedTaskDefs) // Prevent any changes to the task list
             {
                 while (_mc.flgShutdown == false)
                 {
-
                     // Look at each TaskDefinition to determine if a new TaskRunner should be instantiated and scheduled for work
                     //
                     int actions = 0; // Number of actions performed by the scheduler
@@ -84,20 +83,22 @@ namespace CollectorCore
                                 tRun.ExecuteTaskRunner(_mc);
                             }
                         }
+                    }
 
-                        //  Otherwise, it must have an active TaskRunner
-                        else
+                    //  Now, look at all tasks and see if any require attention
+                    //
+                    foreach (TaskDefinition tDef in _mc.DefinedTaskDefs.AsQueryable())
+                    {
+                        foreach (TaskRunner tRun in tDef.ActiveTasks.Values)
                         {
-                            foreach (TaskRunner tRun in tDef.ActiveTasks.Values)
+                            switch (tRun.State)
                             {
-                                switch (tRun.State)
-                                {
-                                    case TaskState.Initializing:
-                                        ++actions; // something to do!
-                                        tRun.State = TaskState.Idle; // Initial work unit setup                        
-                                        break;
+                                case TaskState.Initializing:
+                                    ++actions; // something to do!
+                                    tRun.State = TaskState.Idle; // Initial work unit setup                        
+                                    break;
 
-                                    //case TaskState.Stopped:
+                                case TaskState.Stopping:
                                     //    if ((DateTime.Now >= tDef.NextStartTime) && tDef.IsSchedulable)
                                     //    {
                                     //   ++actions;  // something to do!
@@ -120,19 +121,19 @@ namespace CollectorCore
                                     //        tDef.CnfTask.ID = tStatus.ID;
                                     //        ExecuteTaskRunner(tDef);
                                     //    }
-                                    //    break;
+                                    break;
 
-                                    case TaskState.Completed:
-                                        ++actions; // something to do!
+                                case TaskState.Completed:
+                                    ++actions; // something to do!
 
-                                        tRun.Status.EndTime = DateTime.Now;
-                                        RepCache.SubmitChanges();
+                                    tRun.Status.EndTime = DateTime.Now;
+                                    RepCache.SubmitChanges();
 
-                                        tRun.State = TaskState.Idle;
-                                        break;
-                                }
+                                    tRun.State = TaskState.Idle;
+                                    break;
                             }
                         }
+
                     }
 
                     //
