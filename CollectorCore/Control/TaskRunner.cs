@@ -142,7 +142,7 @@ namespace CollectorCore
 
         public SortedDictionary<int,TaskUnit> TaskUnitList = new SortedDictionary<int, TaskUnit>();  // List of TaskUnits that define this TaskRunner's work
 
-        public int GetNextTDQSeqGates => _nxtTDQGates--;
+        //public int GetNextTDQSeqGates => _nxtTDQGates--;
 
         //
         //  Methods
@@ -152,7 +152,7 @@ namespace CollectorCore
             TUQueue.Enqueue(tu); // Enqueue a TaskUnit for immediate execution
         }
 
-        public TaskUnit DeQueueTU()
+        public TaskUnit DeQueueTU() 
         {
             TaskUnit tu = null;
             TUQueue.TryDequeue(out tu); // Remove a TaskUnit from the execution queue
