@@ -137,7 +137,7 @@ namespace CollectorCore
                 //  Get the list of distinct provider names
                 //
                 _mc.DefinedProviderNames = _mc.DefinedProviders.Values.Where(
-                        cnfMod => (!string.IsNullOrEmpty(cnfMod.ProviderName))).Select(cnfMod => cnfMod.ProviderName)
+                        cfgMod => (!string.IsNullOrEmpty(cfgMod.ProviderName))).Select(cnfMod => cnfMod.ProviderName)
                     .Distinct(StringComparer.CurrentCultureIgnoreCase)
                     .ToDictionary(pn => pn, pn => pn, StringComparer.CurrentCultureIgnoreCase);
 
@@ -151,7 +151,7 @@ namespace CollectorCore
                         "TargetBase",
                         "TableDef",
                         "TargetQueryBase",
-                        "PluginBase",
+                        //"PluginBase",
                         "RepDbControlBase",
                         "PatternDirective"
                     }); // Initialize the loaded module manager

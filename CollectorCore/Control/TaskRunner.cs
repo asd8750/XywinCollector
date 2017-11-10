@@ -38,7 +38,7 @@ namespace CollectorCore
         public int CountCompleted = 0; // Total queries completed (success or fail)
         public int CountErrored = 0; // Number of queries that returned errors
         public int CountEmpty = 0; // Number of queries that did not return data
-        public Int64 CountRows = 0;
+        public Int64 CountRows = 0; // Number of rows returned
 
         public int TotalActiveCount 
         {

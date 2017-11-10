@@ -36,6 +36,8 @@ namespace CollectorCore
         //  Public properties / fields
         //
         public ConfigQuery TCnfQuery = null;  // Reference to the associated parsd query definition
+
+        public TargetQueryBase TargetQuery = null; // Reference to the TargetQueryBase associated with this query and provider
         public int Seq { get; private set; } // TDQ creation sequence
 
         public int Order = 0; // Ordering value declared in the query def / overridden order value
@@ -70,6 +72,8 @@ namespace CollectorCore
             {
                 RequiredQueryNames = cnfQry.CompiledPattern.PtnRoot.RequiredQueries.Keys.ToList();
             }
+
+            TargetQuery = TargetQueryBase.CreateTargetQuery(mc, cnfQry);
         }
     }
 

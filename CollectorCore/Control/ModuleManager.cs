@@ -11,14 +11,18 @@ namespace CollectorCore
     public class DerivedClassInfo
     {
         public string BaseName { get; protected set; }
+        public string ParentName { get; protected set; }
         public string Name { get; protected set; }
+        public string ProviderName { get; protected set; }
         public int ID { get; protected internal set; }
         public Type ClassType { get; protected set; }
 
-        internal DerivedClassInfo(string baseName, string name, int id, Type classType)
+        internal DerivedClassInfo(string baseName, string name, string parentName, string providerName, int id, Type classType)
         {
             this.BaseName = baseName;
+            this.ParentName = parentName;
             this.Name = name;
+            this.ProviderName = providerName;
             this.ID = id;
             this.ClassType = classType;
         }
@@ -95,9 +99,11 @@ namespace CollectorCore
 
                 foreach (Type myType in myAssembly.GetTypes())
                 {
+                    Type parentType = null; // Place to hold a parent class type
                     Type baseType = myType;
                     while ((baseType = baseType.BaseType) != null)
                     {
+                        if (parentType == null) parentType = baseType; // Remember the class type of our immediate parent
                         if (ValidBaseClassNames.Any(x => string.Compare(x, baseType.Name, StringComparison.InvariantCultureIgnoreCase) == 0))
                         {
                             //  Keep a list of all derived classes
@@ -110,6 +116,8 @@ namespace CollectorCore
                                     new DerivedClassInfo(
                                         baseType.Name,
                                         myType.Name,
+                                        (parentType == null) ? "" : parentType.Name,
+                                        providerName,
                                         0,
                                         myType)
                                     );
@@ -125,6 +133,8 @@ namespace CollectorCore
                                     new DerivedClassInfo(
                                         baseType.Name,
                                         myType.Name,
+                                        (parentType == null) ? "" : parentType.Name,
+                                        providerName,
                                         0,
                                         myType)
                                     );
