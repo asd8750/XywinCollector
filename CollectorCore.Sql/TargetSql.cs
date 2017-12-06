@@ -17,10 +17,10 @@ namespace CollectorCore.Sql
         //
         //  Properties
         //
-        public override Type TargetQueryType
-        {
-            get { return typeof(TargetQuerySql); } // Use TargetQuerySql to handle this request
-        } 
+        //public override Type TargetQueryType
+        //{
+        //    get { return typeof(TargetQuerySql); } // Use TargetQuerySql to handle this request
+        //} 
 
         public override bool IsOpen
         {

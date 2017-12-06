@@ -12,6 +12,8 @@ namespace CollectorCore.WMI
     {
         //  Methods
         //
+        public override Type TargetType => typeof(TargetWMI);  // Requires a TargetWMI to connect to the destination
+
         public override void SubmitQuery(TaskUnit tuBase, TargetBase trgt, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
         {
             //  TODO: Add any special collections to the source text substitution collection

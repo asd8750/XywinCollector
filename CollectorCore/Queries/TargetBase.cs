@@ -56,10 +56,10 @@ namespace CollectorCore
         //
         public virtual bool IsOpen { get; protected set; }
 
-        public virtual Type TargetQueryType
-        {
-            get { return typeof(TargetQueryBase); }  // Return the type of TargetQuery that is associated with this Target
-        }
+        //public virtual Type TargetQueryType
+        //{
+        //    get { return typeof(TargetQueryBase); }  // Return the type of TargetQuery that is associated with this Target
+        //}
 
 
 
@@ -191,6 +191,7 @@ namespace CollectorCore
 
             return newTarget; // return a copy of the cached object
         }
+
 
         //private static void PreloadTargetTypeCodes()
         //{

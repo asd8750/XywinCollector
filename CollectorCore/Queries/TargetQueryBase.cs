@@ -43,6 +43,10 @@ namespace CollectorCore
             get { return CnfQuery.FullTableName; }
         }
 
+        public virtual Type TargetType
+        {
+            get { return typeof(TargetBase); }  // Return the type of TargetBase variant that is associated with this TargetQuery
+        }
 
         // ================================================================================================================
         //

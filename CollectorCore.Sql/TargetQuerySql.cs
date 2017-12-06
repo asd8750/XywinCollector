@@ -12,12 +12,8 @@ namespace CollectorCore.Sql
     {
         //  Properties
         //
-       
+        public override Type TargetType => typeof(TargetSql);
 
-        //public override string TableDefTypeName
-        //{
-        //    get { return "TableDefSql"; }
-        //}
 
         //  Methods
         //
@@ -27,13 +23,12 @@ namespace CollectorCore.Sql
 
             base.SubmitQuery(tuBase, trgt, captureTime, trgtGrpRows);
         }
-        
+
 
         //
         //  Constructors
         //
-        public TargetQuerySql(MonitorControl mc, ConfigQuery cnfQry) : base(mc, cnfQry)
-        { }
+        public TargetQuerySql(MonitorControl mc, ConfigQuery cnfQry) : base(mc, cnfQry) { }
 
         public TargetQuerySql() : base() { }
     }

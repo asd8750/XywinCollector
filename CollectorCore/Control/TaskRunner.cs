@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Dynamic;
 using System.Linq;
 using System.Threading;
+using System.Web.UI.HtmlControls;
 using CollectorCore.Repository;
 
 namespace CollectorCore
@@ -196,19 +197,22 @@ namespace CollectorCore
             //   
             State = TaskState.Pending;  // Ready to Execute
             if (MC.MConfig.MaxSchedulerThreads == 0 || true)
-                RunTaskUnits(); // No extra scheduler threads - run inline
+                ExecuteTaskUnits(); // No extra scheduler threads - run inline
             else
             {
                 if (WorkThread != null)
                     throw new ApplicationException("Workthread property must be null");
-                WorkThread = new Thread(RunTaskUnits);
+                WorkThread = new Thread(ExecuteTaskUnits);
                 WorkThread.IsBackground = true;
                 WorkThread.Start();
             }
         }
 
 
-        public void RunTaskUnits()
+        /// <summary>
+        /// Execute the TaskUnits in the proper hierarchical sequence.
+        /// </summary>
+        public void ExecuteTaskUnits()
         {
             State = TaskState.Running; // Mark as ready to execute
             EntryGate.ExecuteStart(); //Enqueue the very first TaskUnit in the task compilation
@@ -216,11 +220,11 @@ namespace CollectorCore
 
             for (TaskUnit curTU = DeQueueTU(); curTU != null; curTU = DeQueueTU())
             {
-                TaskUnit tuCopy = curTU;
+               // TaskUnit tuCopy = curTU;
 
                 //TODO: Run the Query
 
-                if (tuCopy.TDefQry != null)
+                if (curTU.TDStep != null)
                 {
                     //  Now pass the query to the collection of targets
                     //
@@ -230,8 +234,11 @@ namespace CollectorCore
                         foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList()))  // TODO: add InfoList
                         {
                             string firstGroupKey = trgtList.ColumnNames[0];
-                            TargetBase trgt = TargetBase.GetTarget(MC, tuCopy.CnfQry.ProviderName,
-                                trgtGrpRows[0][firstGroupKey].ToString(), null);  // Target name is the first column in the first row
+                            //TargetBase trgt = TargetBase.GetTarget(MC, tuCopy.CnfQry.ProviderName,
+                            //    trgtGrpRows[0][firstGroupKey].ToString(), null);  // Target name is the first column in the first row
+
+                            curTU.TDStep.TargetQuery.SubmitQuery(curTU, null, this.CaptureDateTime,trgtGrpRows);  // Submit this action to the target
+
                             //trgt.SubmitQuery(this, tuCopy, trgtGrpRows, CaptureDateTime);
                             //TargetQueryBase trgtQry = trgt.GetTargetQueryObj();  //TODO: Write method
                             //trgtQry.SubmitQuery(tuCopy, CaptureDateTime, trgtGrpRows); //TODO: write method
@@ -240,9 +247,9 @@ namespace CollectorCore
                     }
                 }
 
-                tuCopy.Counts.Close();
+                curTU.Counts.Close();
 
-                tuCopy.ExecuteFinish();
+                curTU.ExecuteFinish();
             }
 
             if (CompletionCount != TaskUnitList.Count)
@@ -265,21 +272,21 @@ namespace CollectorCore
 
             //  Interate for each execution phase required in this task
             //
-            foreach (TaskPhase curPhase in TDef.PhaseTaskQueryList.Select(p => p.Key).Distinct()
+            foreach (TaskPhase curPhase in TDef.PhaseTaskStepList.Select(p => p.Key).Distinct()
                 .OrderBy(p => p)) // Loop once per phase
             {
                 //  Create a TaskUnit for each task in this phase
                 //
-                foreach (TaskDefQuery tdq in TDef.PhaseTaskQueryList[curPhase].Values)
+                foreach (TaskDefinitionStep tdq in TDef.PhaseTaskStepList[curPhase].Values)
                 {
                     TaskUnit tuTdq = new TaskUnit(this, tdq, tdq.Seq);
                     TaskUnitList.Add(tdq.Seq, tuTdq);
                 }
 
-                IEnumerable<IGrouping<int, TaskDefQuery>> grpTdqByOrder =
-                    TDef.PhaseTaskQueryList[curPhase].Values
+                IEnumerable<IGrouping<int, TaskDefinitionStep>> grpTdqByOrder =
+                    TDef.PhaseTaskStepList[curPhase].Values
                         .GroupBy(tdq => tdq.TCnfQuery.Order); // Group phase TDQ by ORDER
-                foreach (IGrouping<int, TaskDefQuery> kvPOrdTqd in grpTdqByOrder.OrderBy(pq => pq.Key)
+                foreach (IGrouping<int, TaskDefinitionStep> kvPOrdTqd in grpTdqByOrder.OrderBy(pq => pq.Key)
                 ) // Loop through each ORDER value
                 {
                     Action<int, int> setTaskLinks = (preTask, pstTask) =>
@@ -303,7 +310,7 @@ namespace CollectorCore
 
                     //  Link the preceeding and succeeding tasks to the current task
                     //
-                    foreach (TaskDefQuery tdq in kvPOrdTqd)
+                    foreach (TaskDefinitionStep tdq in kvPOrdTqd)
                     {
                         TaskUnit tuTdq = TaskUnitList[tdq.Seq];
 

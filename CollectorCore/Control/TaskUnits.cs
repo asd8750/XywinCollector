@@ -41,7 +41,7 @@ namespace CollectorCore
         public int Seq { get; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in Target queue 
         
         public TaskRunner TRun { get; protected set; } // Reference to the main TaskUnit control instance managing this task
-        public TaskDefQuery TDefQry { get; protected set; }  // Reference to the associated TaskDefQuery or null for entry / exit gate
+        public TaskDefinitionStep TDStep { get; protected set; }  // Reference to the associated TaskDefinitionStep or null for entry / exit gate
 
         public ConfigQuery CnfQry { get; private set; }  // Direct reference to the base query
   
@@ -105,10 +105,10 @@ namespace CollectorCore
 
         //  Constructors
         //
-        public TaskUnit(TaskRunner tRun, TaskDefQuery tDef, int seq)
+        public TaskUnit(TaskRunner tRun, TaskDefinitionStep tDef, int seq)
         {
             TRun = tRun;
-            TDefQry = tDef;
+            TDStep = tDef;
             CnfQry = tDef?.TCnfQuery;  // Copy the query reference to this object
             Seq = seq; // Sequence not set until actual execution begins
             State = TaskUnitState.Initializing;
@@ -116,11 +116,11 @@ namespace CollectorCore
 
             if (tDef != null)
             {
-                foreach (KeyValuePair<int, TaskDefQuery> kvp in tDef.PreQuelTDQ)
+                foreach (KeyValuePair<int, TaskDefinitionStep> kvp in tDef.PreQuelTDQ)
                 {
                     PrecedingGates.Add(kvp.Key, null);
                 }
-                foreach (KeyValuePair<int, TaskDefQuery> kvp in tDef.SequelTDQ)
+                foreach (KeyValuePair<int, TaskDefinitionStep> kvp in tDef.SequelTDQ)
                 {
                     SucceedingGates.Add(kvp.Key, null);
                 }

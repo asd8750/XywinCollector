@@ -716,7 +716,7 @@ namespace CollectorCore
                     {
                         TaskDefinition tskDef = new TaskDefinition(_mc, cfTsk, cTskWrk, true);
 
-                        if (tskDef.PhaseTaskQueryList.Count > 0)
+                        if (tskDef.PhaseTaskStepList.Count > 0)
                         {
                             //  Setup the initial schedule times
                             //
