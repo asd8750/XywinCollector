@@ -39,9 +39,8 @@
     <CodeAnalysisRuleSet>MinimumRecommendedRules.ruleset</CodeAnalysisRuleSet>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="AlgerLib, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\AlgerLib\AlgerUtils\bin\Debug\AlgerLib.dll</HintPath>
+    <Reference Include="AlgerLib">
+      <HintPath>..\..\..\AlgerLib\AlgerUtils\obj\Debug\AlgerLib.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />

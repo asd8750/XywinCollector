@@ -34,8 +34,8 @@ namespace CollectorCore
         public void ScheduleWork()
         {
             //
-            // TODO: Detect config changes
-            // TODO: Detect admin commands
+            //TODO: Detect config changes
+            //TODO: Detect admin commands
             //
 
 
