@@ -33,15 +33,15 @@ namespace CollectorCore
         //
         //  Query Properties
         //
-        public object QueryLock = new object();
+        //public object QueryLock = new object();
 
         public ConfigQuery CnfQuery { get; private set; }
 
 
-        public string FullTableName
-        {
-            get { return CnfQuery.FullTableName; }
-        }
+        //public string FullTableName
+        //{
+        //    get { return CnfQuery.FullTableName; }
+        //}
 
         public virtual Type TargetType
         {
@@ -54,6 +54,7 @@ namespace CollectorCore
         //
         // ================================================================================================================
         //
+
         public static TargetQueryBase CreateTargetQuery(MonitorControl mc, ConfigQuery cnfQuery)
         {
             //
@@ -80,6 +81,14 @@ namespace CollectorCore
         //  Methods 
         //
         // ================================================================================================================
+
+        public TargetBase GetTarget(List<DvrGroupRow> trgtGrpRows, string[] colNames)
+        {
+
+
+            return null;
+        }
+
 
         //public virtual ResultSignature FetchResultSignature()
         //{
@@ -112,11 +121,11 @@ namespace CollectorCore
         //  
         //  Build the TargetRequest object and submit it to the target for processing
         //
-        public void InitiateQueryToTarget(TaskUnit tuBase, TargetBase trgt, string qrySourceStr, DateTime captureTime)
+        public void InitiateQueryToTarget(TaskUnit tskU, TargetBase trgt, string qrySourceStr, DateTime captureTime)
         {
-            TargetRequest tReq = new TargetRequest(tuBase, this, trgt, qrySourceStr, captureTime);
+            TargetRequest tReq = new TargetRequest(tskU, this, trgt, qrySourceStr, captureTime);
 
-            Interlocked.Increment(ref tuBase.Counts.CountSubmitted);
+            Interlocked.Increment(ref tskU.Counts.CountSubmitted);
 
             //TaskTargetQueryContext ttqCtx = tuBase.ActiveRequestsByQuery.AddOrUpdate(this,
             //    new TaskTargetQueryContext(),
