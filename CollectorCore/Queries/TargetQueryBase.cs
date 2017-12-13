@@ -33,15 +33,15 @@ namespace CollectorCore
         //
         //  Query Properties
         //
-        public object QueryLock = new object();
+        //public object QueryLock = new object();
 
         public ConfigQuery CnfQuery { get; private set; }
 
 
-        public string FullTableName
-        {
-            get { return CnfQuery.FullTableName; }
-        }
+        //public string FullTableName
+        //{
+        //    get { return CnfQuery.FullTableName; }
+        //}
 
         public virtual Type TargetType
         {
@@ -54,6 +54,7 @@ namespace CollectorCore
         //
         // ================================================================================================================
         //
+
         public static TargetQueryBase CreateTargetQuery(MonitorControl mc, ConfigQuery cnfQuery)
         {
             //
@@ -80,6 +81,14 @@ namespace CollectorCore
         //  Methods 
         //
         // ================================================================================================================
+
+        public TargetBase GetTarget(List<DvrGroupRow> trgtGrpRows, string[] colNames)
+        {
+
+
+            return null;
+        }
+
 
         //public virtual ResultSignature FetchResultSignature()
         //{

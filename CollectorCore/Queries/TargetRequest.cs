@@ -82,11 +82,11 @@ namespace CollectorCore
         //  Constructors
         //
 
-        public TargetRequest(TaskUnit tuBase, TargetQueryBase trgtQuery, TargetBase target, string qrySrcStr, DateTime? captureTime = null)
+        public TargetRequest(TaskUnit tskU, TargetBase target, string qrySrcStr, DateTime? captureTime = null)
             : this()
         {
-            RequestingTU = tuBase;
-            TargetQuery = trgtQuery;
+            RequestingTU = tskU;
+            TargetQuery = tskU.TDStep.TargetQuery;
             Target = target;
             QSrcText = qrySrcStr;
             TimeStart = DateTime.Now; // Start the timer when the object is created

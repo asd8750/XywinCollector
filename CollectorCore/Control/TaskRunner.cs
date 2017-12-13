@@ -227,6 +227,16 @@ namespace CollectorCore
 
                 if (curTU.TDStep != null)
                 {
+
+                    List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>()
+                    {
+                        new PreLoadValueCollectionItem(){Name="[MC]", RowList=this.MC.VcMonitorControl},
+                       // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
+                       // new PreLoadValueCollectionItem(){Name="[Target]",RowList=trgtGrpRows}
+                    };
+
+                    TargetQueryBase curQry = curTU.TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
+
                     //  Now pass the query to the collection of targets
                     //
                     //DataTable vtrgtList = defInfoList.ValueCollection;
@@ -234,11 +244,17 @@ namespace CollectorCore
                     {
                         foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList()))  // TODO: add InfoList
                         {
+                            preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
                             string firstGroupKey = trgtList.ColumnNames[0];
-                            //TargetBase trgt = TargetBase.GetTarget(MC, tuCopy.CnfQry.ProviderName,
-                            //    trgtGrpRows[0][firstGroupKey].ToString(), null);  // Target name is the first column in the first row
 
-                            curTU.TDStep.TargetQuery.SubmitQuery(curTU, this.CaptureDateTime, trgtGrpRows);  // Submit this action to the target
+                            TargetBase curTrgt = curQry.GetTarget(trgtGrpRows,null); // Get the TargetBase object for the destination
+
+                            curQry.SubmitQuery(curTU, null, this.CaptureDateTime,trgtGrpRows);  // Submit this action to the target
+
+                            using (TextSubstitution tsubQuery = new TextSubstitution(null /*tuBase.MC */, curQry.CnfQuery.QueryText, preLoadedValues)) //TODO:
+                            {
+                                tsubQuery.Generate(qryStr => { InitiateQueryToTarget(curTU, curTrgt, qryStr, this.CaptureDateTime); });
+                            }
 
                             //trgt.SubmitQuery(this, tuCopy, trgtGrpRows, CaptureDateTime);
                             //TargetQueryBase trgtQry = trgt.GetTargetQueryObj();  //TODO: Write method
@@ -255,6 +271,26 @@ namespace CollectorCore
 
             if (CompletionCount != TaskUnitList.Count)
                 throw new ApplicationException("Completion count is different from task count");
+        }
+
+
+        //  
+        //  Build the TargetRequest object and submit it to the target for processing
+        //
+        public void InitiateQueryToTarget(TaskUnit tskU, TargetBase trgt, string qrySourceStr, DateTime captureTime)
+        {
+            TargetRequest tReq = new TargetRequest(tskU, trgt, qrySourceStr, captureTime);
+
+            Interlocked.Increment(ref tskU.Counts.CountSubmitted);
+
+            //TaskTargetQueryContext ttqCtx = tuBase.ActiveRequestsByQuery.AddOrUpdate(this,
+            //    new TaskTargetQueryContext(),
+            //    (trgtQry, tqCtx) => tqCtx);
+
+            //Interlocked.Increment(ref ttqCtx.CountActive);
+            //Interlocked.Increment(ref ttqCtx.CountSubmitted);
+
+            tReq.Target.SubmitQuery(tReq);
         }
 
 
