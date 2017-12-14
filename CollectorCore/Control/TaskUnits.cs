@@ -71,6 +71,9 @@ namespace CollectorCore
         }
 
 
+
+
+
         public void ExecuteFinish()
         {
             State = TaskUnitState.Stopping;

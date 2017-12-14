@@ -123,7 +123,7 @@ namespace CollectorCore
         //
         public void InitiateQueryToTarget(TaskUnit tskU, TargetBase trgt, string qrySourceStr, DateTime captureTime)
         {
-            TargetRequest tReq = new TargetRequest(tskU, this, trgt, qrySourceStr, captureTime);
+            TargetRequest tReq = new TargetRequest(tskU, trgt, qrySourceStr, captureTime);
 
             Interlocked.Increment(ref tskU.Counts.CountSubmitted);
 

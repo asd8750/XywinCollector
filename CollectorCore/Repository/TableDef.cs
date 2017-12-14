@@ -114,7 +114,7 @@ namespace CollectorCore
                 throw new ApplicationException(string.Format("Unknown TableDef type -> {0}", mc.MConfig.RepoProviderName));
 
             TableDef tDef = (TableDef) mc.GetCachedObject("TableDef",
-                trgtQuery.FullTableName,
+                trgtQuery.CnfQuery.FullTableName,
                 () =>
                     {
                     TableDef newTableDef =
