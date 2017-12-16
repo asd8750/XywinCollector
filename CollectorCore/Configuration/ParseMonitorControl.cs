@@ -199,6 +199,11 @@ namespace CollectorCore
                 _mc.ModMgr.DiscoverNewDerivedClasses();
 
                 //
+                //  Initial cache loading
+                //
+                RepCache.LoadInventoryTargets();    // Load the list of inventory targets
+
+                //
                 //  SETTINGS -- Parse the global config setting information
                 //
                 XElement xgSetting = xGlobal.Element("settings");

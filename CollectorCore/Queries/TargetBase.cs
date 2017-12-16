@@ -16,24 +16,115 @@ namespace CollectorCore
     public class TargetBase
     {
         //
-        //  Target Global Data
+        //  Static Target Global Data
         //  
         public static ConcurrentDictionary<string, int> TargetTypeCodes = null;
 
+        // ==========================================================================================================
+        //
+        //  Static Methods
+        //
+        // ==========================================================================================================
+        public static TargetBase GetTarget(MonitorControl mc, Type derivedTargetType, List<DvrGroupRow> trgtGrpRows, string[] colNames)
+        {
+            //  Preload the Target type list the first time through this method
+            //
+            if (TargetTypeCodes == null) //  PreloadTargetTypeCodes();
+            {
+                TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
+                List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof(TargetBase).Name);
+                foreach (Inventory_CodeList icl in allTrgtCodes)
+                    TargetTypeCodes.TryAdd(icl.ItemName,
+                        icl.ItemCode);
+            }
+
+            string targetName = (string) trgtGrpRows[0][0]; // The first column is the target name
+
+            TargetBase newTarget = null;
+
+            //  Obtain the globally used TargetBase object of this specific Target.  Instantiate one if not in cache.
+            //
+            newTarget =
+                (TargetBase) mc.GetCachedObject(derivedTargetType.Name,
+                    targetName,
+                    // Anonymous function to instantiate the needed Target.  
+                    () => (TargetBase) Activator.CreateInstance(derivedTargetType,
+                        new object[]{
+                            targetName,
+                            trgtGrpRows,
+                            colNames
+                        })); // Instantiate the QueryBase derived object                  
+
+            return newTarget; // return a copy of the cached object            
+        }
+
+
+
+        //public static TargetBase GetTarget(MonitorControl mc, string providerName, string targetName, ALCredential cred = null)
+        //{
+        //    //  Preload the Target type list the first time through this method
+        //    //
+        //    if (TargetTypeCodes == null)  //  PreloadTargetTypeCodes();
+        //    {
+        //        TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
+        //        List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof(TargetBase).Name);
+        //        foreach (Inventory_CodeList icl in allTrgtCodes)
+        //            TargetTypeCodes.TryAdd(icl.ItemName,
+        //                icl.ItemCode);
+        //    }
+
+        //    //  Now search for an existing object for this target/type.  Return if found, else instantiate a new object
+        //    //
+        //    Type derivedType = mc.ModMgr.GetDerivedClassType("TargetBase", providerName);
+        //    if (derivedType == null)
+        //        throw new ApplicationException(string.Format("Unknown TargetBase type -> {0}", providerName));
+
+        //    TargetBase newTarget = null;
+        //    int maxOpenAttempts = mc.MConfig.MaxOpenAttempts; // Get configuration setting for max open attempts
+
+        //    //  Obtain the globally used TargetBase object of this specific Target.  Instantiate one if not in cache.
+        //    //
+        //    newTarget =
+        //        (TargetBase)mc.GetCachedObject(derivedType.Name,
+        //            targetName,
+        //            // Anonymous function to instantiate the needed Target.  
+        //            () => (TargetBase)Activator.CreateInstance(derivedType,
+        //                new object[]{
+        //                    targetName,
+        //                    cred,
+        //                    maxOpenAttempts
+        //                })); // Instantiate the QueryBase derived object                  
+
+        //    return newTarget; // return a copy of the cached object
+        //}
+
+
         // ======================================================================================================
         //
-        //  Properties
+        //  TargetBase -- Instance defnition
         //
         // ======================================================================================================
+        //
+        //  Public properties
+        //
+        public string Name { get; protected set; } // Target name
+        public int Code { get; protected set; } // Target specific code number
+        public TargetState Status = TargetState.Idle; // Target status
+        //public ALCredential Credential { get; protected set; } // Target credentials
+
+        //  Target Status
+        //
+        public int OpenFailures { get; protected set; }
+        public bool IsTargetUnreachable = false;
+
+        public Exception LastException = null;
+
+        //  Private properties
+        //
         private int _maxOpenAttempts = 1; // Max number of open attempts
         protected Logging_TargetOpen OpenStatusRecord = null;
 
         //
-        public string Name { get; protected set; } // Target name
-        public int Code { get; protected set; } // Target specific code number
-        public ALCredential Credential { get; protected set; } // Target credentials
-        public TargetState Status = TargetState.Idle; // Target status
-
         public int TypeCode // Target class type code
         {
             get
@@ -44,22 +135,10 @@ namespace CollectorCore
             }
         }
 
-        //public string Version { get; protected set; }
-        public int OpenFailures { get; protected set; }
-        public bool IsTargetUnreachable = false;
-
-        public Exception LastException = null;
-
         //
         //  Virtual Properties
         //
         public virtual bool IsOpen { get; protected set; }
-
-        //public virtual Type TargetQueryType
-        //{
-        //    get { return typeof(TargetQueryBase); }  // Return the type of TargetQuery that is associated with this Target
-        //}
-
 
 
         // ======================================================================================================
@@ -148,50 +227,6 @@ namespace CollectorCore
         }
 
 
-        // ==========================================================================================================
-        //
-        //  Static Methods
-        //
-        // ==========================================================================================================
-        public static TargetBase GetTarget(MonitorControl mc, string providerName, string targetName, ALCredential cred = null)
-        {
-            //  Preload the Target type list the first time through this method
-            //
-            if (TargetTypeCodes == null)  //  PreloadTargetTypeCodes();
-            {
-                TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
-                List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof(TargetBase).Name);
-                foreach (Inventory_CodeList icl in allTrgtCodes)
-                    TargetTypeCodes.TryAdd(icl.ItemName,
-                        icl.ItemCode);
-            }
-
-            //  Now search for an existing object for this target/type.  Return if found, else instantiate a new object
-            //
-            Type derivedType = mc.ModMgr.GetDerivedClassType("TargetBase", providerName);
-            if (derivedType == null)
-                throw new ApplicationException(string.Format("Unknown TargetBase type -> {0}", providerName));
-
-            TargetBase newTarget = null;
-            int maxOpenAttempts = mc.MConfig.MaxOpenAttempts; // Get configuration setting for max open attempts
-
-            //  Obtain the globally used TargetBase object of this specific Target.  Instantiate one if not in cache.
-            //
-            newTarget =
-                (TargetBase) mc.GetCachedObject(derivedType.Name,
-                    targetName,
-                    // Anonymous function to instantiate the needed Target.  
-                    () => (TargetBase) Activator.CreateInstance(derivedType,
-                        new object[]{
-                            targetName,
-                            cred,
-                            maxOpenAttempts
-                        })); // Instantiate the QueryBase derived object                  
-
-            return newTarget; // return a copy of the cached object
-        }
-
-
         //private static void PreloadTargetTypeCodes()
         //{
         //    TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
@@ -206,12 +241,13 @@ namespace CollectorCore
         //  Constructors
         //
         // ==========================================================================================================
-        public TargetBase(string name, ALCredential credential, int maxOpenAttempts)
+        public TargetBase(string targetName, List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
+        //public TargetBase(string name, ALCredential credential, int maxOpenAttempts)
             : base()
         {
-            Name = name;
-            Credential = credential;
-            _maxOpenAttempts = maxOpenAttempts;
+            Name = targetName;
+            //Credential = credential;
+            //_maxOpenAttempts = maxOpenAttempts;
 
             IsOpen = false;
 
@@ -232,23 +268,16 @@ namespace CollectorCore
 
             //  Does this target already exist in our inventory?  If not, create a new one
             //
-            List<Inventory_Target> ivTargets = RepCache.LoadInventoryTargets(name,
-                trgtTypeCode);
-            if (ivTargets.Count == 0)
+            Inventory_Target iTrgt = RepCache.GetInventoryTarget(targetName, trgtTypeCode);
+            //List<Inventory_Target> ivTargets = RepCache.LoadInventoryTargets(targetName,
+            //    trgtTypeCode);
+            //if (ivTargets.Count == 0)
+            if (iTrgt == null)
             {
-                Inventory_Target newIvTarget = new Inventory_Target();
-                newIvTarget.Name = name;
-                newIvTarget.Type = trgtTypeCode;
-                newIvTarget.DateLastConnected = DateTime.Parse("1900-01-01");
-                newIvTarget.DateLastFailure = DateTime.Parse("1900-01-01");
-                newIvTarget.DateInserted = DateTime.Now;
-                newIvTarget.FailCount = 0;
-                newIvTarget.LastException = null;
-                RepCache.InsertOnSubmit(newIvTarget, true); // Insert it at this time
-                ivTargets.Add(newIvTarget);
+                iTrgt = RepCache.CreateInventoryTarget(targetName, trgtTypeCode);
             }
 
-            Code = ivTargets[0].ID;
+            Code = iTrgt.ID;
         }
 
         public TargetBase()

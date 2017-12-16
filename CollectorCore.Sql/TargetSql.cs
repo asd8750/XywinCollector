@@ -9,18 +9,15 @@ namespace CollectorCore.Sql
 {
     public sealed class TargetSql : TargetBase
     {
-        //public readonly List<string> DatabaseList = new List<string>();
-
         private SqlConnection _dbConn = null;
         private string _connString = null;
+
 
         //
         //  Properties
         //
-        //public override Type TargetQueryType
-        //{
-        //    get { return typeof(TargetQuerySql); } // Use TargetQuerySql to handle this request
-        //} 
+        public ALCredential Credential { get; protected set; } // Target credentials
+
 
         public override bool IsOpen
         {
@@ -59,10 +56,14 @@ namespace CollectorCore.Sql
         }
 
 
+        /// <summary>
+        /// Submit the TargetRequest to the TargetSql - Used by the TQueueWorker
+        /// </summary>
+        /// <param name="tReq">Reference to the TargetRequest object</param>
+        /// <returns>Return a TQueueTaskCompletionStatus result</returns>
         public override TQueueTaskCompletionStatus ExecuteTargetRequest(TargetRequest tReq)
         {
-            using (SqlCommand cmdDB = new SqlCommand(tReq.QSrcText,
-                _dbConn))
+            using (SqlCommand cmdDB = new SqlCommand(tReq.QSrcText, _dbConn))
             {
                 try
                 {
@@ -224,12 +225,11 @@ namespace CollectorCore.Sql
 
         //  Constructors
         //
-        public TargetSql(string targetName, ALCredential credential, int maxOpenAttempts)
-            : base(targetName,
-                   credential, maxOpenAttempts)
+        public TargetSql(string targetName, List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
+            : base(targetName, trgtGrpRows, colNames)
         {
-            if (credential == null)
-                Credential = new ALCredential(ALCredentialType.ADPassThrough);
+            //if (credential == null)
+            //    Credential = new ALCredential(ALCredentialType.ADPassThrough);
             //Databases = RepCache.LoadSqlDatabases(Name);        // Load the target with latest list of databases
             //TypeCode = TargetTypeCodes[this.GetType().Name];    // Load the actual type code
         }

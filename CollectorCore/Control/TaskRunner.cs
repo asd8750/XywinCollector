@@ -180,8 +180,6 @@ namespace CollectorCore
             TDef.ActiveTasks.AddOrUpdate(GetHashCode(), this, (key, value) => this); // Add this TaskRunner to the active list
             Status = RepCache.CreateTaskStatus(mc.MConfig.Name, TDef, this, TDef.StartTime, null);
 
-            CaptureDateTime = DateTime.Now;
-
             //  Prepare the default input DataTable based on the scheduled task definition
             //
             DefInfoList = InfoList.CreateInfoList(MC, TDef.Name, TDef.InfoListName);
@@ -212,6 +210,8 @@ namespace CollectorCore
         /// </summary>
         public void ExecuteTaskUnits()
         {
+            CaptureDateTime = DateTime.Now;
+
             State = TaskState.Running; // Mark as ready to execute
             EntryGate.ExecuteStart(); //Enqueue the very first TaskUnit in the task compilation
 
@@ -242,17 +242,17 @@ namespace CollectorCore
 
                             TargetBase curTrgt = curQry.GetTarget(trgtGrpRows,null); // Get the TargetBase object for the destination
 
-                            curQry.SubmitQuery(tskU, null, this.CaptureDateTime,trgtGrpRows);  // Submit this action to the target
-
                             using (TextSubstitution tsubQuery = new TextSubstitution(null /*tuBase.MC */, curQry.CnfQuery.QueryText, preLoadedValues)) //TODO:
                             {
                                 tsubQuery.Generate(qryStr =>
                                                        {
-                                                       TargetRequest tReq = new TargetRequest(tskU, curTrgt, qryStr);
-                                                       curQry.SubmitRequest(tReq, curTrgt, CaptureDateTime);
+                                                       TargetRequest tReq = new TargetRequest(tskU, curTrgt, qryStr, CaptureDateTime);
+                                                       curQry.SubmitRequest(tReq);
                                                        tskU.Counts.CountNewSubmit();
                                                        });
                             }
+
+                            preLoadedValues.RemoveAt(preLoadedValues.Count -1); // Remove the last entry "[Target]"
                         }
                     }
                 }

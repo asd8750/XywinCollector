@@ -17,11 +17,17 @@ namespace CollectorCore.Sql
 
         //  Methods
         //
-        public override void SubmitQuery(TaskUnit tuBase, TargetBase trgt, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
-        {
-            //  TODO: Add any special collections to the source text substitution collection
+        //public override void SubmitQuery(TaskUnit tuBase, TargetBase trgt, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
+        //{
+        //    //  TODO: Add any special collections to the source text substitution collection
+        //    base.SubmitQuery(tuBase, trgt, captureTime, trgtGrpRows);
+        //}
 
-            base.SubmitQuery(tuBase, trgt, captureTime, trgtGrpRows);
+        public override TargetBase GetTarget(List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
+        {
+
+
+            return base.GetTarget(trgtGrpRows, colNames);
         }
 
 
