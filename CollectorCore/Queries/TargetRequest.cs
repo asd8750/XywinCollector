@@ -25,13 +25,12 @@ namespace CollectorCore
         public TargetRequestState Status { get; set; }
 
         //public MonitorControl MC { get; private set; }
-        public TaskUnit RequestingTU { get; private set; }
-        //public TaskPhaseWorker RequestingWorker { get; private set; }
-        public TargetQueryBase TargetQuery; // Reference to the TargetQuery object defining this request
+        public TaskUnit RequestingTU { get; private set; }  // TaskUnit that submited this request
+        //public TargetQueryBase TargetQuery; // Reference to the TargetQuery object defining this request
+        public TargetBase Target; // Reference to target that will handle this request
 
         //  Query definition
         //
-        public TargetBase Target; // Reference to target that will handle this request
         public string QSrcText; // Final version of the query text to be submitted to the target
         public DateTime CaptureTime; // Requestor supplied time/date of information capture
 
@@ -49,7 +48,7 @@ namespace CollectorCore
 
         public string CurrentQueryText = ""; // Current query text being executed
         public object SingleResult = -1;
-        public Exception CaughtException = null;
+        public Exception CaughtException = null;  // Most recent exception caught by Target
         public int RequeueCount = 0; // Incremented each time the request is requeued
 
         //
@@ -73,7 +72,7 @@ namespace CollectorCore
             }
             RequestingTU = null; // Clear any references to common objects
             Target = null;
-            TargetQuery = null;
+            //TargetQuery = null;
             ResultSignature = null;
         }
 
@@ -81,12 +80,11 @@ namespace CollectorCore
         //
         //  Constructors
         //
-
         public TargetRequest(TaskUnit tskU, TargetBase target, string qrySrcStr, DateTime? captureTime = null)
             : this()
         {
             RequestingTU = tskU;
-            TargetQuery = tskU.TDStep.TargetQuery;
+            //TargetQuery = tskU.TDStep.TargetQuery;
             Target = target;
             QSrcText = qrySrcStr;
             TimeStart = DateTime.Now; // Start the timer when the object is created

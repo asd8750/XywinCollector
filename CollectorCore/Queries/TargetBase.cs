@@ -25,18 +25,31 @@ namespace CollectorCore
         //  Static Methods
         //
         // ==========================================================================================================
+        public static void PreloadTargetTypeCodes()
+        {
+            TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
+            List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof(TargetBase).Name);
+            foreach (Inventory_CodeList icl in allTrgtCodes)
+                TargetTypeCodes.TryAdd(icl.ItemName,
+                    icl.ItemCode);
+        }
+
+
         public static TargetBase GetTarget(MonitorControl mc, Type derivedTargetType, List<DvrGroupRow> trgtGrpRows, string[] colNames)
         {
+            if (derivedTargetType.Name == typeof(TargetBase).Name)
+                throw new ApplicationException("Trying to directly instatiate a TargetBase");
+
             //  Preload the Target type list the first time through this method
             //
-            if (TargetTypeCodes == null) //  PreloadTargetTypeCodes();
-            {
-                TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
-                List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof(TargetBase).Name);
-                foreach (Inventory_CodeList icl in allTrgtCodes)
-                    TargetTypeCodes.TryAdd(icl.ItemName,
-                        icl.ItemCode);
-            }
+            //if (TargetTypeCodes == null) //  PreloadTargetTypeCodes();
+            //{
+            //    TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
+            //    List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof(TargetBase).Name);
+            //    foreach (Inventory_CodeList icl in allTrgtCodes)
+            //        TargetTypeCodes.TryAdd(icl.ItemName,
+            //            icl.ItemCode);
+            //}
 
             string targetName = (string) trgtGrpRows[0][0]; // The first column is the target name
 
@@ -225,16 +238,6 @@ namespace CollectorCore
         {
             throw new NotImplementedException();
         }
-
-
-        //private static void PreloadTargetTypeCodes()
-        //{
-        //    TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
-        //    List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof (TargetBase).Name);
-        //    foreach (Inventory_CodeList icl in allTrgtCodes)
-        //        TargetTypeCodes.TryAdd(icl.ItemName,
-        //            icl.ItemCode);
-        //}
 
         // ==========================================================================================================
         //

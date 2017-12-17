@@ -25,8 +25,6 @@ namespace CollectorCore.Sql
 
         public override TargetBase GetTarget(List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
         {
-
-
             return base.GetTarget(trgtGrpRows, colNames);
         }
 

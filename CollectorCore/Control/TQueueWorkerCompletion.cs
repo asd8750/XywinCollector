@@ -24,7 +24,7 @@ namespace CollectorCore
         }
 
         public TQueueControllerCompletion()
-            : base() {}
+            : base() { }
     }
 
 
@@ -40,9 +40,9 @@ namespace CollectorCore
             return TQueueTaskCompletionStatus.Success;
         }
 
-        public override void FinishTQueue(TQueue tQueue) {}
+        public override void FinishTQueue(TQueue tQueue) { }
 
-        public override void LogRequestException(TargetRequest tReq) {}
+        public override void LogRequestException(TargetRequest tReq) { }
 
         public override TQueueTaskCompletionStatus ProcessTargetRequest(TargetRequest tReq)
         {
@@ -53,7 +53,7 @@ namespace CollectorCore
             return TQueueTaskCompletionStatus.Success;
         }
 
-        public TQueueWorkerCompletion(TQueueControllerBase tQueueCtl) : base(tQueueCtl) {}
+        public TQueueWorkerCompletion(TQueueControllerBase tQueueCtl) : base(tQueueCtl) { }
     }
 
 }

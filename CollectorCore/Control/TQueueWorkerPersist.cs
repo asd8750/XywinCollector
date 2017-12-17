@@ -28,7 +28,7 @@ namespace CollectorCore
         }
 
         public TQueueControllerPersist()
-            : base() {}
+            : base() { }
     }
 
 
@@ -64,7 +64,7 @@ namespace CollectorCore
 
         public override TQueueTaskCompletionStatus ProcessTargetRequest(TargetRequest tReq)
         {
-            TargetQueryBase trgtQuery;
+            //TargetQueryBase trgtQuery;
 
             try
             {
@@ -72,7 +72,7 @@ namespace CollectorCore
                 //
                 if ((tReq.ResultTable != null) && (tReq.ResultTable.Rows.Count > 0))
                 {
-                    trgtQuery = tReq.TargetQuery;
+                    //trgtQuery = tReq.TargetQuery;
                     tReq.CurrentQueryText = "";
 
                     //  Perform some validation checks on the result object
@@ -163,7 +163,7 @@ namespace CollectorCore
         //
         //  Constructor
         //
-        public TQueueWorkerPersist(TQueueControllerBase tQueueCtl) : base(tQueueCtl) {}
+        public TQueueWorkerPersist(TQueueControllerBase tQueueCtl) : base(tQueueCtl) { }
 
         public void Dispose()
         {

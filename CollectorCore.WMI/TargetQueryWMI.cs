@@ -12,22 +12,21 @@ namespace CollectorCore.WMI
     {
         //  Methods
         //
-        public override Type TargetType => typeof(TargetWMI);  // Requires a TargetWMI to connect to the destination
+        public override Type TargetType => typeof(TargetWMI); // Requires a TargetWMI to connect to the destination
 
-        public override void SubmitQuery(TaskUnit tuBase, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
-        {
-            //  TODO: Add any special collections to the source text substitution collection
+        //public override void SubmitQuery(TaskUnit tuBase, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
+        //{
+        //    //  TODO: Add any special collections to the source text substitution collection
 
-            base.SubmitQuery(tuBase,  captureTime, trgtGrpRows);
-        }
+        //    base.SubmitQuery(tuBase,  captureTime, trgtGrpRows);
+        //}
+
 
         //
         //  Constructors
         //
         public TargetQueryWMI(MonitorControl mc, ConfigQuery cnfQry) : base(mc, cnfQry) { }
 
-        public TargetQueryWMI()
-        {
-        }
+        public TargetQueryWMI() { }
     }
 }

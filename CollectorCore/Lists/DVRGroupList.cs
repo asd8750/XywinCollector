@@ -10,23 +10,32 @@ namespace CollectorCore
     public class DvrGroupRow
     {
         //private DvrGroupList _parentDvrList = null;
-        private List<string> _listOrdinal = null; 
+        private List<string> _listOrdinal = null;
+        private DataRowView _dvRow { get; set; }
 
         public bool IsFirst { get; set; }
         public bool IsLast { get; set; }
 
-        public DataRowView DvRow { get; private set; }
+        public bool ContainsColumnName(string colName) // Test if the row contains a specific column name
+        {
+            return _dvRow.Row.Table.Columns.Contains(colName);
+        }
+
 
         public object this[string colName]
-        { get { return DvRow[colName]; } } // Return the column value by name
+        {
+            get { return _dvRow[colName]; }
+        } // Return the column value by name
 
         public object this[int colOrdinal]
-        { get { return DvRow[_listOrdinal[colOrdinal]]; } }  // Return the column value by the revised position ordinal
+        {
+            get { return _dvRow[_listOrdinal[colOrdinal]]; }
+        } // Return the column value by the revised position ordinal
 
-        public DvrGroupRow(List<string> listOrdinal, DataRowView newDvRow, bool isFirst = false, bool isLast = false )
+        public DvrGroupRow(List<string> listOrdinal, DataRowView newDvRow, bool isFirst = false, bool isLast = false)
         {
             _listOrdinal = listOrdinal;
-            DvRow = newDvRow;
+            _dvRow = newDvRow;
             IsFirst = isFirst;
             IsLast = isLast;
         }
@@ -39,7 +48,6 @@ namespace CollectorCore
     public class DvrGroupList : IEnumerable<DvrGroupRow>, IDisposable
     {
         private DataTable _srcDataTable;
-        //public List<string> ListOrdinal { get; private set; }
 
         public string Name { get; set; }
         public List<string> ColumnNames { get; private set; }
@@ -54,7 +62,8 @@ namespace CollectorCore
 
             Type srcType = srcObj.GetType(); // Get the type of the input object
 
-            List<Type> INames = srcObj.GetType().GetInterfaces().ToList(); // Also, get the list of interfaces implemented
+            List<Type>
+                INames = srcObj.GetType().GetInterfaces().ToList(); // Also, get the list of interfaces implemented
 
             //  Dictionary object passed.  
             //  The key becomes the first column of the DataTable.
@@ -63,10 +72,12 @@ namespace CollectorCore
             if (INames.Any(x => x.Name == "IDictionary"))
             {
                 IDictionary objDict = srcObj as IDictionary; // Get a reference to the IDictionary class functions
-                List<Type> dicTypeNames = objDict.GetType().GetGenericArguments().ToList(); // Get Dictionary creation Types
+                List<Type> dicTypeNames =
+                    objDict.GetType().GetGenericArguments().ToList(); // Get Dictionary creation Types
 
                 if (dicTypeNames[0].Name != "String") // The "key" type must be string
-                    throw new ApplicationException(string.Format("ToDataTable: Dictionary key must be 'String', not {0}", dicTypeNames[0].Name));
+                    throw new ApplicationException(
+                        string.Format("ToDataTable: Dictionary key must be 'String', not {0}", dicTypeNames[0].Name));
 
                 //  Handle a dictionary value type of 'String' as one row.  Each 'key' is a column name
                 //
@@ -90,10 +101,12 @@ namespace CollectorCore
                 //  Handle a dictionary with object values.  Retrieved data will be from fields and properties of those objects.
                 //
                 else if ((dicTypeNames[1].IsClass) &&
-                         ((dicTypeNames[1].GetFields().Count() + (dicTypeNames[1].GetProperties().GetUpperBound(0) + 1)) > 0))
+                         ((dicTypeNames[1].GetFields().Count() +
+                           (dicTypeNames[1].GetProperties().GetUpperBound(0) + 1)) > 0))
                 {
                     Type valType = dicTypeNames[1];
-                    Dictionary<string, string> srcKind = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
+                    Dictionary<string, string> srcKind =
+                        new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
 
                     //  Define the columns in the table
                     //
@@ -113,7 +126,8 @@ namespace CollectorCore
                             rtnTable.Columns.Add(colName, valType.GetProperty(colName).PropertyType);
                         }
                         else
-                            throw new ApplicationException(string.Format("Column name '{0}' is not a Field or Property of '{1}'",
+                            throw new ApplicationException(string.Format(
+                                "Column name '{0}' is not a Field or Property of '{1}'",
                                 colName,
                                 valType.Name));
                     }
@@ -128,11 +142,13 @@ namespace CollectorCore
                             if (srcKind[col.ColumnName] == "Field")
                                 newRow[col.ColumnName] = valType.GetField(col.ColumnName).GetValue(objDict[key]);
                             else if (srcKind[col.ColumnName] == "Property")
-                                newRow[col.ColumnName] = valType.GetProperty(col.ColumnName).GetValue(objDict[key], null);
+                                newRow[col.ColumnName] =
+                                    valType.GetProperty(col.ColumnName).GetValue(objDict[key], null);
                             else if (srcKind[col.ColumnName] == "Label")
                                 newRow[col.ColumnName] = key;
                             else
-                                throw new ApplicationException(string.Format("Unknown srcKind: {0}", srcKind[col.ColumnName]));
+                                throw new ApplicationException(string.Format("Unknown srcKind: {0}",
+                                    srcKind[col.ColumnName]));
                         }
                         rtnTable.Rows.Add(newRow);
                     }
@@ -161,7 +177,8 @@ namespace CollectorCore
                     ((listType.GetFields().Count() + (listType.GetProperties().GetUpperBound(0) + 1)) > 0))
                 {
                     //Type valType = listType;
-                    Dictionary<string, string> srcKind = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
+                    Dictionary<string, string> srcKind =
+                        new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
 
                     //  Define the columns in the table
                     //
@@ -181,7 +198,8 @@ namespace CollectorCore
                             rtnTable.Columns.Add(colName, listType.GetProperty(colName).PropertyType);
                         }
                         else
-                            throw new ApplicationException(string.Format("Column name '{0}' is not a Field or Property of '{1}'",
+                            throw new ApplicationException(string.Format(
+                                "Column name '{0}' is not a Field or Property of '{1}'",
                                 colName,
                                 listType.Name));
                     }
@@ -201,7 +219,8 @@ namespace CollectorCore
                             else if (srcKind[col.ColumnName] == "Row")
                                 newRow[col.ColumnName] = idx;
                             else
-                                throw new ApplicationException(string.Format("Unknown srcKind: {0}", srcKind[col.ColumnName]));
+                                throw new ApplicationException(string.Format("Unknown srcKind: {0}",
+                                    srcKind[col.ColumnName]));
                         }
                         rtnTable.Rows.Add(newRow);
                     }
@@ -220,7 +239,7 @@ namespace CollectorCore
 
 
 
-        public IEnumerable<List<DvrGroupRow>> ByGroup(List<string> groupKeys, List<string> moreSortKeys = null )
+        public IEnumerable<List<DvrGroupRow>> ByGroup(List<string> groupKeys, List<string> moreSortKeys = null)
         {
             DataView sortedView = null; // DataView into the original DataTable
             DataTable grpTable = null; // DataTable of the distinct groups in the data table
@@ -233,10 +252,10 @@ namespace CollectorCore
             {
                 var groupKeysNotInList =
                     groupKeys.Where(
-                        t2 =>
-                            ColumnNames.All(
-                                t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) != 0))
-                             .ToList();
+                            t2 =>
+                                ColumnNames.All(
+                                    t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) != 0))
+                        .ToList();
                 if (groupKeysNotInList.Count > 0)
                     throw new ApplicationException(
                         string.Format("Grouping keys supplied not found in list: {0}",
@@ -244,11 +263,11 @@ namespace CollectorCore
             }
             else
             {
-                groupKeys = new List<string>() { ColumnNames.First() }; // Default grouping is not supplied
+                groupKeys = new List<string>() {ColumnNames.First()}; // Default grouping is not supplied
             }
 
             listOrdinal = new List<string>();
-            foreach(string grpCol in groupKeys)
+            foreach (string grpCol in groupKeys)
                 listOrdinal.Add(grpCol); // The grouping keys are the first in the new column order              
 
             //  Validate the sorting key list column name lists being supplied
@@ -257,10 +276,10 @@ namespace CollectorCore
             {
                 var sortColNamesNotInList =
                     moreSortKeys.Where(
-                        t2 =>
-                            ColumnNames.All(
-                                t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) != 0))
-                            .ToList();
+                            t2 =>
+                                ColumnNames.All(
+                                    t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) != 0))
+                        .ToList();
                 if (sortColNamesNotInList.Count > 0)
                     throw new ApplicationException(
                         string.Format("SortKey names supplied not found in list: {0}",
@@ -268,10 +287,10 @@ namespace CollectorCore
 
                 var sortColNamesInGrpList =
                     moreSortKeys.Where(
-                        t2 =>
-                            groupKeys.Any(
-                                t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) == 0))
-                            .ToList();
+                            t2 =>
+                                groupKeys.Any(
+                                    t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) == 0))
+                        .ToList();
                 if (sortColNamesInGrpList.Count > 0)
                     throw new ApplicationException(
                         string.Format("SortKey names cannot be in grouping list: {0}",
@@ -279,7 +298,7 @@ namespace CollectorCore
             }
             else
             {
-                moreSortKeys = new List<string>(){ }; // Default - no extra sort keys beyond the hroup keys
+                moreSortKeys = new List<string>() { }; // Default - no extra sort keys beyond the hroup keys
             }
 
             foreach (string srtCol in moreSortKeys)
@@ -297,7 +316,8 @@ namespace CollectorCore
             sortedView = _srcDataTable.DefaultView;
             sortedView.Sort = String.Join(",", fullSortKeyList.Select(x => (x + " ASC")).ToList());
 
-            grpTable = sortedView.ToTable(true, groupKeys.ToArray()); // Get the list of unique combinations in the grouping keys
+            grpTable = sortedView.ToTable(true,
+                groupKeys.ToArray()); // Get the list of unique combinations in the grouping keys
             grpList = grpTable.DefaultView;
             grpList.Sort = String.Join(",", groupKeys.Select(x => (x + " ASC")).ToList());
 
@@ -309,8 +329,9 @@ namespace CollectorCore
             {
                 bool allSame = false;
                 if (sIdx > 0)
-                    allSame = groupKeys.All(cName => sortedView[sIdx][cName].ToString() == grpTable.Rows[grpIdx][cName].ToString());
-                else 
+                    allSame = groupKeys.All(cName =>
+                        sortedView[sIdx][cName].ToString() == grpTable.Rows[grpIdx][cName].ToString());
+                else
                     allSame = true;
 
                 if (!allSame)
@@ -335,7 +356,8 @@ namespace CollectorCore
         {
             for (int _rIndex = 0; _rIndex < _srcDataTable.DefaultView.Count; _rIndex++)
             {
-                yield return new DvrGroupRow(ColumnNames, _srcDataTable.DefaultView[_rIndex], (_rIndex == 0), (_rIndex == (_srcDataTable.DefaultView.Count - 1)));
+                yield return new DvrGroupRow(ColumnNames, _srcDataTable.DefaultView[_rIndex], (_rIndex == 0),
+                    (_rIndex == (_srcDataTable.DefaultView.Count - 1)));
             }
         }
 
@@ -355,12 +377,10 @@ namespace CollectorCore
         }
 
         public DvrGroupList(string name, IDictionary objectList, List<string> colNames)
-            : this(name, Convert(name, objectList, colNames))
-        { }
+            : this(name, Convert(name, objectList, colNames)) { }
 
         public DvrGroupList(string name, IList objectList, List<string> colNames)
-            : this(name, Convert(name, objectList, colNames))
-        { }
+            : this(name, Convert(name, objectList, colNames)) { }
 
         public void Dispose()
         {

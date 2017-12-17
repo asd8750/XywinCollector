@@ -53,7 +53,7 @@ namespace CollectorCore
             for (int ci = PtnRoot.ActiveRows.Count - 1; ci >= 0; ci--)
             {
                 DvrGroupRow currentRow = ((DvrGroupRow) PtnRoot.ActiveRows[ci]);
-                if (currentRow.DvRow.Row.Table.Columns.Contains(valueName))
+                if (currentRow.ContainsColumnName(valueName))
                 {
                     retValue = currentRow[valueName].ToString();
                     break;

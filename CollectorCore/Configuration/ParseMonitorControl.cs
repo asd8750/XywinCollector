@@ -203,6 +203,8 @@ namespace CollectorCore
                 //
                 RepCache.LoadInventoryTargets();    // Load the list of inventory targets
 
+                TargetBase.PreloadTargetTypeCodes();  // Get all known Target types to date
+
                 //
                 //  SETTINGS -- Parse the global config setting information
                 //
