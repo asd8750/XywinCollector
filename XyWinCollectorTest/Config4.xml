@@ -21,7 +21,7 @@
       <provider name="CollectorCore.WMI" path="CollectorCore.WMI.dll" providerName="WMI" enabled="true" />
     </providers>
 		
-		<repository providerName="SQLServer" server="(Local)\SQL16" database="FSSqlServerStatusDev" />
+		<repository providerName="SQLServer" server="(Local)\SQL16" database="FSSV4" />
     <!-- <repository providerName="SQLServer" server="PBG1SQL01S514\SQL14" database="FSSqlServerStatusDev3" /> -->
     <!-- <repository providerName="SQLServer" server="PBG1SQL01V335\DBA_120_V335" database="FSSqlServerStatusV3" /> -->
 

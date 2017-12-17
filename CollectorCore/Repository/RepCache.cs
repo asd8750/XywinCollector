@@ -24,6 +24,8 @@ namespace CollectorCore
         public static RepDbControlBase RepDbConn = null;
         private static RepositoryDataContext _rdCtx;
 
+        public static List<Inventory_Target> InventoryTargets = null;  // List of all Inventory Targets
+
         //  Public Methods
         //
         public static void Open(string connString)
@@ -95,8 +97,7 @@ namespace CollectorCore
             else
                 trgtOpen.Exception = null;
 
-            InsertOnSubmitNoLock(trgtOpen,
-                true);
+            InsertOnSubmitNoLock(trgtOpen, true);
             return trgtOpen;
         }
 
@@ -115,31 +116,36 @@ namespace CollectorCore
                     openFailures,
                     ex);
 
-                List<Inventory_Target> tList = LoadInventoryTargets(trgt.Name,
-                    trgt.TypeCode);
-                if (tList.Count == 1)
+                Inventory_Target iTrgt = GetInventoryTarget(trgt.Code);
+                if (iTrgt == null)
+                    throw new ApplicationException("Cannot find Inventory.Targets");
+
+                //List<Inventory_Target> tList = LoadInventoryTargets(trgt.Name,
+                //    trgt.TypeCode);
+                //if (tList.Count == 1)
+                //{
+                //    Inventory_Target iTrgt = tList[0];
+
+                if (openFailures == 0)
                 {
-                    Inventory_Target iTrgt = tList[0];
-                    if (openFailures == 0)
+                    iTrgt.DateLastConnected = DateTime.Now;
+                    iTrgt.FailCount = 0;
+                    if ((iTrgt.DateLastFailure != null) && ((DateTime.Now - iTrgt.DateLastFailure).TotalDays > 15))
                     {
-                        iTrgt.DateLastConnected = DateTime.Now;
-                        iTrgt.FailCount = 0;
-                        if ((iTrgt.DateLastFailure != null) && ((DateTime.Now - iTrgt.DateLastFailure).TotalDays > 15))
-                        {
-                            iTrgt.LastException = null;
-                        }
-                    }
-                    else
-                    {
-                        iTrgt.DateLastFailure = DateTime.Now;
-                        iTrgt.FailCount += 1;
-                        if (ex != null)
-                        {
-                            SerializableException srlEx = new SerializableException(ex);
-                            iTrgt.LastException = srlEx.SerializedXML;
-                        }
+                        iTrgt.LastException = null;
                     }
                 }
+                else
+                {
+                    iTrgt.DateLastFailure = DateTime.Now;
+                    iTrgt.FailCount += 1;
+                    if (ex != null)
+                    {
+                        SerializableException srlEx = new SerializableException(ex);
+                        iTrgt.LastException = srlEx.SerializedXML;
+                    }
+                }
+                // }
 
                 return trgtOpen;
             }
@@ -432,17 +438,53 @@ namespace CollectorCore
         }
 
         // ----- Inventory_Targets -------
-        public static List<Inventory_Target> LoadInventoryTargets(string targetName, int targetTypeCode)
+        public static void LoadInventoryTargets()
         {
-            List<Inventory_Target> trgtList;
             lock (ccLock)
             {
-                trgtList = (from itrgt in _rdCtx.Inventory_Targets
-                    where itrgt.Type == targetTypeCode && itrgt.Name == targetName
-                    select itrgt).ToList();
+                if (InventoryTargets == null)
+                {
+                    InventoryTargets = (from itrgt in _rdCtx.Inventory_Targets
+                                select itrgt).ToList();
+                }
+            }
+        }
+
+        public static Inventory_Target GetInventoryTarget(string targetName, int targetTypeCode)
+        {
+            Inventory_Target trgtList;
+            lock (ccLock)
+            {
+                trgtList = InventoryTargets.FirstOrDefault(iv => (iv.Name == targetName) && (iv.Type == targetTypeCode));
             }
             return trgtList;
         }
+
+        public static Inventory_Target GetInventoryTarget(int targetCode)
+        {
+            Inventory_Target trgtList;
+            lock (ccLock)
+            {
+                trgtList = InventoryTargets.FirstOrDefault(iv => (iv.ID == targetCode));
+            }
+            return trgtList;
+        }
+
+        public static Inventory_Target CreateInventoryTarget(string name, int typeCode)
+        {
+            Inventory_Target iTrgt = new Inventory_Target();
+            iTrgt.Name = name;
+            iTrgt.Type = typeCode;
+            iTrgt.DateLastConnected = DateTime.Parse("1900-01-01");
+            iTrgt.DateLastFailure = DateTime.Parse("1900-01-01");
+            iTrgt.DateInserted = DateTime.Now;
+            iTrgt.FailCount = 0;
+            iTrgt.LastException = null;
+            RepCache.InsertOnSubmit(iTrgt, true); // Insert it at this time
+            InventoryTargets.Add(iTrgt);
+            return iTrgt;
+        }
+
 
 
         #endregion Data Context Methods

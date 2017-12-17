@@ -144,8 +144,6 @@ namespace CollectorCore
 
         public SortedDictionary<int,TaskUnit> TaskUnitList = new SortedDictionary<int, TaskUnit>();  // List of TaskUnits that define this TaskRunner's work
 
-        //public int GetNextTDQSeqGates => _nxtTDQGates--;
-
         //
         //  Methods
         //
@@ -183,8 +181,6 @@ namespace CollectorCore
             TDef.ActiveTasks.AddOrUpdate(GetHashCode(), this, (key, value) => this); // Add this TaskRunner to the active list
             Status = RepCache.CreateTaskStatus(mc.MConfig.Name, TDef, this, TDef.StartTime, null);
 
-            CaptureDateTime = DateTime.Now;
-
             //  Prepare the default input DataTable based on the scheduled task definition
             //
             DefInfoList = InfoList.CreateInfoList(MC, TDef.Name, TDef.InfoListName);
@@ -215,31 +211,29 @@ namespace CollectorCore
         /// </summary>
         public void ExecuteTaskUnits()
         {
+            CaptureDateTime = DateTime.Now;
+
             State = TaskState.Running; // Mark as ready to execute
             EntryGate.ExecuteStart(); //Enqueue the very first TaskUnit in the task compilation
-            
 
-            for (TaskUnit curTU = DeQueueTU(); curTU != null; curTU = DeQueueTU())
+            for (TaskUnit tskU = DeQueueTU(); tskU != null; tskU = DeQueueTU())
             {
-               // TaskUnit tuCopy = curTU;
-
+                // TaskUnit tuCopy = curTU;
                 //TODO: Run the Query
 
-                if (curTU.TDStep != null)
+                if (tskU.TDStep != null)
                 {
-
                     List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>()
                     {
                         new PreLoadValueCollectionItem(){Name="[MC]", RowList=this.MC.VcMonitorControl},
-                       // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
-                       // new PreLoadValueCollectionItem(){Name="[Target]",RowList=trgtGrpRows}
+                        // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
+                        // new PreLoadValueCollectionItem(){Name="[Target]",RowList=trgtGrpRows}
                     };
 
-                    TargetQueryBase curQry = curTU.TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
+                    TargetQueryBase curQry = tskU.TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
 
                     //  Now pass the query to the collection of targets
                     //
-                    //DataTable vtrgtList = defInfoList.ValueCollection;
                     using (DvrGroupList trgtList = new DvrGroupList("[Target]", DefInfoList.ValueCollection))
                     {
                         foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList()))  // TODO: add InfoList
@@ -249,24 +243,24 @@ namespace CollectorCore
 
                             TargetBase curTrgt = curQry.GetTarget(trgtGrpRows,null); // Get the TargetBase object for the destination
 
-                            curQry.SubmitQuery(curTU, null, this.CaptureDateTime,trgtGrpRows);  // Submit this action to the target
-
                             using (TextSubstitution tsubQuery = new TextSubstitution(null /*tuBase.MC */, curQry.CnfQuery.QueryText, preLoadedValues)) //TODO:
                             {
-                                tsubQuery.Generate(qryStr => { InitiateQueryToTarget(curTU, curTrgt, qryStr, this.CaptureDateTime); });
+                                tsubQuery.Generate(qryStr =>
+                                                       {
+                                                       TargetRequest tReq = new TargetRequest(tskU, curTrgt, qryStr, CaptureDateTime);
+                                                       curQry.SubmitRequest(tReq);
+                                                       tskU.Counts.CountNewSubmit();
+                                                       });
                             }
 
-                            //trgt.SubmitQuery(this, tuCopy, trgtGrpRows, CaptureDateTime);
-                            //TargetQueryBase trgtQry = trgt.GetTargetQueryObj();  //TODO: Write method
-                            //trgtQry.SubmitQuery(tuCopy, CaptureDateTime, trgtGrpRows); //TODO: write method
-                            //trgtQry.SubmitQuery(tuCopy, trgt, CaptureDateTime, trgtGrpRows);
+                            preLoadedValues.RemoveAt(preLoadedValues.Count -1); // Remove the last entry "[Target]"
                         }
                     }
                 }
 
-                curTU.Counts.Close();
+                tskU.Counts.Close();
 
-                curTU.ExecuteFinish();
+                tskU.ExecuteFinish(); 
             }
 
             if (CompletionCount != TaskUnitList.Count)
