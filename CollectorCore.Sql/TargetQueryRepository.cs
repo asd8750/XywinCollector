@@ -11,12 +11,12 @@ namespace CollectorCore.Repository
         public override Type TargetType => typeof(TargetSql);  // Requires a TargetSql to connect to the destination
 
 
-        public override void SubmitQuery(TaskUnit tuBase, TargetBase trgt, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
-        {
-            //  TODO: Add any special collections to the source text substitution collection
+        //public override void SubmitQuery(TaskUnit tuBase, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
+        //{
+        //    //  TODO: Add any special collections to the source text substitution collection
 
-            base.SubmitQuery(tuBase, trgt, captureTime, trgtGrpRows);
-        }
+        //    base.SubmitQuery(tuBase,  captureTime, trgtGrpRows);
+        //}
 
 
         //

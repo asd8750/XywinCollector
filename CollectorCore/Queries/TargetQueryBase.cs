@@ -87,9 +87,9 @@ namespace CollectorCore
         //}
 
         public virtual void SubmitQuery(TaskUnit tskU, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
-        { }
+        //{ }
 
-        public virtual void SubmitQuery(TaskUnit tuBase, TargetBase trgt, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
+        //public virtual void SubmitQuery(TaskUnit tuBase, TargetBase trgt, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
         {
             string querySourceStr = CnfQuery.QueryText;
 
@@ -103,20 +103,20 @@ namespace CollectorCore
                  */
             };
 
-            using (TextSubstitution tsubQuery = new TextSubstitution(null /*tuBase.MC */, CnfQuery.QueryText, preLoadedValues)) //TODO:
+            using (TextSubstitution tsubQuery = new TextSubstitution(tskU.TRun.MC, CnfQuery.QueryText, preLoadedValues)) //TODO:
             {
-                tsubQuery.Generate(qryStr => { InitiateQueryToTarget(tuBase, trgt, qryStr, captureTime); });
+                tsubQuery.Generate(qryStr => { InitiateQueryToTarget(tskU, null, qryStr, captureTime); }); //TODO: !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
             }
         }
 
         //  
         //  Build the TargetRequest object and submit it to the target for processing
         //
-        public void InitiateQueryToTarget(TaskUnit tuBase, TargetBase trgt, string qrySourceStr, DateTime captureTime)
+        public void InitiateQueryToTarget(TaskUnit tskU, TargetBase trgt, string qrySourceStr, DateTime captureTime)
         {
-            TargetRequest tReq = new TargetRequest(tuBase, this, trgt, qrySourceStr, captureTime);
+            TargetRequest tReq = new TargetRequest(tskU, this, trgt, qrySourceStr, captureTime);
 
-            Interlocked.Increment(ref tuBase.Counts.CountSubmitted);
+            Interlocked.Increment(ref tskU.Counts.CountSubmitted);
 
             //TaskTargetQueryContext ttqCtx = tuBase.ActiveRequestsByQuery.AddOrUpdate(this,
             //    new TaskTargetQueryContext(),
@@ -156,17 +156,11 @@ namespace CollectorCore
         public TargetQueryBase(MonitorControl mc, ConfigQuery cnfQry)
         {
             CnfQuery = cnfQry; // Save the ref to the parsed query config info
-
-            //  Fetch/cache the associated TableDef object for persisting data
-            //
-            //SchemaName = mc.GetSchemaName(cnfQry.PersistScope);
-            //TableName = mc.GetTableName(CnfQuery);
-
         }
 
         public TargetQueryBase()
         {
-           // TargetList = string.Empty;
+            ;
         }
     }
 

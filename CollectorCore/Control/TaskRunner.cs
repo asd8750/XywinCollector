@@ -35,6 +35,7 @@ namespace CollectorCore
 
         public bool IsOpen { get; set; } // If true, these counters are still updateable
 
+        public int CountQueued = 0; // Number of commands queued for target submission
         public int CountSubmitted = 0; // Total queries submitted
         public int CountCompleted = 0; // Total queries completed (success or fail)
         public int CountErrored = 0; // Number of queries that returned errors
@@ -162,7 +163,7 @@ namespace CollectorCore
 
 
         /// <summary>
-        /// Compile this task into a TaskRunner object and execute the task components
+        /// Prepare the TaskRunner object for execution, then pass control to the task hierarchy execution
         /// </summary>
         public void ExecuteTaskRunner(MonitorControl mc)
         {
@@ -237,7 +238,7 @@ namespace CollectorCore
                             //TargetBase trgt = TargetBase.GetTarget(MC, tuCopy.CnfQry.ProviderName,
                             //    trgtGrpRows[0][firstGroupKey].ToString(), null);  // Target name is the first column in the first row
 
-                            curTU.TDStep.TargetQuery.SubmitQuery(curTU, null, this.CaptureDateTime,trgtGrpRows);  // Submit this action to the target
+                            curTU.TDStep.TargetQuery.SubmitQuery(curTU, this.CaptureDateTime, trgtGrpRows);  // Submit this action to the target
 
                             //trgt.SubmitQuery(this, tuCopy, trgtGrpRows, CaptureDateTime);
                             //TargetQueryBase trgtQry = trgt.GetTargetQueryObj();  //TODO: Write method

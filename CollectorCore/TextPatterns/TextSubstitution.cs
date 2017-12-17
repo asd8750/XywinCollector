@@ -33,6 +33,11 @@ namespace CollectorCore
             StringBuilder processResult = PtnRoot.Generate(processQuery, funcGetValue);  // Now call the pattern's compiled Generate method to walk the compile tree
         }
 
+        //public void Generate(Action<string> processQuery, Func<string, string, string> funcGetValue)
+        //{
+        //    StringBuilder processResult = PtnRoot.Generate(processQuery, funcGetValue);  // Now call the pattern's compiled Generate method to walk the compile tree
+        //}
+
 
 
         /// <summary>
