@@ -43,7 +43,7 @@ namespace CollectorCore
             }
         }
 
-        public void CountCompletion(bool isSuccessful, Int64 rowsReturned)
+        public bool CountCompletion(bool isSuccessful, Int64 rowsReturned)
         {
             lock (CLock)
             {
@@ -53,6 +53,7 @@ namespace CollectorCore
                 if (rowsReturned == 0) ++CountEmpty; // Add to empty count if no rows returned
                 CountRows += rowsReturned; // Add to total row count
                 ++CountCompleted; // Add to completion count
+                return (CountCompleted >= CountSubmitted);
             }
         }
 

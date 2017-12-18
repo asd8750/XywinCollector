@@ -37,32 +37,35 @@ namespace CollectorCore
         //  TaskRunner identity and state information
         //
         public string Name; // Task unit name
-        public TaskState State { get; set; } // TaskRunner active state
         public int Seq { get; private set; } // TaskRunner sequence, 
 
-        public TaskDefinition TskDef; // TaskContext associated with these TaskUnits
         public MonitorControl MC { get; private set; }  // Reference to the MonitorControl structure
+        public TaskDefinition TskDef; // TaskContext associated with these TaskUnits
 
- 
+        public DateTime CaptureDateTime { get; private set; }  // Date-time of the start of this work task
+        public InfoList DefInfoList = null; // the InfoList holding the target list
+
         //  Execution information
         //
-        public object TRLock = new object(); // Object used for lock synchronizing
+        public TaskState State { get; set; } // TaskRunner active state
         public Thread WorkThread = null;
         public TaskStatus Status = null; // Status record for databaase
-        public TUCounters TotalCounts = new TUCounters();  // Global task counters, updated when individual sub-TaskUnits complete    
 
-        public InfoList DefInfoList = null; // the InfoList holding the target list
-        public int CompletionCount = 0; // Number of TaskUnits that have completed work
-
-        public DateTime CaptureDateTime { get; private set; }
-
+        public object TRLock = new object(); // Object used for lock synchronizing
         public ConcurrentQueue<TaskUnit> TUQueue = new ConcurrentQueue<TaskUnit>(); // Queue of TaskUnits ready for immediate execution
+
+        //  Task results
+        //
+        public TUCounters TotalCounts = new TUCounters();  // Global task counters, updated when individual sub-TaskUnits complete    
+        public int TUCreated= 0; // Number of TaskUnits created for this task
+        public int TUCompleted = 0; // Number of TaskUnits that have completed work
 
 
         //  Compilation properties
         //
         private int _nxtTDQ = 1; // Next TaskDefQuery sequence in this TaskRunner -- Set to zero for each new TaskRunner - Increases by one per TaskDefQuery
         private int _nxtTDQGates = -1; // Used to track phase start/end TaskGates -- Decrements by one -- all less than zero
+
         public TaskUnit EntryGate { get; private set; }
         public TaskUnit ExitGate { get; private set; }
 
@@ -184,7 +187,7 @@ namespace CollectorCore
                 tskU.ExecuteFinish(); 
             }
 
-            if (CompletionCount != TaskUnitList.Count)
+            if (TUCompleted != TaskUnitList.Count)
                 throw new ApplicationException("Completion count is different from task count");
         }
 

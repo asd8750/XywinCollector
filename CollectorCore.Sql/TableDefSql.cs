@@ -98,9 +98,14 @@ namespace CollectorCore.Sql
                         needComma = true;
                     }
                     sbCmd.AppendLine(
-                        ") WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF" +
+                        ") WITH (PAD_INDEX = OFF" +
+                        ", STATISTICS_NORECOMPUTE = OFF" +
+                        ", SORT_IN_TEMPDB = OFF" +
                         ", DATA_COMPRESSION = PAGE" +
-                        ", DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY] \n");
+                        ", DROP_EXISTING = OFF" +
+                        ", ONLINE = OFF" +
+                        ", ALLOW_ROW_LOCKS = ON" +
+                        ", ALLOW_PAGE_LOCKS = ON) ON [PRIMARY] \n");
 
                     if (cfi.IsPrimaryKey)
                         sqlCreateIndex = sbCmd.ToString() + sqlCreateIndex;
