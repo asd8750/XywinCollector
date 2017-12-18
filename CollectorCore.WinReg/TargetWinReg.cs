@@ -24,13 +24,11 @@ namespace CollectorCore.WinReg
 
         //  Constructors
         //
-        public TargetWinReg(string name, ALCredential credential, int maxOpenAttempts)
-            : base(name,
-                   credential,
-                   maxOpenAttempts)
+        public TargetWinReg(string targetName, List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
+            : base(targetName, trgtGrpRows, colNames)
         {
-            if (credential == null)
-                Credential = new ALCredential(ALCredentialType.ADPassThrough);
+            //if (credential == null)
+            //    Credential = new ALCredential(ALCredentialType.ADPassThrough);
         }
 
         public TargetWinReg() 

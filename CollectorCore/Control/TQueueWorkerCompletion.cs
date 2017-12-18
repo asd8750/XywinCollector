@@ -46,10 +46,7 @@ namespace CollectorCore
 
         public override TQueueTaskCompletionStatus ProcessTargetRequest(TargetRequest tReq)
         {
-            tReq.TargetQuery.CompleteQueryToTarget(tReq); // Perform final TargetQuery completion tasks
-            RepCache.StoreLoggingRequestException(tReq); // Store any captured exceptions to the logging table
-            tReq.CloseRequest(); //  Release all resources tied to the TargetRequest
-
+            tReq.CompleteRequest(); // Perform final TargetQuery completion tasks
             return TQueueTaskCompletionStatus.Success;
         }
 

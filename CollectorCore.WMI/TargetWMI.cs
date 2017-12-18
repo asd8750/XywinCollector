@@ -17,6 +17,7 @@ namespace CollectorCore.WMI
     {
         public ManagementScope wmiScope = null;
 
+        private ALCredential Credential;
         //public override bool IsOpen { get; protected set; }
 
         //
@@ -517,13 +518,11 @@ namespace CollectorCore.WMI
 
         //  Constructors
         //
-        public TargetWMI(string name, ALCredential credential, int maxOpenAttempts)
-            : base(name,
-                   credential,
-                   maxOpenAttempts)
+        public TargetWMI(string targetName, List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
+            : base(targetName,trgtGrpRows, colNames)
         {
-            if (credential == null)
-                Credential = new ALCredential(ALCredentialType.ADPassThrough);
+            //if (credential == null)
+            //    Credential = new ALCredential(ALCredentialType.ADPassThrough);
         }
 
         public TargetWMI() 

@@ -54,8 +54,9 @@ namespace CollectorCore
         //
         //  Methods
         //
-        public void CloseRequest()
+        public void CompleteRequest()
         {
+            if (this.CaughtException != null) RepCache.StoreLoggingRequestException(this); // Store any captured exceptions to the logging table
             Dispose(); // Explicit Dispose to free up memory faster
         }
 

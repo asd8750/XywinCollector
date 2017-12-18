@@ -35,21 +35,11 @@ namespace CollectorCore
         }
 
 
-        public static TargetBase GetTarget(MonitorControl mc, Type derivedTargetType, List<DvrGroupRow> trgtGrpRows, string[] colNames)
+        public static TargetBase GetTarget(MonitorControl mc, Type derivedTargetType, List<DvrGroupRow> trgtGrpRows,
+            string[] colNames)
         {
             if (derivedTargetType.Name == typeof(TargetBase).Name)
                 throw new ApplicationException("Trying to directly instatiate a TargetBase");
-
-            //  Preload the Target type list the first time through this method
-            //
-            //if (TargetTypeCodes == null) //  PreloadTargetTypeCodes();
-            //{
-            //    TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
-            //    List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof(TargetBase).Name);
-            //    foreach (Inventory_CodeList icl in allTrgtCodes)
-            //        TargetTypeCodes.TryAdd(icl.ItemName,
-            //            icl.ItemCode);
-            //}
 
             string targetName = (string) trgtGrpRows[0][0]; // The first column is the target name
 
@@ -62,7 +52,8 @@ namespace CollectorCore
                     targetName,
                     // Anonymous function to instantiate the needed Target.  
                     () => (TargetBase) Activator.CreateInstance(derivedTargetType,
-                        new object[]{
+                        new object[]
+                        {
                             targetName,
                             trgtGrpRows,
                             colNames
@@ -121,13 +112,14 @@ namespace CollectorCore
         //  Public properties
         //
         public string Name { get; protected set; } // Target name
+
         public int Code { get; protected set; } // Target specific code number
         public TargetState Status = TargetState.Idle; // Target status
-        //public ALCredential Credential { get; protected set; } // Target credentials
 
         //  Target Status
         //
         public int OpenFailures { get; protected set; }
+
         public bool IsTargetUnreachable = false;
 
         public Exception LastException = null;
@@ -135,6 +127,7 @@ namespace CollectorCore
         //  Private properties
         //
         private int _maxOpenAttempts = 1; // Max number of open attempts
+
         protected Logging_TargetOpen OpenStatusRecord = null;
 
         //
@@ -143,7 +136,8 @@ namespace CollectorCore
             get
             {
                 if (!TargetTypeCodes.ContainsKey(this.GetType().Name))
-                    throw new ApplicationException(string.Format("No TargetTypeCode defined for '{0}'", this.GetType().Name));
+                    throw new ApplicationException(string.Format("No TargetTypeCode defined for '{0}'",
+                        this.GetType().Name));
                 return TargetTypeCodes[this.GetType().Name];
             }
         }
@@ -159,6 +153,24 @@ namespace CollectorCore
         //  Methods
         //
         // ======================================================================================================
+
+        /// <summary>
+        /// OpenImplSpecific performs any target implementation specific tasks required when opening this target
+        /// </summary>
+        /// <returns>boolean true value is successful</returns>
+        protected virtual bool OpenImplSpecific()
+        {
+            throw new NotImplementedException();
+        }
+
+        public virtual void Close() { }
+
+        public virtual void SubmitQuery(TargetRequest tReq)
+        {
+            throw new NotImplementedException();
+        }
+
+
 
         public virtual TQueueTaskCompletionStatus Open()
         {
@@ -186,7 +198,7 @@ namespace CollectorCore
                 {
                     IsTargetUnreachable = true;
                     LastException = new ApplicationException(string.Format("{0} \"{1}\" now unreachable",
-                        GetType().Name, Name),
+                            GetType().Name, Name),
                         LastException);
                 }
             }
@@ -210,29 +222,6 @@ namespace CollectorCore
         }
 
 
-        /// <summary>
-        /// OpenImplSpecific performs any target implementation specific tasks required when opening this target
-        /// </summary>
-        /// <returns>boolean true value is successful</returns>
-        protected virtual bool OpenImplSpecific()
-        {
-            throw new NotImplementedException();
-        }
-
-        public virtual void Close()
-        {
-            //OpenFailures = 0;
-        }
-
-        //public TargetBase Copy()
-        //{
-        //    return (TargetBase) this.MemberwiseClone();
-        //}
-
-        public virtual void SubmitQuery(TargetRequest tReq)
-        {
-            //TODO: tReq.RequestingTU.WorkQueueCtl.EnqueueRequest(tReq);
-        }
 
         public virtual TQueueTaskCompletionStatus ExecuteTargetRequest(TargetRequest tReq)
         {
@@ -245,12 +234,10 @@ namespace CollectorCore
         //
         // ==========================================================================================================
         public TargetBase(string targetName, List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
-        //public TargetBase(string name, ALCredential credential, int maxOpenAttempts)
+            //public TargetBase(string name, ALCredential credential, int maxOpenAttempts)
             : base()
         {
             Name = targetName;
-            //Credential = credential;
-            //_maxOpenAttempts = maxOpenAttempts;
 
             IsOpen = false;
 
@@ -263,7 +250,8 @@ namespace CollectorCore
                 List<Inventory_CodeList> clTargetSql = RepCache.LoadInventoryCodelists(this.GetType().BaseType.Name,
                     this.GetType().Name);
                 if (clTargetSql.Count != 1)
-                    throw new ApplicationException(string.Format("Cannot load CodeList for [{0}] {1}", this.GetType().BaseType.Name,
+                    throw new ApplicationException(string.Format("Cannot load CodeList for [{0}] {1}",
+                        this.GetType().BaseType.Name,
                         this.GetType().Name));
                 TargetTypeCodes.TryAdd(this.GetType().Name,
                     trgtTypeCode); // Add the new type code to our operational list
@@ -272,9 +260,7 @@ namespace CollectorCore
             //  Does this target already exist in our inventory?  If not, create a new one
             //
             Inventory_Target iTrgt = RepCache.GetInventoryTarget(targetName, trgtTypeCode);
-            //List<Inventory_Target> ivTargets = RepCache.LoadInventoryTargets(targetName,
-            //    trgtTypeCode);
-            //if (ivTargets.Count == 0)
+
             if (iTrgt == null)
             {
                 iTrgt = RepCache.CreateInventoryTarget(targetName, trgtTypeCode);
