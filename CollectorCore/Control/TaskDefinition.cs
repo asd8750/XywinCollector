@@ -47,18 +47,6 @@ namespace CollectorCore
         public SortedList<int, TaskDefinitionStep> PreQuelTDQ = new SortedList<int, TaskDefinitionStep>();
         public SortedList<int, TaskDefinitionStep> SequelTDQ = new SortedList<int, TaskDefinitionStep>();
 
-
-        //public string SchemaName
-        //{
-        //    get { return TCnfQuery.SchemaName; }
-        //}
-
-        //public string TableNameName
-        //{
-        //    get { return TCnfQuery.TableName; }
-        //}
-
-
         /// <summary>
         /// TaskDefQuery Constructor 
         /// </summary>

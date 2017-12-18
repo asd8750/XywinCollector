@@ -13,7 +13,7 @@ namespace CollectorCore
     public enum TaskUnitState
     {
         Pending = 0, // Waiting for preceding steps to be completed
-        --Initializing, // This step is being prepared to execute ASAP
+        //Initializing, // This step is being prepared to execute ASAP
         Starting, // TaskUnit activated and is preparing to do work
         Running, // Activities have been queued, waiting for completion
         Stopping, // TaskUnit activities have completed, cleaning up before passing control to the next task unit
@@ -61,7 +61,7 @@ namespace CollectorCore
 
         //  Methods
         //
-        public void ExecuteStart()
+        public void TaskUnitExecute()
         {
             //  Make a note that the preceding TaskUnit has completed
             //
@@ -79,17 +79,57 @@ namespace CollectorCore
         }
 
 
-        public void ExecuteFinish()
+        public void TaskUnitSubmitRequests()
         {
-            bool FlgCompleted = false;
-            lock (TRun.TRLock)
+            List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>() {
+                        new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = TRun.MC.VcMonitorControl },
+                        // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
+                    };
+            TargetQueryBase curQry = TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
+
+            //  Now pass the query to the collection of targets
+            //
+            using (DvrGroupList trgtList = new DvrGroupList("[Target]", TRun.DefInfoList.ValueCollection))
             {
-                if (FlgCompleted = (State == TaskUnitState.Running))
+                foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
                 {
-                    State = TaskUnitState.Stopping;
+                    preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
+                    //string firstGroupKey = trgtList.ColumnNames[0];
+
+                    TargetBase curTrgt = curQry.GetTarget(trgtGrpRows, null); // Get the TargetBase object for the destination
+
+                    using (TextSubstitution tsubQuery = new TextSubstitution(TRun.MC, curQry.CnfQuery.QueryText, preLoadedValues))
+                    {
+                        tsubQuery.Generate(qryStr =>
+                        {
+                            TargetRequest tReq = new TargetRequest(this, curTrgt, qryStr, TRun.CaptureDateTime);
+                            Counts.CountNewTargets();
+                            curQry.SubmitRequest(tReq);
+                        });
+                    }
+
+                    preLoadedValues.RemoveAt(preLoadedValues.Count - 1); // Remove the last entry "[Target]"
                 }
             }
 
+        }
+
+
+        public void TaskUnitCompleted()
+        {
+            bool FlgCompleted = false;
+
+            lock (TRun.TRLock)
+            {
+                FlgCompleted = (State == TaskUnitState.Running);
+                if (FlgCompleted)
+                {
+                    State = TaskUnitState.Stopping;  // Make a note that this TaskUnit is stopping and needs to perform final cleanup.
+                }
+            }
+
+            //  If this TaskUnit is marked as "Stopping"< perfom needed completion tasks and check for subsequen TaskUnits
+            //
             if (FlgCompleted)
             {
                 //  Record this tasks results
@@ -102,16 +142,20 @@ namespace CollectorCore
                 {
                     if (nxtTU.PrecedingGates.ContainsKey(Seq))
                     {
-                        int cmplCnt = Interlocked.Increment(ref nxtTU.PrecedingCompletionCount); // Increment th next task's preceding task completion count
+                        int cmplCnt = Interlocked.Increment(ref nxtTU.PrecedingCompletionCount); // Increment the next task's preceding task completion count
 
-                        if (cmplCnt > nxtTU.PrecedingGates.Count) // Did we exceed the max?
-                            throw new ApplicationException("Incremented PrecedingCompletionCount too high");
+                        if (cmplCnt >= nxtTU.PrecedingGates.Count) // Did we exceed the max?
+                        {
+                            if (cmplCnt == nxtTU.PrecedingGates.Count)
+                                nxtTU.TaskUnitExecute(); // Fire off the next task if it is ready
+                            else
+                                throw new ApplicationException("Incremented PrecedingCompletionCount too high");
+                        }
                     }
                     else
                     {
                         throw new ApplicationException("Cannot find precedingTU in our PrecedingGates collection");
                     }
-                    nxtTU.ExecuteStart(); // Fire off the next task if it is ready
                 }
 
                 Interlocked.Increment(ref TRun.TUCompleted); // Count this TaskUnit completed
@@ -146,96 +190,5 @@ namespace CollectorCore
             }
         }
     }
-
-
-    ///// <summary>
-    ///// TaskUnit -- A unit of work performed by the task.  One query running within a single phase.
-    ///// </summary>
-    //public class TaskUnitWork : TaskUnitBase
-    //{
-    //    public TaskDefQuery TDefQry { get; protected set; }
-
-    //    public int GatePreceding = null;
-    //    public TaskUnitGate GateFollowing = null;
-
-    //    //public override void ProcessTaskUnit()
-    //    //{
-    //    //    State = TaskState.Running;
-
-    //    //    // Call the ProcessTaskWorker(this)
-    //    //    // Mark completed
-    //    //    // Wait for work here?
-    //    //}
-
-
-    //    /// <summary>
-    //    /// This method is invoked when each query is submitted to a Target
-    //    /// </summary>
-    //    public void CountWorkStart()
-    //    {
-    //        //lock (TULock)
-    //        {
-    //            if (Counts.Open)
-    //                Counts.CountSubmitted++;  // Increment the work started counter
-    //            else
-    //                throw new ApplicationException("Attempt to incement CountSubmitted after task is closed");
-    //        }
-    //    }
-
-    //    //public override void MarkComplete(TaskUnitBase taskCompleted)
-    //    //{
-    //    //    State = TaskState.Completed;
-    //    //    TrCtl.MarkTaskUnitComplete(this); // Have the controller perform the completion tasks.
-    //    //    //NextGates.ForEach(ng => { ng.MarkComplete(this); });
-    //    //    //NextGate.MarkComplete(this); // Mark this task complete in the following gate
-    //    //}
-
-    //    public TaskUnitWork(TaskRunner tuCtl, string name, ConfigQuery cnfQuery, TaskPhase phase) : base(tuCtl, name)
-    //    {
-    //        Phase = phase;  // Save this query's phase name
-    //        TaskQuery = cnfQuery;
-    //    }
-    //}
-
-
-    /// <summary>
-    /// This TaskUnit prevents the scheduler from executing TasksAfter until all preceeding tasks are completed.
-    /// </summary>
-    //public class TaskUnitGate : TaskUnitBase
-    //{
-    //    public int CompletedCount = 0;   // Number of preceeding tasks completed
-    //    public List<TaskUnitWork> TasksPreceding = new List<TaskUnitWork>();
-    //    public List<TaskUnitWork> TasksFollowing = new List<TaskUnitWork>(); 
-
-    //    //public override void ProcessTaskUnit()
-    //    //{
-    //    //    foreach (TaskUnitBase tUnit in TasksFollowing)
-    //    //    {
-    //    //        //TUCtl.ScheduleTaskUnit(tUnit);
-    //    //    }
-    //    //}
-
-
-    //    //public override void MarkComplete(TaskUnitBase taskCompleted)
-    //    //{
-    //    //    //lock (TULock) 
-    //    //    {
-    //    //        // Transfer the task count to the gate
-
-    //    //        /*
-    //    //        ++CompletedCount; // Add to the completion count
-    //    //        if (CompletedCount > TasksBefore.Count)
-    //    //            throw new ApplicationException("TaskUnitGate; Negative CompletedCount");
-    //    //        else if (CompletedCount == TasksBefore.Count)
-    //    //        {
-    //    //            Status = TaskState.Completed;
-    //    //            TUCtl.ScheduleTaskUnit(this);  // Mark this task completed
-    //    //        }
-    //    //         */
-    //    //    }
-    //    //}
-
-    //    public TaskUnitGate(TaskRunner tuCtl, string name) : base(tuCtl, name) { }
-    //}
 
 }

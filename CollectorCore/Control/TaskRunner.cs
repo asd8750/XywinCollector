@@ -57,7 +57,6 @@ namespace CollectorCore
         //  Task results
         //
         public TUCounters TotalCounts = new TUCounters();  // Global task counters, updated when individual sub-TaskUnits complete    
-        public int TUCreated= 0; // Number of TaskUnits created for this task
         public int TUCompleted = 0; // Number of TaskUnits that have completed work
 
 
@@ -83,6 +82,8 @@ namespace CollectorCore
         {
             TaskUnit tu = null;
             TUQueue.TryDequeue(out tu); // Remove a TaskUnit from the execution queue
+            if ((tu != null) && (tu.State != TaskUnitState.Starting))
+                throw new ApplicationException("TaskUnit is not in Starting state");
             return tu; // Return it to the user
         }
 
@@ -140,8 +141,8 @@ namespace CollectorCore
         {
             CaptureDateTime = DateTime.Now;
 
-            State = TaskState.Running; // Mark as ready to execute
-            EntryGate.ExecuteStart(); //Enqueue the very first TaskUnit in the task compilation
+            State = TaskState.Running; // Mark TaskRunner as ready to execute
+            EntryGate.TaskUnitExecute(); //Enqueue the very first TaskUnit in the task compilation
 
             for (TaskUnit tskU = DeQueueTU(); tskU != null; tskU = DeQueueTU())
             {
@@ -150,41 +151,43 @@ namespace CollectorCore
 
                 if (tskU.TDStep != null)
                 {
-                    List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>() {
-                        new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = this.MC.VcMonitorControl },
-                        // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
-                    };
-                    TargetQueryBase curQry = tskU.TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
+                    tskU.TaskUnitSubmitRequests();
 
-                    //  Now pass the query to the collection of targets
-                    //
-                    using (DvrGroupList trgtList = new DvrGroupList("[Target]", DefInfoList.ValueCollection))
-                    {
-                        foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
-                        {
-                            preLoadedValues.Add(new PreLoadValueCollectionItem(){ Name = "[Target]", RowList = trgtGrpRows });
-                            //string firstGroupKey = trgtList.ColumnNames[0];
+                    //List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>() {
+                    //    new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = this.MC.VcMonitorControl },
+                    //    // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
+                    //};
+                    //TargetQueryBase curQry = tskU.TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
 
-                            TargetBase curTrgt = curQry.GetTarget(trgtGrpRows, null); // Get the TargetBase object for the destination
+                    ////  Now pass the query to the collection of targets
+                    ////
+                    //using (DvrGroupList trgtList = new DvrGroupList("[Target]", DefInfoList.ValueCollection))
+                    //{
+                    //    foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
+                    //    {
+                    //        preLoadedValues.Add(new PreLoadValueCollectionItem(){ Name = "[Target]", RowList = trgtGrpRows });
+                    //        //string firstGroupKey = trgtList.ColumnNames[0];
 
-                            using (TextSubstitution tsubQuery = new TextSubstitution(MC, curQry.CnfQuery.QueryText, preLoadedValues))
-                            {
-                                tsubQuery.Generate(qryStr =>
-                                                       {
-                                                       TargetRequest tReq = new TargetRequest(tskU, curTrgt, qryStr, CaptureDateTime);
-                                                       tskU.Counts.CountNewTargets();
-                                                       curQry.SubmitRequest(tReq);
-                                                       });
-                            }
+                    //        TargetBase curTrgt = curQry.GetTarget(trgtGrpRows, null); // Get the TargetBase object for the destination
 
-                            preLoadedValues.RemoveAt(preLoadedValues.Count - 1); // Remove the last entry "[Target]"
-                        }
-                    }
+                    //        using (TextSubstitution tsubQuery = new TextSubstitution(MC, curQry.CnfQuery.QueryText, preLoadedValues))
+                    //        {
+                    //            tsubQuery.Generate(qryStr =>
+                    //                                   {
+                    //                                   TargetRequest tReq = new TargetRequest(tskU, curTrgt, qryStr, CaptureDateTime);
+                    //                                   tskU.Counts.CountNewTargets();
+                    //                                   curQry.SubmitRequest(tReq);
+                    //                                   });
+                    //        }
+
+                    //        preLoadedValues.RemoveAt(preLoadedValues.Count - 1); // Remove the last entry "[Target]"
+                    //    }
+                    //}
                 }
 
                 tskU.Counts.Close();
 
-                tskU.ExecuteFinish(); 
+                //tskU.TaskUnitCompleted(); 
             }
 
             if (TUCompleted != TaskUnitList.Count)
@@ -192,16 +195,16 @@ namespace CollectorCore
         }
 
 
-        //  
-        //  Build the TargetRequest object and submit it to the target for processing
-        //
-        public void InitiateQueryToTarget(TaskUnit tskU, TargetBase trgt, string qrySourceStr, DateTime captureTime)
-        {
-            TargetRequest tReq = new TargetRequest(tskU, trgt, qrySourceStr, captureTime);
+        ////  
+        ////  Build the TargetRequest object and submit it to the target for processing
+        ////
+        //public void InitiateQueryToTarget(TaskUnit tskU, TargetBase trgt, string qrySourceStr, DateTime captureTime)
+        //{
+        //    TargetRequest tReq = new TargetRequest(tskU, trgt, qrySourceStr, captureTime);
  
-            tskU.Counts.CountNewSubmit();  // Add to the queued submission count
-            tReq.Target.SubmitQuery(tReq); // Submit this query to the correct TargetBase queue
-        }
+        //    tskU.Counts.CountNewSubmit();  // Add to the queued submission count
+        //    tReq.Target.SubmitQuery(tReq); // Submit this query to the correct TargetBase queue
+        //}
 
 
         //  
@@ -244,6 +247,7 @@ namespace CollectorCore
 
                     firstGate = new TaskUnit(this, null, nxtGateSeq--); // Create this phase's entry gate
                     TaskUnitList.Add(firstGate.Seq, firstGate);
+
                     if (EntryGate == null)
                         EntryGate = firstGate;  // Save the index of the very first TaskUnit
 
