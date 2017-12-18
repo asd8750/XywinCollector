@@ -24,9 +24,7 @@ namespace CollectorCore
         //
         public TargetRequestState Status { get; set; }
 
-        //public MonitorControl MC { get; private set; }
         public TaskUnit RequestingTU { get; private set; }  // TaskUnit that submited this request
-        //public TargetQueryBase TargetQuery; // Reference to the TargetQuery object defining this request
         public TargetBase Target; // Reference to target that will handle this request
 
         //  Query definition
@@ -51,12 +49,18 @@ namespace CollectorCore
         public Exception CaughtException = null;  // Most recent exception caught by Target
         public int RequeueCount = 0; // Incremented each time the request is requeued
 
+
         //
         //  Methods
         //
         public void CompleteRequest()
         {
+            bool SuccessFlg = (this.CaughtException == null); // Set true if query is successful
+            Int64 RowsReturned = this.ResultTable.Rows.Count; // Number of rows returned
+
+            this.RequestingTU.Counts.CountCompletion(SuccessFlg, RowsReturned);
             if (this.CaughtException != null) RepCache.StoreLoggingRequestException(this); // Store any captured exceptions to the logging table
+
             Dispose(); // Explicit Dispose to free up memory faster
         }
 
@@ -73,7 +77,6 @@ namespace CollectorCore
             }
             RequestingTU = null; // Clear any references to common objects
             Target = null;
-            //TargetQuery = null;
             ResultSignature = null;
         }
 
@@ -85,11 +88,10 @@ namespace CollectorCore
             : this()
         {
             RequestingTU = tskU;
-            //TargetQuery = tskU.TDStep.TargetQuery;
             Target = target;
             QSrcText = qrySrcStr;
             TimeStart = DateTime.Now; // Start the timer when the object is created
-            CaptureTime = (DateTime) (captureTime ?? DateTime.Now /* tuBase.StartTime */);  //TODO: Fix starttime
+            CaptureTime = (DateTime) (captureTime ?? DateTime.Now);  //TODO: Fix starttime
         }
 
         public TargetRequest()

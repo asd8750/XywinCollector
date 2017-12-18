@@ -21,10 +21,7 @@ namespace CollectorCore.Sql
 
         public override bool IsOpen
         {
-            get
-            {
-                return _dbConn?.State == ConnectionState.Open;
-            }
+            get { return _dbConn?.State == ConnectionState.Open; }
         }
 
         //
@@ -37,16 +34,16 @@ namespace CollectorCore.Sql
 
             int timeOut = (OpenFailures + 1) * 5;
             _connString = ALSqlDB.BuildSqlConnectionString(Name,
-                                                           "master",
-                                                           Credential) + string.Format(";Connection Timeout={0}",
-                                                                                       timeOut);
+                              "master",
+                              Credential) + string.Format(";Connection Timeout={0}",
+                              timeOut);
             _dbConn = new SqlConnection(_connString);
             _dbConn.Open();
             return true;
         }
 
         public override void Close()
-        {     
+        {
             if (IsOpen)
             {
                 _dbConn.Close();
@@ -104,7 +101,7 @@ namespace CollectorCore.Sql
         {
             ResultSignature newSig = null;
 
-            if (schTab == null) return null;            // Schema table is null if no table was fetched
+            if (schTab == null) return null; // Schema table is null if no table was fetched
 
             newSig = new ResultSignature();
             for (int iCol = 0; iCol < schTab.Rows.Count; ++iCol)
@@ -119,7 +116,7 @@ namespace CollectorCore.Sql
                     persistDataSpec: rdrSig.GetDataTypeName(iCol),
                     srcDataType: rdrSig.GetDataTypeName(iCol),
                     clrTypeName: rdrSig.GetFieldType(iCol).Name,
-                    maxLength: (schTab != null) ? (int)schTab.Rows[iCol]["ColumnSize"] : 0,
+                    maxLength: (schTab != null) ? (int) schTab.Rows[iCol]["ColumnSize"] : 0,
                     precision: 0,
                     scale: 0,
                     ordinal: 0);
@@ -133,85 +130,85 @@ namespace CollectorCore.Sql
 
                     case "char":
                         sCol.SrcDataSpec = string.Format(
-                                                         "{0}({1})",
-                                                         sCol.SrcDataType,
-                                                         sCol.MaxLength);
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
                         sCol.PersistDataSpec = string.Format("{0}({1})",
-                                                             "varchar",
-                                                             sCol.MaxLength);
+                            "varchar",
+                            sCol.MaxLength);
                         break;
 
                     case "nchar":
                         sCol.SrcDataSpec = string.Format(
-                                                         "{0}({1})",
-                                                         sCol.SrcDataType,
-                                                         sCol.MaxLength);
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
                         sCol.PersistDataSpec = string.Format("{0}({1})",
-                                                             "varchar",
-                                                             sCol.MaxLength);
+                            "varchar",
+                            sCol.MaxLength);
                         break;
 
                     case "varchar":
                         sCol.SrcDataSpec = string.Format(
-                                                         "{0}({1})",
-                                                         sCol.SrcDataType,
-                                                         sCol.MaxLength);
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
                         sCol.PersistDataSpec = string.Format("{0}({1})",
-                                                             "varchar",
-                                                             sCol.MaxLength);
+                            "varchar",
+                            sCol.MaxLength);
                         break;
 
                     case "nvarchar":
                         sCol.SrcDataSpec = string.Format(
-                                                         "{0}({1})",
-                                                         sCol.SrcDataType,
-                                                         sCol.MaxLength);
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
                         sCol.PersistDataSpec = string.Format("{0}({1})",
-                                                             "varchar",
-                                                             sCol.MaxLength);
+                            "varchar",
+                            sCol.MaxLength);
                         break;
 
                     case "binary":
                         sCol.SrcDataSpec = string.Format(
-                                                         "{0}({1})",
-                                                         sCol.SrcDataType,
-                                                         sCol.MaxLength);
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
                         sCol.PersistDataSpec = string.Format("{0}({1})",
-                                                             "binary",
-                                                             sCol.MaxLength);
+                            "binary",
+                            sCol.MaxLength);
                         break;
 
                     case "varbinary":
                         sCol.SrcDataSpec = string.Format(
-                                                         "{0}({1})",
-                                                         sCol.SrcDataType,
-                                                         sCol.MaxLength);
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
                         sCol.PersistDataSpec = string.Format("{0}({1})",
-                                                             "varbinary",
-                                                             sCol.MaxLength);
+                            "varbinary",
+                            sCol.MaxLength);
                         break;
 
                     // Numeric
                     case "decimal":
-                        sCol.Precision = (schTab != null) ? (Int16)schTab.Rows[iCol]["NumericPrecision"] : 0;
-                        sCol.Scale = (schTab != null) ? (Int16)schTab.Rows[iCol]["NumericScale"] : 0;
+                        sCol.Precision = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericPrecision"] : 0;
+                        sCol.Scale = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericScale"] : 0;
                         sCol.SrcDataSpec = string.Format(
-                                                         "{0}({1},{2})",
-                                                         "decimal",
-                                                         sCol.Precision,
-                                                         sCol.Scale);
+                            "{0}({1},{2})",
+                            "decimal",
+                            sCol.Precision,
+                            sCol.Scale);
 
                         sCol.PersistDataSpec = sCol.SrcDataSpec;
                         break;
 
                     case "numeric":
-                        sCol.Precision = (schTab != null) ? (Int16)schTab.Rows[iCol]["NumericPrecision"] : 0;
-                        sCol.Scale = (schTab != null) ? (Int16)schTab.Rows[iCol]["NumericScale"] : 0;
+                        sCol.Precision = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericPrecision"] : 0;
+                        sCol.Scale = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericScale"] : 0;
                         sCol.SrcDataSpec = string.Format(
-                                                         "{0}({1},{2})",
-                                                         "decimal",
-                                                         sCol.Precision,
-                                                         sCol.Scale);
+                            "{0}({1},{2})",
+                            "decimal",
+                            sCol.Precision,
+                            sCol.Scale);
 
                         sCol.PersistDataSpec = sCol.SrcDataSpec;
                         break;
@@ -234,8 +231,6 @@ namespace CollectorCore.Sql
             //TypeCode = TargetTypeCodes[this.GetType().Name];    // Load the actual type code
         }
 
-        public TargetSql()
-        {
-        }
+        public TargetSql() { }
     }
 }

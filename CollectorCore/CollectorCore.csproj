@@ -72,6 +72,7 @@
     <Compile Include="Control\TQueueWorkerTarget.cs" />
     <Compile Include="Configuration\ParseQueriesXml.cs" />
     <Compile Include="Configuration\ParseTasks.cs" />
+    <Compile Include="Control\TUCounters.cs" />
     <Compile Include="Lists\DVRGroupList.cs" />
     <Compile Include="Lists\InfoList.cs" />
     <Compile Include="Repository\RepDbControlBase.cs" />

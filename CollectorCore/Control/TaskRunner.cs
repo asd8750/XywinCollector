@@ -1,11 +1,8 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Dynamic;
+using System.Collections.Generic;using System.Dynamic;
 using System.Linq;
 using System.Threading;
-using System.Web.UI.HtmlControls;
 using CollectorCore.Repository;
 
 namespace CollectorCore
@@ -26,79 +23,6 @@ namespace CollectorCore
         Errored // Task completed but with an error, follow on tasks do not get scheduled        
     }
 
-    /// <summary>
-    /// Task Counters  -- Used at both the task unit and task unit controller level 
-    /// </summary>
-    public class TUCounters
-    {
-        protected object CLock = new object(); // Object lock
-
-        public bool IsOpen { get; set; } // If true, these counters are still updateable
-
-        public int CountQueued = 0; // Number of commands queued for target submission
-        public int CountSubmitted = 0; // Total queries submitted
-        public int CountCompleted = 0; // Total queries completed (success or fail)
-        public int CountErrored = 0; // Number of queries that returned errors
-        public int CountEmpty = 0; // Number of queries that did not return data
-        public Int64 CountRows = 0; // Number of rows returned
-
-        public int TotalActiveCount 
-        {
-            get { return CountSubmitted - CountCompleted; } // Number of active submissions
-        }
-
-        public void CountNewSubmit()
-        {
-            if (!IsOpen)
-                throw new ApplicationException("Cannot submit - Counter block is closed");
-            else
-                lock (CLock)
-                {
-                    ++CountSubmitted; // Increment open request count
-                }
-        }
-
-        public void CountCompletion(bool isSuccessful, Int64 rowsReturned)
-        {
-            lock (CLock)
-            {
-                if (CountCompleted >= CountSubmitted)
-                    throw new ApplicationException("CountComplete already equals CountSubmitted");
-                if (!isSuccessful) ++CountErrored; // Count as error if not successful
-                if (rowsReturned == 0) ++CountEmpty; // Add to empty count if no rows returned
-                CountRows += rowsReturned; // Add to total row count
-                ++CountCompleted; // Add to completion count
-            }
-        }
-
-        public void CombineCounters(TUCounters newCounters)
-        {
-            if (newCounters.IsOpen)
-                throw new ApplicationException("Counter block being combined is still open");
-            if (newCounters.CountSubmitted != newCounters.CountCompleted)
-                throw new ApplicationException("CountSubmitted not equal to CountCompleted");
-
-            lock (CLock)
-            {
-                CountSubmitted += newCounters.CountSubmitted;
-                CountCompleted += newCounters.CountCompleted;
-                CountErrored += newCounters.CountErrored;
-                CountEmpty += newCounters.CountEmpty;
-                CountRows += newCounters.CountRows;
-            }
-        }
-
-        public void Close() 
-        {
-            IsOpen = false; // Mark this counter closed
-        }
-
-        public TUCounters()
-        {
-            IsOpen = true;
-        }
-    }
-
 
     /// <summary>
     /// The TaskRunner class will compile a TaskDefinition into a network of TaskUnitGates and TaskUnitWork objects that define the work and work sequence
@@ -116,7 +40,7 @@ namespace CollectorCore
         public TaskState State { get; set; } // TaskRunner active state
         public int Seq { get; private set; } // TaskRunner sequence, 
 
-        public TaskDefinition TDef; // TaskContext associated with these TaskUnits
+        public TaskDefinition TskDef; // TaskContext associated with these TaskUnits
         public MonitorControl MC { get; private set; }  // Reference to the MonitorControl structure
 
  
@@ -167,7 +91,7 @@ namespace CollectorCore
         {
             //  Perform checks to make sure this object is ready for execution
             //
-            if (TDef.ActiveTasks.Count > 0)
+            if (TskDef.ActiveTasks.Count > 0)
                 throw new ApplicationException(string.Format("A TaskRunner is already active"));
             if (State != TaskState.Initializing)
                 throw new ApplicationException("TaskRunner must be in Initializing state to ExecuteTaskRunner");
@@ -176,14 +100,14 @@ namespace CollectorCore
             //
             Seq = Interlocked.Increment(ref mc.NextTRunnerSeq); // Get this TaskRunner sequence number
 
-            TDef.StartTime = DateTime.Now; // Record task start time
-            TDef.NextStartTime = TDef.StartTime + TDef.CnfTaskWork.Schedule.Repeat; // Set the next time for this task
-            TDef.ActiveTasks.AddOrUpdate(GetHashCode(), this, (key, value) => this); // Add this TaskRunner to the active list
-            Status = RepCache.CreateTaskStatus(mc.MConfig.Name, TDef, this, TDef.StartTime, null);
+            TskDef.StartTime = DateTime.Now; // Record task start time
+            TskDef.NextStartTime = TskDef.StartTime + TskDef.CnfTaskWork.Schedule.Repeat; // Set the next time for this task
+            TskDef.ActiveTasks.AddOrUpdate(GetHashCode(), this, (key, value) => this); // Add this TaskRunner to the active list
+            Status = RepCache.CreateTaskStatus(mc.MConfig.Name, TskDef, this, TskDef.StartTime, null);
 
             //  Prepare the default input DataTable based on the scheduled task definition
             //
-            DefInfoList = InfoList.CreateInfoList(MC, TDef.Name, TDef.InfoListName);
+            DefInfoList = InfoList.CreateInfoList(MC, TskDef.Name, TskDef.InfoListName);
 
             lock (MC.MCDbConn.RepDbLock)
             {
@@ -223,37 +147,34 @@ namespace CollectorCore
 
                 if (tskU.TDStep != null)
                 {
-                    List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>()
-                    {
-                        new PreLoadValueCollectionItem(){Name="[MC]", RowList=this.MC.VcMonitorControl},
+                    List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>() {
+                        new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = this.MC.VcMonitorControl },
                         // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
-                        // new PreLoadValueCollectionItem(){Name="[Target]",RowList=trgtGrpRows}
                     };
-
                     TargetQueryBase curQry = tskU.TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
 
                     //  Now pass the query to the collection of targets
                     //
                     using (DvrGroupList trgtList = new DvrGroupList("[Target]", DefInfoList.ValueCollection))
                     {
-                        foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList()))  // TODO: add InfoList
+                        foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
                         {
-                            preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
-                            string firstGroupKey = trgtList.ColumnNames[0];
+                            preLoadedValues.Add(new PreLoadValueCollectionItem(){ Name = "[Target]", RowList = trgtGrpRows });
+                            //string firstGroupKey = trgtList.ColumnNames[0];
 
-                            TargetBase curTrgt = curQry.GetTarget(trgtGrpRows,null); // Get the TargetBase object for the destination
+                            TargetBase curTrgt = curQry.GetTarget(trgtGrpRows, null); // Get the TargetBase object for the destination
 
-                            using (TextSubstitution tsubQuery = new TextSubstitution(null /*tuBase.MC */, curQry.CnfQuery.QueryText, preLoadedValues)) //TODO:
+                            using (TextSubstitution tsubQuery = new TextSubstitution(MC, curQry.CnfQuery.QueryText, preLoadedValues))
                             {
                                 tsubQuery.Generate(qryStr =>
                                                        {
                                                        TargetRequest tReq = new TargetRequest(tskU, curTrgt, qryStr, CaptureDateTime);
+                                                       tskU.Counts.CountNewTargets();
                                                        curQry.SubmitRequest(tReq);
-                                                       tskU.Counts.CountNewSubmit();
                                                        });
                             }
 
-                            preLoadedValues.RemoveAt(preLoadedValues.Count -1); // Remove the last entry "[Target]"
+                            preLoadedValues.RemoveAt(preLoadedValues.Count - 1); // Remove the last entry "[Target]"
                         }
                     }
                 }
@@ -274,17 +195,9 @@ namespace CollectorCore
         public void InitiateQueryToTarget(TaskUnit tskU, TargetBase trgt, string qrySourceStr, DateTime captureTime)
         {
             TargetRequest tReq = new TargetRequest(tskU, trgt, qrySourceStr, captureTime);
-
-            Interlocked.Increment(ref tskU.Counts.CountSubmitted);
-
-            //TaskTargetQueryContext ttqCtx = tuBase.ActiveRequestsByQuery.AddOrUpdate(this,
-            //    new TaskTargetQueryContext(),
-            //    (trgtQry, tqCtx) => tqCtx);
-
-            //Interlocked.Increment(ref ttqCtx.CountActive);
-            //Interlocked.Increment(ref ttqCtx.CountSubmitted);
-
-            tReq.Target.SubmitQuery(tReq);
+ 
+            tskU.Counts.CountNewSubmit();  // Add to the queued submission count
+            tReq.Target.SubmitQuery(tReq); // Submit this query to the correct TargetBase queue
         }
 
 
@@ -303,19 +216,19 @@ namespace CollectorCore
 
             //  Interate for each execution phase required in this task
             //
-            foreach (TaskPhase curPhase in TDef.PhaseTaskStepList.Select(p => p.Key).Distinct()
+            foreach (TaskPhase curPhase in TskDef.PhaseTaskStepList.Select(p => p.Key).Distinct()
                 .OrderBy(p => p)) // Loop once per phase
             {
                 //  Create a TaskUnit for each task in this phase
                 //
-                foreach (TaskDefinitionStep tdq in TDef.PhaseTaskStepList[curPhase].Values)
+                foreach (TaskDefinitionStep tdq in TskDef.PhaseTaskStepList[curPhase].Values)
                 {
                     TaskUnit tuTdq = new TaskUnit(this, tdq, tdq.Seq);
                     TaskUnitList.Add(tdq.Seq, tuTdq);
                 }
 
                 IEnumerable<IGrouping<int, TaskDefinitionStep>> grpTdqByOrder =
-                    TDef.PhaseTaskStepList[curPhase].Values
+                    TskDef.PhaseTaskStepList[curPhase].Values
                         .GroupBy(tdq => tdq.TCnfQuery.Order); // Group phase TDQ by ORDER
                 foreach (IGrouping<int, TaskDefinitionStep> kvPOrdTqd in grpTdqByOrder.OrderBy(pq => pq.Key)
                 ) // Loop through each ORDER value
@@ -369,12 +282,12 @@ namespace CollectorCore
 
         //  Constructor
         //
-        public TaskRunner(MonitorControl mc, TaskDefinition tDef)
+        public TaskRunner(MonitorControl mc, TaskDefinition tskDef)
         {
             MC = mc; // Save the entry parameters 
-            TDef = tDef; // Save the reference to the TaskDefinition object
+            TskDef = tskDef; // Save the reference to the TaskDefinition object
             State = TaskState.Initializing; // This TaskRunner is being initialized
-            Name = string.Format("{0}_[{1}]", tDef.Name, Seq);  // Generate the TaskRunner Name
+            Name = string.Format("{0}_[{1}]", tskDef.Name, Seq);  // Generate the TaskRunner Name
             Compile();  // Compile into an execution task/gate structure
         }
     }

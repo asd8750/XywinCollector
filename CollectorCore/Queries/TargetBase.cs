@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+
 using AlgerSoftwareDesigns.AlgerLib;
 using CollectorCore.Repository;
 
@@ -61,46 +62,6 @@ namespace CollectorCore
 
             return newTarget; // return a copy of the cached object            
         }
-
-
-
-        //public static TargetBase GetTarget(MonitorControl mc, string providerName, string targetName, ALCredential cred = null)
-        //{
-        //    //  Preload the Target type list the first time through this method
-        //    //
-        //    if (TargetTypeCodes == null)  //  PreloadTargetTypeCodes();
-        //    {
-        //        TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
-        //        List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof(TargetBase).Name);
-        //        foreach (Inventory_CodeList icl in allTrgtCodes)
-        //            TargetTypeCodes.TryAdd(icl.ItemName,
-        //                icl.ItemCode);
-        //    }
-
-        //    //  Now search for an existing object for this target/type.  Return if found, else instantiate a new object
-        //    //
-        //    Type derivedType = mc.ModMgr.GetDerivedClassType("TargetBase", providerName);
-        //    if (derivedType == null)
-        //        throw new ApplicationException(string.Format("Unknown TargetBase type -> {0}", providerName));
-
-        //    TargetBase newTarget = null;
-        //    int maxOpenAttempts = mc.MConfig.MaxOpenAttempts; // Get configuration setting for max open attempts
-
-        //    //  Obtain the globally used TargetBase object of this specific Target.  Instantiate one if not in cache.
-        //    //
-        //    newTarget =
-        //        (TargetBase)mc.GetCachedObject(derivedType.Name,
-        //            targetName,
-        //            // Anonymous function to instantiate the needed Target.  
-        //            () => (TargetBase)Activator.CreateInstance(derivedType,
-        //                new object[]{
-        //                    targetName,
-        //                    cred,
-        //                    maxOpenAttempts
-        //                })); // Instantiate the QueryBase derived object                  
-
-        //    return newTarget; // return a copy of the cached object
-        //}
 
 
         // ======================================================================================================
@@ -220,7 +181,6 @@ namespace CollectorCore
                 : (TQueueTaskCompletionStatus.Failure |
                    ((IsTargetUnreachable) ? TQueueTaskCompletionStatus.DisposeQueuedRequests : 0));
         }
-
 
 
         public virtual TQueueTaskCompletionStatus ExecuteTargetRequest(TargetRequest tReq)
