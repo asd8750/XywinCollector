@@ -144,67 +144,26 @@ namespace CollectorCore
             State = TaskState.Running; // Mark TaskRunner as ready to execute
             EntryGate.TaskUnitExecute(); //Enqueue the very first TaskUnit in the task compilation
 
-            for (TaskUnit tskU = DeQueueTU(); tskU != null; tskU = DeQueueTU())
+            while (TUCompleted < TaskUnitList.Count)
             {
-                // TaskUnit tuCopy = curTU;
-                //TODO: Run the Query
-
-                if (tskU.TDStep != null)
+                for (TaskUnit tskU = DeQueueTU(); tskU != null; tskU = DeQueueTU())
                 {
-                    tskU.TaskUnitSubmitRequests();
-
-                    //List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>() {
-                    //    new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = this.MC.VcMonitorControl },
-                    //    // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
-                    //};
-                    //TargetQueryBase curQry = tskU.TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
-
-                    ////  Now pass the query to the collection of targets
-                    ////
-                    //using (DvrGroupList trgtList = new DvrGroupList("[Target]", DefInfoList.ValueCollection))
-                    //{
-                    //    foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
-                    //    {
-                    //        preLoadedValues.Add(new PreLoadValueCollectionItem(){ Name = "[Target]", RowList = trgtGrpRows });
-                    //        //string firstGroupKey = trgtList.ColumnNames[0];
-
-                    //        TargetBase curTrgt = curQry.GetTarget(trgtGrpRows, null); // Get the TargetBase object for the destination
-
-                    //        using (TextSubstitution tsubQuery = new TextSubstitution(MC, curQry.CnfQuery.QueryText, preLoadedValues))
-                    //        {
-                    //            tsubQuery.Generate(qryStr =>
-                    //                                   {
-                    //                                   TargetRequest tReq = new TargetRequest(tskU, curTrgt, qryStr, CaptureDateTime);
-                    //                                   tskU.Counts.CountNewTargets();
-                    //                                   curQry.SubmitRequest(tReq);
-                    //                                   });
-                    //        }
-
-                    //        preLoadedValues.RemoveAt(preLoadedValues.Count - 1); // Remove the last entry "[Target]"
-                    //    }
-                    //}
+                    if (tskU.TDStep != null)
+                    {
+                        tskU.TaskUnitSubmitRequests();
+                    }
+                    tskU.Counts.Close();
                 }
 
-                tskU.Counts.Close();
-
-                //tskU.TaskUnitCompleted(); 
+                lock (MC.SleepLock)
+                {
+                    Monitor.Wait(MC.SleepLock);
+                    Monitor.PulseAll(MC.SleepLock);
+                }                          
             }
-
-            if (TUCompleted != TaskUnitList.Count)
-                throw new ApplicationException("Completion count is different from task count");
+            //if (TUCompleted != TaskUnitList.Count)
+            //    throw new ApplicationException("Completion count is different from task count");
         }
-
-
-        ////  
-        ////  Build the TargetRequest object and submit it to the target for processing
-        ////
-        //public void InitiateQueryToTarget(TaskUnit tskU, TargetBase trgt, string qrySourceStr, DateTime captureTime)
-        //{
-        //    TargetRequest tReq = new TargetRequest(tskU, trgt, qrySourceStr, captureTime);
- 
-        //    tskU.Counts.CountNewSubmit();  // Add to the queued submission count
-        //    tReq.Target.SubmitQuery(tReq); // Submit this query to the correct TargetBase queue
-        //}
 
 
         //  

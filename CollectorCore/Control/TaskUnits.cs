@@ -13,7 +13,6 @@ namespace CollectorCore
     public enum TaskUnitState
     {
         Pending = 0, // Waiting for preceding steps to be completed
-        //Initializing, // This step is being prepared to execute ASAP
         Starting, // TaskUnit activated and is preparing to do work
         Running, // Activities have been queued, waiting for completion
         Stopping, // TaskUnit activities have completed, cleaning up before passing control to the next task unit
@@ -111,7 +110,6 @@ namespace CollectorCore
                     preLoadedValues.RemoveAt(preLoadedValues.Count - 1); // Remove the last entry "[Target]"
                 }
             }
-
         }
 
 
@@ -124,7 +122,7 @@ namespace CollectorCore
                 FlgCompleted = (State == TaskUnitState.Running);
                 if (FlgCompleted)
                 {
-                    State = TaskUnitState.Stopping;  // Make a note that this TaskUnit is stopping and needs to perform final cleanup.
+                    State = TaskUnitState.Stopping; // Make a note that this TaskUnit is stopping and needs to perform final cleanup.
                 }
             }
 
@@ -158,14 +156,22 @@ namespace CollectorCore
                     }
                 }
 
-                Interlocked.Increment(ref TRun.TUCompleted); // Count this TaskUnit completed
-                State = TaskUnitState.Completed;
+                lock (TRun.TRLock)
+                {
+                    TRun.TUCompleted++; // Count this TaskUnit completed             
+                    State = TaskUnitState.Completed;
+                }
             }
 
+            lock (TRun.MC.SleepLock)
+            {
+                Monitor.PulseAll(TRun.MC.SleepLock); // Wake up the main thread to process any queued TaskUnits
+            }
         }
 
 
-
+        // ===================================================================================================
+        //
         //  Constructors
         //
         public TaskUnit(TaskRunner tRun, TaskDefinitionStep tdStep, int seq)
