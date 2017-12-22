@@ -182,7 +182,7 @@ namespace CollectorCore
                    ((IsTargetUnreachable) ? TQueueTaskCompletionStatus.DisposeQueuedRequests : 0));
         }
 
-
+ 
         public virtual TQueueTaskCompletionStatus ExecuteTargetRequest(TargetRequest tReq)
         {
             throw new NotImplementedException();
@@ -194,7 +194,6 @@ namespace CollectorCore
         //
         // ==========================================================================================================
         public TargetBase(string targetName, List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
-            //public TargetBase(string name, ALCredential credential, int maxOpenAttempts)
             : base()
         {
             Name = targetName;

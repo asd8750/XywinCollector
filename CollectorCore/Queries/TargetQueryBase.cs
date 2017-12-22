@@ -77,7 +77,6 @@ namespace CollectorCore
 
         public virtual TargetBase GetTarget(List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
         {
-
             TargetBase trgt = TargetBase.GetTarget(MC, this.TargetType, trgtGrpRows, colNames);
             return trgt;
         }

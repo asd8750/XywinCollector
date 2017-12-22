@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Xml.Linq;
 
 using CollectorCore.Repository;
@@ -438,15 +439,17 @@ namespace CollectorCore
         }
 
         // ----- Inventory_Targets -------
-        public static void LoadInventoryTargets()
+        public static List<Inventory_Target> LoadInventoryTargets()
         {
+            List<Inventory_Target> trgtList = null;
             lock (ccLock)
             {
-                if (InventoryTargets == null)
-                {
-                    InventoryTargets = (from itrgt in _rdCtx.Inventory_Targets
+                //if (InventoryTargets == null)
+                //{
+                    trgtList = (from itrgt in _rdCtx.Inventory_Targets
                                 select itrgt).ToList();
-                }
+                //}
+                return trgtList;  // Return the entire list to the caller
             }
         }
 

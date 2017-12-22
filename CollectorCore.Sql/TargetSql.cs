@@ -225,6 +225,7 @@ namespace CollectorCore.Sql
         public TargetSql(string targetName, List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
             : base(targetName, trgtGrpRows, colNames)
         {
+
             //if (credential == null)
             //    Credential = new ALCredential(ALCredentialType.ADPassThrough);
             //Databases = RepCache.LoadSqlDatabases(Name);        // Load the target with latest list of databases
