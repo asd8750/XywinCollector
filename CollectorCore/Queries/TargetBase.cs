@@ -190,17 +190,16 @@ namespace CollectorCore
 
         // ==========================================================================================================
         //
-        //  Constructors
+        //  TargetBase Constructors
         //
         // ==========================================================================================================
         public TargetBase(string targetName, List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
             : base()
         {
-            Name = targetName;
-
-            IsOpen = false;
-
             int trgtTypeCode = 0;
+
+            Name = targetName;  // save the target name     
+            IsOpen = false; // Perform common object initialiizations
 
             //  Ensure that we have a list of all Target types
             //
