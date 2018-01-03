@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using AlgerSoftwareDesigns.AlgerLib;
+using CollectorCore.Repository;
 
 //using AlgerSoftwareDesigns.AlgerLib;
 
@@ -125,6 +126,8 @@ namespace CollectorCore
 
         private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, object>> _objectCache =
             new ConcurrentDictionary<string, ConcurrentDictionary<string, object>>(StringComparer.CurrentCultureIgnoreCase);
+
+        
 
         //
         //  Error objects

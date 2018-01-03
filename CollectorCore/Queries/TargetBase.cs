@@ -39,12 +39,17 @@ namespace CollectorCore
         public static TargetBase GetTarget(MonitorControl mc, Type derivedTargetType, List<DvrGroupRow> trgtGrpRows,
             string[] colNames)
         {
+            string targetName;
+            TargetBase newTarget = null;
+            DvrGroupRow targetInfo = trgtGrpRows[0];    // Get the first data row from the row list
+
             if (derivedTargetType.Name == typeof(TargetBase).Name)
                 throw new ApplicationException("Trying to directly instatiate a TargetBase");
 
-            string targetName = (string) trgtGrpRows[0][0]; // The first column is the target name
-
-            TargetBase newTarget = null;
+            if ((colNames != null) && (colNames.GetUpperBound(0) >= 0) && (trgtGrpRows[0].ContainsColumnName(colNames[0])))
+                targetName = (string)targetInfo[colNames[0]];  // Get target name with named column
+            else  
+                targetName = (string)targetInfo[0]; // Assume the first data column is the target name
 
             //  Obtain the globally used TargetBase object of this specific Target.  Instantiate one if not in cache.
             //
@@ -56,7 +61,7 @@ namespace CollectorCore
                         new object[]
                         {
                             targetName,
-                            trgtGrpRows,
+                            targetInfo,
                             colNames
                         })); // Instantiate the QueryBase derived object                  
 
@@ -66,7 +71,7 @@ namespace CollectorCore
 
         // ======================================================================================================
         //
-        //  TargetBase -- Instance defnition
+        //  TargetBase -- Instance definition
         //
         // ======================================================================================================
         //
@@ -77,12 +82,12 @@ namespace CollectorCore
         public int Code { get; protected set; } // Target specific code number
         public TargetState Status = TargetState.Idle; // Target status
 
+        public string PersistedProperties = string.Empty; // Persisted target properties -- format per inherited class
+
         //  Target Status
         //
         public int OpenFailures { get; protected set; }
-
         public bool IsTargetUnreachable = false;
-
         public Exception LastException = null;
 
         //  Private properties
@@ -188,12 +193,14 @@ namespace CollectorCore
             throw new NotImplementedException();
         }
 
+
+
         // ==========================================================================================================
         //
         //  TargetBase Constructors
         //
         // ==========================================================================================================
-        public TargetBase(string targetName, List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
+        protected TargetBase(string targetName, DvrGroupRow trgtInfo, string[] colNames = null)
             : base()
         {
             int trgtTypeCode = 0;
@@ -227,7 +234,7 @@ namespace CollectorCore
             Code = iTrgt.ID;
         }
 
-        public TargetBase()
+        protected TargetBase()
         {
             Code = 0;
             IsOpen = false;

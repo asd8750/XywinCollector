@@ -189,9 +189,10 @@ namespace CollectorCore
                 //
                 //  Prepare the Repository database connections
                 //
-                RepCache.RepDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoProviderName);
-                RepCache.RepDbConn.Open(_mc.RepoConnectionString); // SQLConnection for RepCache usage
-                RepCache.Open(_mc.RepoConnectionString); // Open the SQL-LINQ object
+                RepCache.Setup(_mc);
+                //RepCache.RepDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoProviderName);
+                //RepCache.RepDbConn.Open(_mc.RepoConnectionString); // SQLConnection for RepCache usage
+                //RepCache.Open(_mc.RepoConnectionString); // Open the SQL-LINQ object
 
                 _mc.MCDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoProviderName);
                 _mc.MCDbConn.Open(_mc.RepoConnectionString); // Repository SQLConnection for use by the mainline task

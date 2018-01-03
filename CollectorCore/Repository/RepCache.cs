@@ -18,21 +18,38 @@ namespace CollectorCore
     {
         //  Private data
         //
-        private static readonly object ccLock = new object();
+        private static readonly object ccLock = new object();  // Single thread lock for RepCache
+        private static RepositoryDataContext _rdCtx; // Reference to RDC control 
+        private static MonitorControl _mc; // Reference to the MonitorControl instance
 
         //  Public Fields
         //
         public static RepDbControlBase RepDbConn = null;
-        private static RepositoryDataContext _rdCtx;
 
-        public static List<Inventory_Target> InventoryTargets = null;  // List of all Inventory Targets
+        public static List<Inventory_CodeList> CacheCodeList = new List<Inventory_CodeList>();  // Hold all class type codes
+        public static List<Inventory_Target> CacheInventoryTargets = null;  // List of all Inventory Targets
 
         //  Public Methods
         //
-        public static void Open(string connString)
+        public static void Setup(MonitorControl mc)
         {
-            _rdCtx = new RepositoryDataContext(connString); // Open the Repository Context class
+            _mc = mc;
+            RepDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoProviderName);
+            RepDbConn.Open(_mc.RepoConnectionString); // SQLConnection for RepCache usage
+            // Open(_mc.RepoConnectionString); // Open the SQL-LINQ object
+            _rdCtx = new RepositoryDataContext(_mc.RepoConnectionString); // Open the Repository Context class
+
+            //  Pre-cache some tables
+            //
+            LoadAllCodeLists();
+            LoadAllInventoryTargets();  // Load all Inventory_Targets
         }
+
+
+        //public static void Open(string connString)
+        //{
+        //    _rdCtx = new RepositoryDataContext(connString); // Open the Repository Context class
+        //}
 
         #region Status Recording Methods
 
@@ -262,6 +279,8 @@ namespace CollectorCore
             }
         }
 
+        #endregion Data Context Methods
+
 
         //
         //  Data Entity Specific Methods
@@ -384,73 +403,104 @@ namespace CollectorCore
 
         //  Construct the proper schema name for a data persist table
         //
-        public static string GetSchemaName(string schemaName, string monitorSite, TargetQueryBase trgtQuery,
-            TaskPhase phase)
-        {
-            string schName;
-            switch (schemaName.ToLower())
-            {
-                case "global":
-                    schName = "Global";
-                    break;
+        //public static string GetSchemaName(string schemaName, string monitorSite, TargetQueryBase trgtQuery,
+        //    TaskPhase phase)
+        //{
+        //    string schName;
+        //    switch (schemaName.ToLower())
+        //    {
+        //        case "global":
+        //            schName = "Global";
+        //            break;
 
-                case "site":
-                    schName = monitorSite;
-                    break;
+        //        case "site":
+        //            schName = monitorSite;
+        //            break;
 
-                case "plugin":
-                    schName = string.Format("{0}-PI-{1}",
-                        monitorSite,
-                        "-plugin-" /*trgtQuery.Plugin.Name*/);
-                    break;
+        //        case "plugin":
+        //            schName = string.Format("{0}-PI-{1}",
+        //                monitorSite,
+        //                "-plugin-" /*trgtQuery.Plugin.Name*/);
+        //            break;
 
-                case "pluginphase":
-                    schName = string.Format("{0}-PI-{1}-{2}",
-                        monitorSite,
-                        "-plugin-" /*trgtQuery.Plugin.Name*/, phase.ToString());
-                    break;
+        //        case "pluginphase":
+        //            schName = string.Format("{0}-PI-{1}-{2}",
+        //                monitorSite,
+        //                "-plugin-" /*trgtQuery.Plugin.Name*/, phase.ToString());
+        //            break;
 
-                default:
-                    schName = schemaName;
-                    break;
-            }
-            return schName;
-        }
+        //        default:
+        //            schName = schemaName;
+        //            break;
+        //    }
+        //    return schName;
+        //}
 
+        #region Inventory_CodeList Methods
 
         // ----- Inventory_CodeList -------
-        public static List<Inventory_CodeList> LoadInventoryCodelists(string baseTypeName, string derivedTypeName = "",
-            string groupName = "Module")
+        public static void LoadAllInventoryCodelists()
         {
-            List<Inventory_CodeList> codeList;
             lock (ccLock)
-            {
-                codeList = (from icl in _rdCtx.Inventory_CodeLists
-                    where (icl.GroupName == groupName) && (icl.TypeName == baseTypeName)
-                    select icl).ToList();
+            {     
+                CacheCodeList = (_rdCtx.Inventory_CodeLists.Where(icl => (icl.GroupName == "Module"))).ToList();
             }
-            if (derivedTypeName != "")
-            {
-                codeList = (from icl in codeList
-                    where icl.ItemName == derivedTypeName
-                    select icl).ToList();
-            }
+        }
+
+        public static List<Inventory_CodeList> GetInventoryCodelists(string baseTypeName, string derivedTypeName = "")
+        {
+            List<Inventory_CodeList> codeList = null;
+            codeList = (CacheCodeList.Where(icl => ((icl.TypeName == baseTypeName) && ((derivedTypeName == "") || (icl.ItemName == derivedTypeName))))).ToList();
             return codeList;
         }
 
+        public static Inventory_CodeList CreateInventoryCodeList(string baseClassName, string derivedClassName)
+        {
+            int lastCode = CacheCodeList.Where(cl => cl.TypeName == baseClassName).Select(cl => cl.ItemCode).DefaultIfEmpty().Max();
+
+            Inventory_CodeList newCodeList = new Inventory_CodeList {
+                GroupName = "Module",
+                TypeName = baseClassName,
+                ItemName = derivedClassName,
+                ItemCode = (lastCode + 1)
+            };
+
+            RepCache.InsertOnSubmit(newCodeList, true);
+            return newCodeList;
+        }
+
+        #endregion Inventory_Target Methods
+
+
+        #region Inventory_Target Methods
+
         // ----- Inventory_Targets -------
-        public static List<Inventory_Target> LoadInventoryTargets()
+        public static void LoadAllInventoryTargets()
         {
             List<Inventory_Target> trgtList = null;
             lock (ccLock)
             {
-                //if (InventoryTargets == null)
-                //{
-                    trgtList = (from itrgt in _rdCtx.Inventory_Targets
+                CacheInventoryTargets = (from itrgt in _rdCtx.Inventory_Targets
                                 select itrgt).ToList();
-                //}
-                return trgtList;  // Return the entire list to the caller
             }
+        }
+
+        public static Inventory_Target GetInventoryTarget(string targetName, string derivedTypeName)
+        {
+            Inventory_Target trgtList = null;
+
+            lock (ccLock)
+            {
+                //var iCode = CacheCodeList.FirstOrDefault(icl => (icl.TypeName == "TargetBase") && (icl.ItemName == derivedTypeName));
+                var iCode = InventoryCodelists("TargetBase", derivedTypeName ).FirstOrDefault();
+                if (iCode != null)
+                    trgtList = CacheInventoryTargets.FirstOrDefault(iv => (iv.Name == targetName) && (iv.Type == iCode.ItemCode));
+                else
+                {
+                    throw new ApplicationException(String.Format("GetInventoryTarget: Unknown derived type '{0}'", derivedTypeName));
+                }
+            }
+            return trgtList;
         }
 
         public static Inventory_Target GetInventoryTarget(string targetName, int targetTypeCode)
@@ -458,7 +508,7 @@ namespace CollectorCore
             Inventory_Target trgtList;
             lock (ccLock)
             {
-                trgtList = InventoryTargets.FirstOrDefault(iv => (iv.Name == targetName) && (iv.Type == targetTypeCode));
+                trgtList = CacheInventoryTargets.FirstOrDefault(iv => (iv.Name == targetName) && (iv.Type == targetTypeCode));
             }
             return trgtList;
         }
@@ -468,7 +518,7 @@ namespace CollectorCore
             Inventory_Target trgtList;
             lock (ccLock)
             {
-                trgtList = InventoryTargets.FirstOrDefault(iv => (iv.ID == targetCode));
+                trgtList = CacheInventoryTargets.FirstOrDefault(iv => (iv.ID == targetCode));
             }
             return trgtList;
         }
@@ -484,13 +534,13 @@ namespace CollectorCore
             iTrgt.FailCount = 0;
             iTrgt.LastException = null;
             RepCache.InsertOnSubmit(iTrgt, true); // Insert it at this time
-            InventoryTargets.Add(iTrgt);
+            CacheInventoryTargets.Add(iTrgt);
             return iTrgt;
         }
 
 
 
-        #endregion Data Context Methods
+        #endregion Inventory_Target Methods
 
 
         //#region SQL Server Information

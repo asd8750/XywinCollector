@@ -222,8 +222,8 @@ namespace CollectorCore.Sql
 
         //  Constructors
         //
-        public TargetSql(string targetName, List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
-            : base(targetName, trgtGrpRows, colNames)
+        protected TargetSql(string targetName, DvrGroupRow trgtInfo, string[] colNames = null)
+            : base(targetName, trgtInfo, colNames)
         {
 
             //if (credential == null)
@@ -232,6 +232,6 @@ namespace CollectorCore.Sql
             //TypeCode = TargetTypeCodes[this.GetType().Name];    // Load the actual type code
         }
 
-        public TargetSql() { }
+        protected TargetSql() { }
     }
 }

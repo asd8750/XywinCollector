@@ -171,31 +171,12 @@ namespace CollectorCore
         {
             //  Look for an existing CodeList for this module
             //
-            var cls = RepCache.LoadInventoryCodelists(baseClassName, className, "Module");
+            var codeList = RepCache.GetInventoryCodelists(baseClassName, className).FirstOrDefault();
 
-            Inventory_CodeList code = null;
-            if (cls != null)
-                foreach (Inventory_CodeList cl in cls)
-                {
-                    if (code != null) throw new ApplicationException("Duplicate CodeList fouond");
-                    code = cl;
-                }
+            if (codeList == null)
+                codeList = RepCache.CreateInventoryCodeList(baseClassName, className);
 
-            //  If none found, create one
-            //
-            if (code == null)
-            {
-                int nextCode = ((from cl in RepCache.LoadInventoryCodelists(baseClassName, "", "Module")
-                             select (int?)cl.ItemCode).Max() ?? 0) + 1;
-                code = new Inventory_CodeList{
-                    GroupName = "Module",
-                    TypeName = baseClassName,
-                    ItemName = className,
-                    ItemCode = nextCode
-                }; // Create and store the new module codelist record
-                RepCache.InsertOnSubmit(code, true);
-            }
-            return code.ItemCode;
+            return codeList.ItemCode;  // Return the item code
         }
 
         // =================================================================== 
