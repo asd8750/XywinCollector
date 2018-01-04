@@ -53,6 +53,7 @@ namespace CollectorCore
                     // Anonymous function to instantiate the needed Target.  
                     () => (TargetBase) Activator.CreateInstance(derivedTargetType,
                         new object[] {
+                            mc,
                             targetName,
                             targetInfo,
                             colNames
@@ -76,7 +77,7 @@ namespace CollectorCore
         public int TypeCode = 0; // Type code for the specific 
         public TargetState Status = TargetState.Idle; // Target status
 
-        public SortedDictionary<string,string> PersistedProperties = new SortedDictionary<string, string>(); // Persisted target properties -- format per inherited class
+        public Dictionary<string,string> PersistedProperties = new Dictionary<string, string>(); // Persisted target properties -- format per inherited class
 
         protected Inventory_Target myTarget = null;
 
@@ -120,7 +121,6 @@ namespace CollectorCore
         {
             throw new NotImplementedException();
         }
-
 
 
         public virtual TQueueTaskCompletionStatus Open()
@@ -186,8 +186,8 @@ namespace CollectorCore
         //  TargetBase Constructors
         //
         // ==========================================================================================================
-        protected TargetBase(string targetName, DvrGroupRow trgtInfo, string[] colNames = null)
-            : base()
+        protected TargetBase(MonitorControl mc, string targetName, DvrGroupRow trgtInfo, string[] colNames = null)
+            : this()
         {
             int tCode = 0;
 
@@ -205,12 +205,15 @@ namespace CollectorCore
             TypeCode = myTarget.Type; // Target type
             Code = myTarget.ID; // Target code unique to this target
 
-            SortedDictionary<string, string> exProps = new SortedDictionary<string, string>();
-            MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(myTarget.ExtendedProperties));
-            DataContractJsonSerializer ser = new DataContractJsonSerializer(exProps.GetType());
-            exProps = ser.ReadObject(ms) as SortedDictionary<string, string>;
-            ms.Close();
-            PersistedProperties = exProps;
+            //  Decode the JSON information in PersistedProperties into a Dictionary
+            //
+            List<List<string>> exPropsB = new List<List<string>>();
+            MemoryStream msB = new MemoryStream(Encoding.UTF8.GetBytes(myTarget.ExtendedProperties));
+            DataContractJsonSerializer jSerB = new DataContractJsonSerializer(exPropsB.GetType());
+            exPropsB = jSerB.ReadObject(msB) as List<List<string>>;
+            msB.Close();
+
+            PersistedProperties = exPropsB.Select(ll => new { Key = ll[0], Value = ll[1] }).ToDictionary(td => td.Key, td => td.Value);           
         }
 
         protected TargetBase()

@@ -12,11 +12,17 @@ namespace CollectorCore.Sql
         //
         //  Properties
         //
-        private ALCredential Credential { get; set; } // Target credentials
+
+        //  Values from PersistedProperties in the Inventory_Target
+        //
+        public int PortNumber = 0;
+        public int ConnectionTimeout = 30; // Connection attempt timeout in seconds
+        public string InitialDB = ""; // Initial database o be opened
+
+        //private ALCredential Credential { get; set; } // Target credentials
 
         private SqlConnection _dbConn = null;
         private string _connString = null;
-
 
         public override bool IsOpen
         {
@@ -28,14 +34,23 @@ namespace CollectorCore.Sql
         //
         protected override bool OpenImplSpecific()
         {
-            if (Credential == null)
-                Credential = new ALCredential(ALCredentialType.ADPassThrough);
+            //if (Credential == null)
+            //    Credential = new ALCredential(ALCredentialType.ADPassThrough);
 
             int timeOut = (OpenFailures + 1) * 5;
-            _connString = ALSqlDB.BuildSqlConnectionString(Name,
-                              "master",
-                              Credential) + string.Format(";Connection Timeout={0}",
-                              timeOut);
+
+            _connString = string.Format("server={0}{1}; database={2}; Trusted_Connection=True; Integrated Security=SSPI; Connection Timeout={3}",
+                Name,
+                (PortNumber > 0) ? ("," + PortNumber.ToString()) : "",
+                InitialDB,
+                ConnectionTimeout
+            );
+
+            //_connString = ALSqlDB.BuildSqlConnectionString(
+            //                  Name,
+            //                  "master",
+            //                  Credential) + string.Format(";Connection Timeout={0}",
+            //                  timeOut);
             _dbConn = new SqlConnection(_connString);
             _dbConn.Open();
             return true;
@@ -221,14 +236,14 @@ namespace CollectorCore.Sql
 
         //  Constructors
         //
-        protected TargetSql(string targetName, DvrGroupRow trgtInfo, string[] colNames = null)
-            : base(targetName, trgtInfo, colNames)
+        protected TargetSql(MonitorControl mc, string targetName, DvrGroupRow trgtInfo, string[] colNames = null)
+            : base(mc, targetName, trgtInfo, colNames)
         {
-
-            //if (credential == null)
-            //    Credential = new ALCredential(ALCredentialType.ADPassThrough);
-            //Databases = RepCache.LoadSqlDatabases(Name);        // Load the target with latest list of databases
-            //TypeCode = TargetTypeCodes[this.GetType().Name];    // Load the actual type code
+            //  Check for Persisted Properties
+            //
+            ConnectionTimeout = (PersistedProperties.ContainsKey("ConnectionTimeout")) ? int.Parse(PersistedProperties["ConnectionTimeout"]) : mc.MConfig.SqlCommandTimeout;
+            PortNumber = (PersistedProperties.ContainsKey("Port")) ? int.Parse(PersistedProperties["Port"]) : 1433; // Surface any persisted port number
+            InitialDB = (PersistedProperties.ContainsKey("InitialDB")) ? PersistedProperties["InitialDB"] : "master";
         }
 
         protected TargetSql() { }
