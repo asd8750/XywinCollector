@@ -57,9 +57,6 @@ namespace CollectorCore.Repository
     partial void InsertTaskStatus(TaskStatus instance);
     partial void UpdateTaskStatus(TaskStatus instance);
     partial void DeleteTaskStatus(TaskStatus instance);
-    partial void InsertInventory_CodeList(Inventory_CodeList instance);
-    partial void UpdateInventory_CodeList(Inventory_CodeList instance);
-    partial void DeleteInventory_CodeList(Inventory_CodeList instance);
     partial void InsertLogging_TargetOpen(Logging_TargetOpen instance);
     partial void UpdateLogging_TargetOpen(Logging_TargetOpen instance);
     partial void DeleteLogging_TargetOpen(Logging_TargetOpen instance);
@@ -69,15 +66,18 @@ namespace CollectorCore.Repository
     partial void InsertLogging_RequestException(Logging_RequestException instance);
     partial void UpdateLogging_RequestException(Logging_RequestException instance);
     partial void DeleteLogging_RequestException(Logging_RequestException instance);
-    partial void InsertInventory_Target(Inventory_Target instance);
-    partial void UpdateInventory_Target(Inventory_Target instance);
-    partial void DeleteInventory_Target(Inventory_Target instance);
     partial void InsertQueryResult(QueryResult instance);
     partial void UpdateQueryResult(QueryResult instance);
     partial void DeleteQueryResult(QueryResult instance);
     partial void InsertQueryResultCol(QueryResultCol instance);
     partial void UpdateQueryResultCol(QueryResultCol instance);
     partial void DeleteQueryResultCol(QueryResultCol instance);
+    partial void InsertInventory_CodeList(Inventory_CodeList instance);
+    partial void UpdateInventory_CodeList(Inventory_CodeList instance);
+    partial void DeleteInventory_CodeList(Inventory_CodeList instance);
+    partial void InsertInventory_Target(Inventory_Target instance);
+    partial void UpdateInventory_Target(Inventory_Target instance);
+    partial void DeleteInventory_Target(Inventory_Target instance);
     #endregion
 		
 		public RepositoryDataContext() : 
@@ -190,14 +190,6 @@ namespace CollectorCore.Repository
 			}
 		}
 		
-		public System.Data.Linq.Table<Inventory_CodeList> Inventory_CodeLists
-		{
-			get
-			{
-				return this.GetTable<Inventory_CodeList>();
-			}
-		}
-		
 		public System.Data.Linq.Table<Logging_TargetOpen> Logging_TargetOpens
 		{
 			get
@@ -222,14 +214,6 @@ namespace CollectorCore.Repository
 			}
 		}
 		
-		public System.Data.Linq.Table<Inventory_Target> Inventory_Targets
-		{
-			get
-			{
-				return this.GetTable<Inventory_Target>();
-			}
-		}
-		
 		public System.Data.Linq.Table<QueryResult> QueryResults
 		{
 			get
@@ -243,6 +227,22 @@ namespace CollectorCore.Repository
 			get
 			{
 				return this.GetTable<QueryResultCol>();
+			}
+		}
+		
+		public System.Data.Linq.Table<Inventory_CodeList> Inventory_CodeLists
+		{
+			get
+			{
+				return this.GetTable<Inventory_CodeList>();
+			}
+		}
+		
+		public System.Data.Linq.Table<Inventory_Target> Inventory_Targets
+		{
+			get
+			{
+				return this.GetTable<Inventory_Target>();
 			}
 		}
 		
@@ -2680,164 +2680,6 @@ namespace CollectorCore.Repository
 		}
 	}
 	
-	[global::System.Data.Linq.Mapping.TableAttribute(Name="Inventory.CodeList")]
-	public partial class Inventory_CodeList : INotifyPropertyChanging, INotifyPropertyChanged
-	{
-		
-		private static PropertyChangingEventArgs emptyChangingEventArgs = new PropertyChangingEventArgs(String.Empty);
-		
-		private int _ID;
-		
-		private string _GroupName;
-		
-		private string _TypeName;
-		
-		private string _ItemName;
-		
-		private int _ItemCode;
-		
-    #region Extensibility Method Definitions
-    partial void OnLoaded();
-    partial void OnValidate(System.Data.Linq.ChangeAction action);
-    partial void OnCreated();
-    partial void OnIDChanging(int value);
-    partial void OnIDChanged();
-    partial void OnGroupNameChanging(string value);
-    partial void OnGroupNameChanged();
-    partial void OnTypeNameChanging(string value);
-    partial void OnTypeNameChanged();
-    partial void OnItemNameChanging(string value);
-    partial void OnItemNameChanged();
-    partial void OnItemCodeChanging(int value);
-    partial void OnItemCodeChanged();
-    #endregion
-		
-		public Inventory_CodeList()
-		{
-			OnCreated();
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_ID", AutoSync=AutoSync.OnInsert, DbType="Int NOT NULL IDENTITY", IsPrimaryKey=true, IsDbGenerated=true)]
-		public int ID
-		{
-			get
-			{
-				return this._ID;
-			}
-			set
-			{
-				if ((this._ID != value))
-				{
-					this.OnIDChanging(value);
-					this.SendPropertyChanging();
-					this._ID = value;
-					this.SendPropertyChanged("ID");
-					this.OnIDChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_GroupName", DbType="VarChar(32) NOT NULL", CanBeNull=false)]
-		public string GroupName
-		{
-			get
-			{
-				return this._GroupName;
-			}
-			set
-			{
-				if ((this._GroupName != value))
-				{
-					this.OnGroupNameChanging(value);
-					this.SendPropertyChanging();
-					this._GroupName = value;
-					this.SendPropertyChanged("GroupName");
-					this.OnGroupNameChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_TypeName", DbType="VarChar(32)")]
-		public string TypeName
-		{
-			get
-			{
-				return this._TypeName;
-			}
-			set
-			{
-				if ((this._TypeName != value))
-				{
-					this.OnTypeNameChanging(value);
-					this.SendPropertyChanging();
-					this._TypeName = value;
-					this.SendPropertyChanged("TypeName");
-					this.OnTypeNameChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_ItemName", DbType="VarChar(32) NOT NULL", CanBeNull=false)]
-		public string ItemName
-		{
-			get
-			{
-				return this._ItemName;
-			}
-			set
-			{
-				if ((this._ItemName != value))
-				{
-					this.OnItemNameChanging(value);
-					this.SendPropertyChanging();
-					this._ItemName = value;
-					this.SendPropertyChanged("ItemName");
-					this.OnItemNameChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_ItemCode", DbType="Int NOT NULL")]
-		public int ItemCode
-		{
-			get
-			{
-				return this._ItemCode;
-			}
-			set
-			{
-				if ((this._ItemCode != value))
-				{
-					this.OnItemCodeChanging(value);
-					this.SendPropertyChanging();
-					this._ItemCode = value;
-					this.SendPropertyChanged("ItemCode");
-					this.OnItemCodeChanged();
-				}
-			}
-		}
-		
-		public event PropertyChangingEventHandler PropertyChanging;
-		
-		public event PropertyChangedEventHandler PropertyChanged;
-		
-		protected virtual void SendPropertyChanging()
-		{
-			if ((this.PropertyChanging != null))
-			{
-				this.PropertyChanging(this, emptyChangingEventArgs);
-			}
-		}
-		
-		protected virtual void SendPropertyChanged(String propertyName)
-		{
-			if ((this.PropertyChanged != null))
-			{
-				this.PropertyChanged(this, new PropertyChangedEventArgs(propertyName));
-			}
-		}
-	}
-	
 	[global::System.Data.Linq.Mapping.TableAttribute(Name="Logging.TargetOpen")]
 	public partial class Logging_TargetOpen : INotifyPropertyChanging, INotifyPropertyChanged
 	{
@@ -3504,284 +3346,6 @@ namespace CollectorCore.Repository
 		}
 	}
 	
-	[global::System.Data.Linq.Mapping.TableAttribute(Name="Inventory.Targets")]
-	public partial class Inventory_Target : INotifyPropertyChanging, INotifyPropertyChanged
-	{
-		
-		private static PropertyChangingEventArgs emptyChangingEventArgs = new PropertyChangingEventArgs(String.Empty);
-		
-		private int _ID;
-		
-		private int _Type;
-		
-		private string _Name;
-		
-		private int _Status;
-		
-		private int _FailCount;
-		
-		private int _Authentication;
-		
-		private System.DateTime _DateInserted;
-		
-		private System.DateTime _DateLastConnected;
-		
-		private System.DateTime _DateLastFailure;
-		
-		private System.Xml.Linq.XElement _LastException;
-		
-    #region Extensibility Method Definitions
-    partial void OnLoaded();
-    partial void OnValidate(System.Data.Linq.ChangeAction action);
-    partial void OnCreated();
-    partial void OnIDChanging(int value);
-    partial void OnIDChanged();
-    partial void OnTypeChanging(int value);
-    partial void OnTypeChanged();
-    partial void OnNameChanging(string value);
-    partial void OnNameChanged();
-    partial void OnStatusChanging(int value);
-    partial void OnStatusChanged();
-    partial void OnFailCountChanging(int value);
-    partial void OnFailCountChanged();
-    partial void OnAuthenticationChanging(int value);
-    partial void OnAuthenticationChanged();
-    partial void OnDateInsertedChanging(System.DateTime value);
-    partial void OnDateInsertedChanged();
-    partial void OnDateLastConnectedChanging(System.DateTime value);
-    partial void OnDateLastConnectedChanged();
-    partial void OnDateLastFailureChanging(System.DateTime value);
-    partial void OnDateLastFailureChanged();
-    partial void OnLastExceptionChanging(System.Xml.Linq.XElement value);
-    partial void OnLastExceptionChanged();
-    #endregion
-		
-		public Inventory_Target()
-		{
-			OnCreated();
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_ID", AutoSync=AutoSync.OnInsert, DbType="Int NOT NULL IDENTITY", IsPrimaryKey=true, IsDbGenerated=true)]
-		public int ID
-		{
-			get
-			{
-				return this._ID;
-			}
-			set
-			{
-				if ((this._ID != value))
-				{
-					this.OnIDChanging(value);
-					this.SendPropertyChanging();
-					this._ID = value;
-					this.SendPropertyChanged("ID");
-					this.OnIDChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_Type", DbType="Int NOT NULL")]
-		public int Type
-		{
-			get
-			{
-				return this._Type;
-			}
-			set
-			{
-				if ((this._Type != value))
-				{
-					this.OnTypeChanging(value);
-					this.SendPropertyChanging();
-					this._Type = value;
-					this.SendPropertyChanged("Type");
-					this.OnTypeChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_Name", DbType="VarChar(256) NOT NULL", CanBeNull=false)]
-		public string Name
-		{
-			get
-			{
-				return this._Name;
-			}
-			set
-			{
-				if ((this._Name != value))
-				{
-					this.OnNameChanging(value);
-					this.SendPropertyChanging();
-					this._Name = value;
-					this.SendPropertyChanged("Name");
-					this.OnNameChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_Status", DbType="Int NOT NULL")]
-		public int Status
-		{
-			get
-			{
-				return this._Status;
-			}
-			set
-			{
-				if ((this._Status != value))
-				{
-					this.OnStatusChanging(value);
-					this.SendPropertyChanging();
-					this._Status = value;
-					this.SendPropertyChanged("Status");
-					this.OnStatusChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_FailCount", DbType="Int NOT NULL")]
-		public int FailCount
-		{
-			get
-			{
-				return this._FailCount;
-			}
-			set
-			{
-				if ((this._FailCount != value))
-				{
-					this.OnFailCountChanging(value);
-					this.SendPropertyChanging();
-					this._FailCount = value;
-					this.SendPropertyChanged("FailCount");
-					this.OnFailCountChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_Authentication", DbType="Int NOT NULL")]
-		public int Authentication
-		{
-			get
-			{
-				return this._Authentication;
-			}
-			set
-			{
-				if ((this._Authentication != value))
-				{
-					this.OnAuthenticationChanging(value);
-					this.SendPropertyChanging();
-					this._Authentication = value;
-					this.SendPropertyChanged("Authentication");
-					this.OnAuthenticationChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_DateInserted", DbType="DateTime NOT NULL")]
-		public System.DateTime DateInserted
-		{
-			get
-			{
-				return this._DateInserted;
-			}
-			set
-			{
-				if ((this._DateInserted != value))
-				{
-					this.OnDateInsertedChanging(value);
-					this.SendPropertyChanging();
-					this._DateInserted = value;
-					this.SendPropertyChanged("DateInserted");
-					this.OnDateInsertedChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_DateLastConnected", DbType="DateTime NOT NULL")]
-		public System.DateTime DateLastConnected
-		{
-			get
-			{
-				return this._DateLastConnected;
-			}
-			set
-			{
-				if ((this._DateLastConnected != value))
-				{
-					this.OnDateLastConnectedChanging(value);
-					this.SendPropertyChanging();
-					this._DateLastConnected = value;
-					this.SendPropertyChanged("DateLastConnected");
-					this.OnDateLastConnectedChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_DateLastFailure", DbType="DateTime NOT NULL")]
-		public System.DateTime DateLastFailure
-		{
-			get
-			{
-				return this._DateLastFailure;
-			}
-			set
-			{
-				if ((this._DateLastFailure != value))
-				{
-					this.OnDateLastFailureChanging(value);
-					this.SendPropertyChanging();
-					this._DateLastFailure = value;
-					this.SendPropertyChanged("DateLastFailure");
-					this.OnDateLastFailureChanged();
-				}
-			}
-		}
-		
-		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_LastException", DbType="Xml", UpdateCheck=UpdateCheck.Never)]
-		public System.Xml.Linq.XElement LastException
-		{
-			get
-			{
-				return this._LastException;
-			}
-			set
-			{
-				if ((this._LastException != value))
-				{
-					this.OnLastExceptionChanging(value);
-					this.SendPropertyChanging();
-					this._LastException = value;
-					this.SendPropertyChanged("LastException");
-					this.OnLastExceptionChanged();
-				}
-			}
-		}
-		
-		public event PropertyChangingEventHandler PropertyChanging;
-		
-		public event PropertyChangedEventHandler PropertyChanged;
-		
-		protected virtual void SendPropertyChanging()
-		{
-			if ((this.PropertyChanging != null))
-			{
-				this.PropertyChanging(this, emptyChangingEventArgs);
-			}
-		}
-		
-		protected virtual void SendPropertyChanged(String propertyName)
-		{
-			if ((this.PropertyChanged != null))
-			{
-				this.PropertyChanged(this, new PropertyChangedEventArgs(propertyName));
-			}
-		}
-	}
-	
 	[global::System.Data.Linq.Mapping.TableAttribute(Name="dbo.QueryResult")]
 	public partial class QueryResult : INotifyPropertyChanging, INotifyPropertyChanged
 	{
@@ -4286,6 +3850,442 @@ namespace CollectorCore.Repository
 						this._QueryResultID = default(int);
 					}
 					this.SendPropertyChanged("QueryResult");
+				}
+			}
+		}
+		
+		public event PropertyChangingEventHandler PropertyChanging;
+		
+		public event PropertyChangedEventHandler PropertyChanged;
+		
+		protected virtual void SendPropertyChanging()
+		{
+			if ((this.PropertyChanging != null))
+			{
+				this.PropertyChanging(this, emptyChangingEventArgs);
+			}
+		}
+		
+		protected virtual void SendPropertyChanged(String propertyName)
+		{
+			if ((this.PropertyChanged != null))
+			{
+				this.PropertyChanged(this, new PropertyChangedEventArgs(propertyName));
+			}
+		}
+	}
+	
+	[global::System.Data.Linq.Mapping.TableAttribute(Name="Inventory.CodeList")]
+	public partial class Inventory_CodeList : INotifyPropertyChanging, INotifyPropertyChanged
+	{
+		
+		private static PropertyChangingEventArgs emptyChangingEventArgs = new PropertyChangingEventArgs(String.Empty);
+		
+		private int _ID;
+		
+		private string _GroupName;
+		
+		private string _BaseClassName;
+		
+		private string _DerivedClassName;
+		
+		private int _ItemCode;
+		
+    #region Extensibility Method Definitions
+    partial void OnLoaded();
+    partial void OnValidate(System.Data.Linq.ChangeAction action);
+    partial void OnCreated();
+    partial void OnIDChanging(int value);
+    partial void OnIDChanged();
+    partial void OnGroupNameChanging(string value);
+    partial void OnGroupNameChanged();
+    partial void OnBaseClassNameChanging(string value);
+    partial void OnBaseClassNameChanged();
+    partial void OnDerivedClassNameChanging(string value);
+    partial void OnDerivedClassNameChanged();
+    partial void OnItemCodeChanging(int value);
+    partial void OnItemCodeChanged();
+    #endregion
+		
+		public Inventory_CodeList()
+		{
+			OnCreated();
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_ID", AutoSync=AutoSync.OnInsert, DbType="Int NOT NULL IDENTITY", IsPrimaryKey=true, IsDbGenerated=true)]
+		public int ID
+		{
+			get
+			{
+				return this._ID;
+			}
+			set
+			{
+				if ((this._ID != value))
+				{
+					this.OnIDChanging(value);
+					this.SendPropertyChanging();
+					this._ID = value;
+					this.SendPropertyChanged("ID");
+					this.OnIDChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_GroupName", DbType="VarChar(32) NOT NULL", CanBeNull=false)]
+		public string GroupName
+		{
+			get
+			{
+				return this._GroupName;
+			}
+			set
+			{
+				if ((this._GroupName != value))
+				{
+					this.OnGroupNameChanging(value);
+					this.SendPropertyChanging();
+					this._GroupName = value;
+					this.SendPropertyChanged("GroupName");
+					this.OnGroupNameChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_BaseClassName", DbType="VarChar(32) NOT NULL", CanBeNull=false)]
+		public string BaseClassName
+		{
+			get
+			{
+				return this._BaseClassName;
+			}
+			set
+			{
+				if ((this._BaseClassName != value))
+				{
+					this.OnBaseClassNameChanging(value);
+					this.SendPropertyChanging();
+					this._BaseClassName = value;
+					this.SendPropertyChanged("BaseClassName");
+					this.OnBaseClassNameChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_DerivedClassName", DbType="VarChar(32) NOT NULL", CanBeNull=false)]
+		public string DerivedClassName
+		{
+			get
+			{
+				return this._DerivedClassName;
+			}
+			set
+			{
+				if ((this._DerivedClassName != value))
+				{
+					this.OnDerivedClassNameChanging(value);
+					this.SendPropertyChanging();
+					this._DerivedClassName = value;
+					this.SendPropertyChanged("DerivedClassName");
+					this.OnDerivedClassNameChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_ItemCode", DbType="Int NOT NULL")]
+		public int ItemCode
+		{
+			get
+			{
+				return this._ItemCode;
+			}
+			set
+			{
+				if ((this._ItemCode != value))
+				{
+					this.OnItemCodeChanging(value);
+					this.SendPropertyChanging();
+					this._ItemCode = value;
+					this.SendPropertyChanged("ItemCode");
+					this.OnItemCodeChanged();
+				}
+			}
+		}
+		
+		public event PropertyChangingEventHandler PropertyChanging;
+		
+		public event PropertyChangedEventHandler PropertyChanged;
+		
+		protected virtual void SendPropertyChanging()
+		{
+			if ((this.PropertyChanging != null))
+			{
+				this.PropertyChanging(this, emptyChangingEventArgs);
+			}
+		}
+		
+		protected virtual void SendPropertyChanged(String propertyName)
+		{
+			if ((this.PropertyChanged != null))
+			{
+				this.PropertyChanged(this, new PropertyChangedEventArgs(propertyName));
+			}
+		}
+	}
+	
+	[global::System.Data.Linq.Mapping.TableAttribute(Name="Inventory.Targets")]
+	public partial class Inventory_Target : INotifyPropertyChanging, INotifyPropertyChanged
+	{
+		
+		private static PropertyChangingEventArgs emptyChangingEventArgs = new PropertyChangingEventArgs(String.Empty);
+		
+		private int _ID;
+		
+		private int _Type;
+		
+		private string _Name;
+		
+		private int _Status;
+		
+		private int _Authentication;
+		
+		private int _FailCount;
+		
+		private System.DateTime _DateInserted;
+		
+		private System.DateTime _DateLastConnected;
+		
+		private System.DateTime _DateLastFailure;
+		
+		private string _ExtendedProperties;
+		
+    #region Extensibility Method Definitions
+    partial void OnLoaded();
+    partial void OnValidate(System.Data.Linq.ChangeAction action);
+    partial void OnCreated();
+    partial void OnIDChanging(int value);
+    partial void OnIDChanged();
+    partial void OnTypeChanging(int value);
+    partial void OnTypeChanged();
+    partial void OnNameChanging(string value);
+    partial void OnNameChanged();
+    partial void OnStatusChanging(int value);
+    partial void OnStatusChanged();
+    partial void OnAuthenticationChanging(int value);
+    partial void OnAuthenticationChanged();
+    partial void OnFailCountChanging(int value);
+    partial void OnFailCountChanged();
+    partial void OnDateInsertedChanging(System.DateTime value);
+    partial void OnDateInsertedChanged();
+    partial void OnDateLastConnectedChanging(System.DateTime value);
+    partial void OnDateLastConnectedChanged();
+    partial void OnDateLastFailureChanging(System.DateTime value);
+    partial void OnDateLastFailureChanged();
+    partial void OnExtendedPropertiesChanging(string value);
+    partial void OnExtendedPropertiesChanged();
+    #endregion
+		
+		public Inventory_Target()
+		{
+			OnCreated();
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_ID", AutoSync=AutoSync.OnInsert, DbType="Int NOT NULL IDENTITY", IsPrimaryKey=true, IsDbGenerated=true)]
+		public int ID
+		{
+			get
+			{
+				return this._ID;
+			}
+			set
+			{
+				if ((this._ID != value))
+				{
+					this.OnIDChanging(value);
+					this.SendPropertyChanging();
+					this._ID = value;
+					this.SendPropertyChanged("ID");
+					this.OnIDChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_Type", DbType="Int NOT NULL")]
+		public int Type
+		{
+			get
+			{
+				return this._Type;
+			}
+			set
+			{
+				if ((this._Type != value))
+				{
+					this.OnTypeChanging(value);
+					this.SendPropertyChanging();
+					this._Type = value;
+					this.SendPropertyChanged("Type");
+					this.OnTypeChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_Name", DbType="VarChar(256) NOT NULL", CanBeNull=false)]
+		public string Name
+		{
+			get
+			{
+				return this._Name;
+			}
+			set
+			{
+				if ((this._Name != value))
+				{
+					this.OnNameChanging(value);
+					this.SendPropertyChanging();
+					this._Name = value;
+					this.SendPropertyChanged("Name");
+					this.OnNameChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_Status", DbType="Int NOT NULL")]
+		public int Status
+		{
+			get
+			{
+				return this._Status;
+			}
+			set
+			{
+				if ((this._Status != value))
+				{
+					this.OnStatusChanging(value);
+					this.SendPropertyChanging();
+					this._Status = value;
+					this.SendPropertyChanged("Status");
+					this.OnStatusChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_Authentication", DbType="Int NOT NULL")]
+		public int Authentication
+		{
+			get
+			{
+				return this._Authentication;
+			}
+			set
+			{
+				if ((this._Authentication != value))
+				{
+					this.OnAuthenticationChanging(value);
+					this.SendPropertyChanging();
+					this._Authentication = value;
+					this.SendPropertyChanged("Authentication");
+					this.OnAuthenticationChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_FailCount", DbType="Int NOT NULL")]
+		public int FailCount
+		{
+			get
+			{
+				return this._FailCount;
+			}
+			set
+			{
+				if ((this._FailCount != value))
+				{
+					this.OnFailCountChanging(value);
+					this.SendPropertyChanging();
+					this._FailCount = value;
+					this.SendPropertyChanged("FailCount");
+					this.OnFailCountChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_DateInserted", DbType="DateTime NOT NULL")]
+		public System.DateTime DateInserted
+		{
+			get
+			{
+				return this._DateInserted;
+			}
+			set
+			{
+				if ((this._DateInserted != value))
+				{
+					this.OnDateInsertedChanging(value);
+					this.SendPropertyChanging();
+					this._DateInserted = value;
+					this.SendPropertyChanged("DateInserted");
+					this.OnDateInsertedChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_DateLastConnected", DbType="DateTime NOT NULL")]
+		public System.DateTime DateLastConnected
+		{
+			get
+			{
+				return this._DateLastConnected;
+			}
+			set
+			{
+				if ((this._DateLastConnected != value))
+				{
+					this.OnDateLastConnectedChanging(value);
+					this.SendPropertyChanging();
+					this._DateLastConnected = value;
+					this.SendPropertyChanged("DateLastConnected");
+					this.OnDateLastConnectedChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_DateLastFailure", DbType="DateTime NOT NULL")]
+		public System.DateTime DateLastFailure
+		{
+			get
+			{
+				return this._DateLastFailure;
+			}
+			set
+			{
+				if ((this._DateLastFailure != value))
+				{
+					this.OnDateLastFailureChanging(value);
+					this.SendPropertyChanging();
+					this._DateLastFailure = value;
+					this.SendPropertyChanged("DateLastFailure");
+					this.OnDateLastFailureChanged();
+				}
+			}
+		}
+		
+		[global::System.Data.Linq.Mapping.ColumnAttribute(Storage="_ExtendedProperties", DbType="VarChar(MAX) NOT NULL", CanBeNull=false)]
+		public string ExtendedProperties
+		{
+			get
+			{
+				return this._ExtendedProperties;
+			}
+			set
+			{
+				if ((this._ExtendedProperties != value))
+				{
+					this.OnExtendedPropertiesChanging(value);
+					this.SendPropertyChanging();
+					this._ExtendedProperties = value;
+					this.SendPropertyChanged("ExtendedProperties");
+					this.OnExtendedPropertiesChanged();
 				}
 			}
 		}

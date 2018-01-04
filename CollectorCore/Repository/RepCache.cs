@@ -41,7 +41,7 @@ namespace CollectorCore
 
             //  Pre-cache some tables
             //
-            LoadAllCodeLists();
+            LoadAllInventoryCodelists();
             LoadAllInventoryTargets();  // Load all Inventory_Targets
         }
 
@@ -150,7 +150,7 @@ namespace CollectorCore
                     iTrgt.FailCount = 0;
                     if ((iTrgt.DateLastFailure != null) && ((DateTime.Now - iTrgt.DateLastFailure).TotalDays > 15))
                     {
-                        iTrgt.LastException = null;
+                        //iTrgt.LastException = null;
                     }
                 }
                 else
@@ -159,8 +159,8 @@ namespace CollectorCore
                     iTrgt.FailCount += 1;
                     if (ex != null)
                     {
-                        SerializableException srlEx = new SerializableException(ex);
-                        iTrgt.LastException = srlEx.SerializedXML;
+                        //TODO: SerializableException srlEx = new SerializableException(ex);
+                        //TODO: iTrgt.LastException = srlEx.SerializedXML;
                     }
                 }
                 // }
@@ -194,7 +194,7 @@ namespace CollectorCore
             SerializableException srlEx = (exceptionToSerialize != null)
                 ? new SerializableException(exceptionToSerialize)
                 : null;
-            return (srlEx != null) ? srlEx.SerializedXML : null;
+            return srlEx != null ? srlEx.SerializedXML : null;
         }
 
 
@@ -450,18 +450,18 @@ namespace CollectorCore
         public static List<Inventory_CodeList> GetInventoryCodelists(string baseTypeName, string derivedTypeName = "")
         {
             List<Inventory_CodeList> codeList = null;
-            codeList = (CacheCodeList.Where(icl => ((icl.TypeName == baseTypeName) && ((derivedTypeName == "") || (icl.ItemName == derivedTypeName))))).ToList();
+            codeList = (CacheCodeList.Where(icl => ((icl.BaseClassName == baseTypeName) && ((derivedTypeName == "") || (icl.DerivedClassName == derivedTypeName))))).ToList();
             return codeList;
         }
 
         public static Inventory_CodeList CreateInventoryCodeList(string baseClassName, string derivedClassName)
         {
-            int lastCode = CacheCodeList.Where(cl => cl.TypeName == baseClassName).Select(cl => cl.ItemCode).DefaultIfEmpty().Max();
+            int lastCode = CacheCodeList.Where(cl => cl.BaseClassName == baseClassName).Select(cl => cl.ItemCode).DefaultIfEmpty().Max();
 
             Inventory_CodeList newCodeList = new Inventory_CodeList {
                 GroupName = "Module",
-                TypeName = baseClassName,
-                ItemName = derivedClassName,
+                BaseClassName = baseClassName,
+                DerivedClassName = derivedClassName,
                 ItemCode = (lastCode + 1)
             };
 
@@ -480,8 +480,7 @@ namespace CollectorCore
             List<Inventory_Target> trgtList = null;
             lock (ccLock)
             {
-                CacheInventoryTargets = (from itrgt in _rdCtx.Inventory_Targets
-                                select itrgt).ToList();
+                CacheInventoryTargets = _rdCtx.Inventory_Targets.Select(it => it).ToList();
             }
         }
 
@@ -492,7 +491,7 @@ namespace CollectorCore
             lock (ccLock)
             {
                 //var iCode = CacheCodeList.FirstOrDefault(icl => (icl.TypeName == "TargetBase") && (icl.ItemName == derivedTypeName));
-                var iCode = InventoryCodelists("TargetBase", derivedTypeName ).FirstOrDefault();
+                var iCode = GetInventoryCodelists("TargetBase", derivedTypeName ).FirstOrDefault();
                 if (iCode != null)
                     trgtList = CacheInventoryTargets.FirstOrDefault(iv => (iv.Name == targetName) && (iv.Type == iCode.ItemCode));
                 else
@@ -525,14 +524,15 @@ namespace CollectorCore
 
         public static Inventory_Target CreateInventoryTarget(string name, int typeCode)
         {
-            Inventory_Target iTrgt = new Inventory_Target();
-            iTrgt.Name = name;
-            iTrgt.Type = typeCode;
-            iTrgt.DateLastConnected = DateTime.Parse("1900-01-01");
-            iTrgt.DateLastFailure = DateTime.Parse("1900-01-01");
-            iTrgt.DateInserted = DateTime.Now;
-            iTrgt.FailCount = 0;
-            iTrgt.LastException = null;
+            Inventory_Target iTrgt = new Inventory_Target{
+                Name = name,
+                Type = typeCode,
+                DateLastConnected = DateTime.Parse("1900-01-01"),
+                DateLastFailure = DateTime.Parse("1900-01-01"),
+                DateInserted = DateTime.Now,
+                FailCount = 0,
+                ExtendedProperties = ""
+            };
             RepCache.InsertOnSubmit(iTrgt, true); // Insert it at this time
             CacheInventoryTargets.Add(iTrgt);
             return iTrgt;

@@ -34,15 +34,21 @@ namespace CollectorCore
             //
             //  Single statement macro functions
             //
-            Func<XElement, string, string, string> AttrNullNotNull =
-                (xEle, aName, defValue) =>
-                    (xEle.Attribute(aName) != null ? xEle.Attribute(aName).Value : defValue);
+            //Func<XElement, string, string, string> AttrNullNotNull =
+            //    (xEle, aName, defValue) =>
+            //        (xEle.Attribute(aName) != null ? xEle.Attribute(aName).Value : defValue);
 
-            Func<XElement, string, string, string> GetXmlAttr =
-                (xEle, aName, defVal) => AttrNullNotNull(xEle, aName, defVal);
+            //Func<XElement, string, string, string> GetXmlAttr =
+            //    (xEle, aName, defVal) => AttrNullNotNull(xEle, aName, defVal);
 
-            Func<XElement, XElement, string, string, string> GetDefValue =
-                (xEleDef, xEle, aName, defVal) => GetXmlAttr(xEle, aName, GetXmlAttr(xEleDef, aName, defVal));
+            //Func<XElement, XElement, string, string, string> GetDefValue =
+            //    (xEleDef, xEle, aName, defVal) => GetXmlAttr(xEle, aName, GetXmlAttr(xEleDef, aName, defVal));
+
+            string AttrNullNotNull(XElement xEle, string aName, string defValue) => (xEle.Attribute(aName) != null ? xEle.Attribute(aName).Value : defValue);
+
+            string GetXmlAttr(XElement xEle, string aName, string defVal) => AttrNullNotNull(xEle, aName, defVal);
+
+            string GetDefValue(XElement xEleDef, XElement xEle, string aName, string defVal) => GetXmlAttr(xEle, aName, GetXmlAttr(xEleDef, aName, defVal));
 
             //
             //  =============== G L O B A L   S E T T I N G S ===============================================================================
@@ -202,8 +208,8 @@ namespace CollectorCore
                 //
                 //  Initial cache loading
                 //
-                TargetBase.PreloadTargetTypeCodes();  // Get all known Target types to date
-                RepCache.LoadInventoryTargets();    // Load the list of inventory targets
+                //TargetBase.PreloadTargetTypeCodes();  // Get all known Target types to date
+                //RepCache.LoadInventoryTargets();    // Load the list of inventory targets
 
                 //
                 //  SETTINGS -- Parse the global config setting information

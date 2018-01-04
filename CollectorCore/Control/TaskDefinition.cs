@@ -76,7 +76,7 @@ namespace CollectorCore
         public string Name; // Work unit name
         public bool Enabled = false;
 
-        private readonly int _loopRefId = 0;
+        //private readonly int _loopRefId = 0;
 
         public string InfoListName = string.Empty;
         public TQueueControllerBase WorkQueueCtl = null; // Reference to destination queue for target requests initiated by this task

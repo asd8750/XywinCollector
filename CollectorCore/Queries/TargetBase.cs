@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-
-using AlgerSoftwareDesigns.AlgerLib;
+using System.IO;
+using System.Linq;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Text;
 using CollectorCore.Repository;
 
 namespace CollectorCore
@@ -26,30 +29,21 @@ namespace CollectorCore
         //  Static Methods
         //
         // ==========================================================================================================
-        public static void PreloadTargetTypeCodes()
-        {
-            TargetTypeCodes = new ConcurrentDictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
-            List<Inventory_CodeList> allTrgtCodes = RepCache.LoadInventoryCodelists(typeof(TargetBase).Name);
-            foreach (Inventory_CodeList icl in allTrgtCodes)
-                TargetTypeCodes.TryAdd(icl.ItemName,
-                    icl.ItemCode);
-        }
-
 
         public static TargetBase GetTarget(MonitorControl mc, Type derivedTargetType, List<DvrGroupRow> trgtGrpRows,
-            string[] colNames)
+                                           string[] colNames)
         {
             string targetName;
             TargetBase newTarget = null;
-            DvrGroupRow targetInfo = trgtGrpRows[0];    // Get the first data row from the row list
+            DvrGroupRow targetInfo = trgtGrpRows[0]; // Get the first data row from the row list
 
             if (derivedTargetType.Name == typeof(TargetBase).Name)
                 throw new ApplicationException("Trying to directly instatiate a TargetBase");
 
             if ((colNames != null) && (colNames.GetUpperBound(0) >= 0) && (trgtGrpRows[0].ContainsColumnName(colNames[0])))
-                targetName = (string)targetInfo[colNames[0]];  // Get target name with named column
-            else  
-                targetName = (string)targetInfo[0]; // Assume the first data column is the target name
+                targetName = (string) targetInfo[colNames[0]]; // Get target name with named column
+            else
+                targetName = (string) targetInfo[0]; // Assume the first data column is the target name
 
             //  Obtain the globally used TargetBase object of this specific Target.  Instantiate one if not in cache.
             //
@@ -58,8 +52,7 @@ namespace CollectorCore
                     targetName,
                     // Anonymous function to instantiate the needed Target.  
                     () => (TargetBase) Activator.CreateInstance(derivedTargetType,
-                        new object[]
-                        {
+                        new object[] {
                             targetName,
                             targetInfo,
                             colNames
@@ -80,13 +73,17 @@ namespace CollectorCore
         public string Name { get; protected set; } // Target name
 
         public int Code { get; protected set; } // Target specific code number
+        public int TypeCode = 0; // Type code for the specific 
         public TargetState Status = TargetState.Idle; // Target status
 
-        public string PersistedProperties = string.Empty; // Persisted target properties -- format per inherited class
+        public SortedDictionary<string,string> PersistedProperties = new SortedDictionary<string, string>(); // Persisted target properties -- format per inherited class
+
+        protected Inventory_Target myTarget = null;
 
         //  Target Status
         //
         public int OpenFailures { get; protected set; }
+
         public bool IsTargetUnreachable = false;
         public Exception LastException = null;
 
@@ -95,18 +92,6 @@ namespace CollectorCore
         private int _maxOpenAttempts = 1; // Max number of open attempts
 
         protected Logging_TargetOpen OpenStatusRecord = null;
-
-        //
-        public int TypeCode // Target class type code
-        {
-            get
-            {
-                if (!TargetTypeCodes.ContainsKey(this.GetType().Name))
-                    throw new ApplicationException(string.Format("No TargetTypeCode defined for '{0}'",
-                        this.GetType().Name));
-                return TargetTypeCodes[this.GetType().Name];
-            }
-        }
 
         //
         //  Virtual Properties
@@ -151,7 +136,8 @@ namespace CollectorCore
                     IsOpen = OpenImplSpecific(); // Invoke the derived Target specific open logic
                 else
                     LastException = new ApplicationException(string.Format("{0} \"{1}\" unreachable",
-                        GetType().Name, Name));
+                        GetType().Name,
+                        Name));
                 if (IsOpen)
                     OpenFailures = 0; // Open has worked, clear fail count
             }
@@ -164,7 +150,8 @@ namespace CollectorCore
                 {
                     IsTargetUnreachable = true;
                     LastException = new ApplicationException(string.Format("{0} \"{1}\" now unreachable",
-                            GetType().Name, Name),
+                            GetType().Name,
+                            Name),
                         LastException);
                 }
             }
@@ -187,11 +174,13 @@ namespace CollectorCore
                    ((IsTargetUnreachable) ? TQueueTaskCompletionStatus.DisposeQueuedRequests : 0));
         }
 
- 
+
         public virtual TQueueTaskCompletionStatus ExecuteTargetRequest(TargetRequest tReq)
         {
             throw new NotImplementedException();
         }
+
+
 
 
 
@@ -203,41 +192,33 @@ namespace CollectorCore
         protected TargetBase(string targetName, DvrGroupRow trgtInfo, string[] colNames = null)
             : base()
         {
-            int trgtTypeCode = 0;
+            int tCode = 0;
 
-            Name = targetName;  // save the target name     
+            Name = targetName; // save the target name     
             IsOpen = false; // Perform common object initialiizations
 
-            //  Ensure that we have a list of all Target types
-            //
-            if (!TargetTypeCodes.TryGetValue(this.GetType().Name, out trgtTypeCode))
-            {
-                List<Inventory_CodeList> clTargetSql = RepCache.LoadInventoryCodelists(this.GetType().BaseType.Name,
-                    this.GetType().Name);
-                if (clTargetSql.Count != 1)
-                    throw new ApplicationException(string.Format("Cannot load CodeList for [{0}] {1}",
-                        this.GetType().BaseType.Name,
-                        this.GetType().Name));
-                TargetTypeCodes.TryAdd(this.GetType().Name,
-                    trgtTypeCode); // Add the new type code to our operational list
-            }
+            tCode = RepCache.GetInventoryCodelists("TargetBase", GetType().Name).FirstOrDefault().ItemCode;
 
             //  Does this target already exist in our inventory?  If not, create a new one
             //
-            Inventory_Target iTrgt = RepCache.GetInventoryTarget(targetName, trgtTypeCode);
+            myTarget = RepCache.GetInventoryTarget(targetName, tCode);
+            if (myTarget == null)
+                myTarget = RepCache.CreateInventoryTarget(targetName, tCode);
 
-            if (iTrgt == null)
-            {
-                iTrgt = RepCache.CreateInventoryTarget(targetName, trgtTypeCode);
-            }
+            TypeCode = myTarget.Type; // Target type
+            Code = myTarget.ID; // Target code unique to this target
 
-            Code = iTrgt.ID;
+            SortedDictionary<string, string> exProps = new SortedDictionary<string, string>();
+            MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(myTarget.ExtendedProperties));
+            DataContractJsonSerializer ser = new DataContractJsonSerializer(exProps.GetType());
+            exProps = ser.ReadObject(ms) as SortedDictionary<string, string>;
+            ms.Close();
+            PersistedProperties = exProps;
         }
 
         protected TargetBase()
         {
-            Code = 0;
-            IsOpen = false;
+            IsOpen = false;          
         }
 
     }

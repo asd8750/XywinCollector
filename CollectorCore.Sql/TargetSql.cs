@@ -9,14 +9,13 @@ namespace CollectorCore.Sql
 {
     public sealed class TargetSql : TargetBase
     {
-        private SqlConnection _dbConn = null;
-        private string _connString = null;
-
-
         //
         //  Properties
         //
-        public ALCredential Credential { get; protected set; } // Target credentials
+        private ALCredential Credential { get; set; } // Target credentials
+
+        private SqlConnection _dbConn = null;
+        private string _connString = null;
 
 
         public override bool IsOpen

@@ -90,12 +90,6 @@
         <elementListCompartment Id="4c96fcb3-6f7a-4b38-812a-ce164bacbe83" absoluteBounds="11.015, 6.835, 1.9700000000000002, 1.7878011067708335" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
       </nestedChildShapes>
     </classShape>
-    <classShape Id="a6d50d1b-f7d6-41c7-845c-3604e5801a36" absoluteBounds="6, 3.375, 2, 1.7708968098958331">
-      <DataClassMoniker Name="/RepositoryDataContext/Inventory_CodeList" />
-      <nestedChildShapes>
-        <elementListCompartment Id="f53d422b-911a-43be-b5b1-3d0ac7d16283" absoluteBounds="6.0150000000000006, 3.8350000000000009, 1.9700000000000002, 1.2108968098958333" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
-      </nestedChildShapes>
-    </classShape>
     <classShape Id="ac4b7970-38a9-4d41-8084-5e555292345a" absoluteBounds="13.375, 3.375, 2, 2.3478011067708326">
       <DataClassMoniker Name="/RepositoryDataContext/Logging_TargetOpen" />
       <nestedChildShapes>
@@ -112,12 +106,6 @@
       <DataClassMoniker Name="/RepositoryDataContext/Logging_RequestException" />
       <nestedChildShapes>
         <elementListCompartment Id="b4385459-aad1-4513-a3d3-0a9681b365e7" absoluteBounds="13.265, 6.835, 1.9700000000000002, 1.4031982421875" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
-      </nestedChildShapes>
-    </classShape>
-    <classShape Id="de9a79c3-ca0f-44fa-a94c-29d85cd2d390" absoluteBounds="0.875, 8.25, 2, 2.7324039713541666">
-      <DataClassMoniker Name="/RepositoryDataContext/Inventory_Target" />
-      <nestedChildShapes>
-        <elementListCompartment Id="973f6a80-5c59-4daa-80db-40c7ca90f22a" absoluteBounds="0.89000000000000012, 8.71, 1.9700000000000002, 2.1724039713541665" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
       </nestedChildShapes>
     </classShape>
     <classShape Id="c70129c1-4154-4c5b-8ac9-73945a28824e" absoluteBounds="6.375, 11.75, 2, 1.5785953776041666">
@@ -139,5 +127,17 @@
         <classShapeMoniker Id="ab9b4d65-0c7b-4509-80aa-da558af075bf" />
       </nodes>
     </associationConnector>
+    <classShape Id="2207c99f-2da5-45f0-bc62-93528fcb1cf5" absoluteBounds="6, 3.5, 2, 1.7708968098958331">
+      <DataClassMoniker Name="/RepositoryDataContext/Inventory_CodeList" />
+      <nestedChildShapes>
+        <elementListCompartment Id="afff842e-90c1-4c3f-afe2-d1dddca65375" absoluteBounds="6.015, 3.96, 1.9700000000000002, 1.2108968098958333" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
+    <classShape Id="7a308e58-3544-4e65-a8f6-8645d69c8fe4" absoluteBounds="6, 8.375, 2, 2.7324039713541666">
+      <DataClassMoniker Name="/RepositoryDataContext/Inventory_Target" />
+      <nestedChildShapes>
+        <elementListCompartment Id="a369c02a-3286-478e-aa43-1ac481f21f16" absoluteBounds="6.015, 8.835, 1.9700000000000002, 2.1724039713541665" name="DataPropertiesCompartment" titleTextColor="Black" itemTextColor="Black" />
+      </nestedChildShapes>
+    </classShape>
   </nestedChildShapes>
 </ordesignerObjectsDiagram>
