@@ -46,11 +46,6 @@ namespace CollectorCore
         }
 
 
-        //public static void Open(string connString)
-        //{
-        //    _rdCtx = new RepositoryDataContext(connString); // Open the Repository Context class
-        //}
-
         #region Status Recording Methods
 
         //
@@ -281,84 +276,9 @@ namespace CollectorCore
 
         #endregion Data Context Methods
 
+        #region QueryResults
 
-        //
-        //  Data Entity Specific Methods
-        //
-
-        // ----- Hierarchy ------
-        //public static List<HierNode> LoadHierNodes()
-        //{
-        //    List<HierNode> hNodes;
-        //    lock (ccLock)
-        //    {
-        //        hNodes = (from nd in RepDbControlSql.RDC.HierNodes
-        //            select nd).ToList();
-        //    }
-        //    return hNodes;
-        //}
-
-        ///// <summary>
-        ///// Return a collection of HierAttribute associated with a Hierarchy node
-        ///// </summary>
-        ///// <param name="parentId">Hierarchy node ID</param>
-        ///// <returns>Return a List of HierAttribute </returns>
-        //public static List<HierAttribute> LoadHierAttributes(int parentId)
-        //{
-        //    List<HierAttribute> lstHAttr;
-        //    lock (ccLock)
-        //    {
-        //        lstHAttr = (from attr in RepDbControlSql.RDC.HierAttributes
-        //            where attr.Owner == parentId
-        //            select attr).ToList();
-        //    }
-        //    return lstHAttr;
-        //}
-
-        // ----- Query -------
-        //public static List<Query> LoadQuerys(int qryId)
-        //{
-        //    List<Query> dbQrys;
-        //    lock (ccLock)
-        //    {
-        //        dbQrys = (from qry in RepDbControlSql.RDC.Queries
-        //            // Try fetching the specific query version
-        //            where qry.RepoPathID == qryId
-        //            select qry).ToList();
-        //    }
-        //    return dbQrys;
-        //}
-
-
-        // ----- QueryText -------
-        //public static List<QueryText> LoadQueryText(string qrySrc)
-        //{
-        //    List<QueryText> dbQryTexts;
-        //    lock (ccLock)
-        //    {
-        //        dbQryTexts = (from qTxt in RepDbControlSql.RDC.QueryTexts
-        //            // Try fetching the specific query version
-        //            where qTxt.QueryHash == ALCrypto.CalculateMD5Hash(qrySrc)
-        //            select qTxt).ToList();
-        //    }
-        //    return dbQryTexts;
-        //}
-
-        //public static List<QueryText> LoadQueryText(int qryTextId)
-        //{
-        //    List<QueryText> dbQryTexts;
-        //    lock (ccLock)
-        //    {
-        //        dbQryTexts = (from qTxt in RepDbControlSql.RDC.QueryTexts
-        //            // Try fetching the specific query version
-        //            where qTxt.ID == qryTextId
-        //            select qTxt).ToList();
-        //    }
-        //    return dbQryTexts;
-        //}
-
-
-        // ----- QueryResult -------
+         // ----- QueryResult -------
         public static List<QueryResult> LoadQueryResults(int resultID)
         {
             List<QueryResult> qryResults;
@@ -400,41 +320,7 @@ namespace CollectorCore
             return tabList;
         }
 
-
-        //  Construct the proper schema name for a data persist table
-        //
-        //public static string GetSchemaName(string schemaName, string monitorSite, TargetQueryBase trgtQuery,
-        //    TaskPhase phase)
-        //{
-        //    string schName;
-        //    switch (schemaName.ToLower())
-        //    {
-        //        case "global":
-        //            schName = "Global";
-        //            break;
-
-        //        case "site":
-        //            schName = monitorSite;
-        //            break;
-
-        //        case "plugin":
-        //            schName = string.Format("{0}-PI-{1}",
-        //                monitorSite,
-        //                "-plugin-" /*trgtQuery.Plugin.Name*/);
-        //            break;
-
-        //        case "pluginphase":
-        //            schName = string.Format("{0}-PI-{1}-{2}",
-        //                monitorSite,
-        //                "-plugin-" /*trgtQuery.Plugin.Name*/, phase.ToString());
-        //            break;
-
-        //        default:
-        //            schName = schemaName;
-        //            break;
-        //    }
-        //    return schName;
-        //}
+        #endregion
 
         #region Inventory_CodeList Methods
 
