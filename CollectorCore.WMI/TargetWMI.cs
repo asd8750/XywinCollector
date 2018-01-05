@@ -518,8 +518,8 @@ namespace CollectorCore.WMI
 
         //  Constructors
         //
-        public TargetWMI(MonitorControl mc, string targetName, DvrGroupRow trgtInfo, string[] colNames = null)
-            : base(mc, targetName,trgtInfo, colNames)
+        public TargetWMI(MonitorControl mc, string targetName, int targetTypeCode, object invObj)
+            : base(mc, targetName, targetTypeCode, invObj)
         {
             //if (credential == null)
             //    Credential = new ALCredential(ALCredentialType.ADPassThrough);

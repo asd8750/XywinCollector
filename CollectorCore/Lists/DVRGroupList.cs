@@ -11,6 +11,7 @@ namespace CollectorCore
     {
         //private DvrGroupList _parentDvrList = null;
         private List<string> _listOrdinal = null;
+
         private DataRowView _dvRow { get; set; }
 
         public bool IsFirst { get; set; }
@@ -18,18 +19,27 @@ namespace CollectorCore
 
         public bool ContainsColumnName(string colName) // Test if the row contains a specific column name
         {
-            return _dvRow.Row.Table.Columns.Contains(colName);
+            return _listOrdinal.Contains(colName,StringComparer.CurrentCultureIgnoreCase); // Is the needed column one of the view columns
         }
-
 
         public object this[string colName]
         {
-            get { return _dvRow[colName]; }
+            get
+            {
+                if (!_listOrdinal.Contains(colName, StringComparer.CurrentCultureIgnoreCase))
+                    throw new ApplicationException("DvrGroupRow: Unknown column name"); // Is the needed ordinal out of range?
+                return _dvRow[colName];
+            }
         } // Return the column value by name
 
         public object this[int colOrdinal]
         {
-            get { return _dvRow[_listOrdinal[colOrdinal]]; }
+            get
+            {
+                if ((colOrdinal < 0) && (colOrdinal >= _listOrdinal.Count))
+                    throw new ApplicationException("DvrGroupRow: Ordinal out of range"); // Is the needed ordinal out of range?
+                return _dvRow[_listOrdinal[colOrdinal]];
+            }
         } // Return the column value by the revised position ordinal
 
         public DvrGroupRow(List<string> listOrdinal, DataRowView newDvRow, bool isFirst = false, bool isLast = false)
@@ -45,7 +55,8 @@ namespace CollectorCore
     /// <summary>
     /// 
     /// </summary>
-    public class DvrGroupList : IEnumerable<DvrGroupRow>, IDisposable
+    public class DvrGroupList : IEnumerable<DvrGroupRow>,
+                                IDisposable
     {
         private DataTable _srcDataTable;
 
@@ -176,7 +187,6 @@ namespace CollectorCore
                 if ((listType.IsClass) &&
                     ((listType.GetFields().Count() + (listType.GetProperties().GetUpperBound(0) + 1)) > 0))
                 {
-                    //Type valType = listType;
                     Dictionary<string, string> srcKind =
                         new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
 
@@ -252,10 +262,10 @@ namespace CollectorCore
             {
                 var groupKeysNotInList =
                     groupKeys.Where(
-                            t2 =>
-                                ColumnNames.All(
-                                    t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) != 0))
-                        .ToList();
+                                 t2 =>
+                                     ColumnNames.All(
+                                         t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) != 0))
+                             .ToList();
                 if (groupKeysNotInList.Count > 0)
                     throw new ApplicationException(
                         string.Format("Grouping keys supplied not found in list: {0}",
@@ -263,7 +273,7 @@ namespace CollectorCore
             }
             else
             {
-                groupKeys = new List<string>() {ColumnNames.First()}; // Default grouping is not supplied
+                groupKeys = new List<string>(){ ColumnNames.First() }; // Default grouping is not supplied
             }
 
             listOrdinal = new List<string>();
@@ -276,10 +286,10 @@ namespace CollectorCore
             {
                 var sortColNamesNotInList =
                     moreSortKeys.Where(
-                            t2 =>
-                                ColumnNames.All(
-                                    t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) != 0))
-                        .ToList();
+                                    t2 =>
+                                        ColumnNames.All(
+                                            t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) != 0))
+                                .ToList();
                 if (sortColNamesNotInList.Count > 0)
                     throw new ApplicationException(
                         string.Format("SortKey names supplied not found in list: {0}",
@@ -287,10 +297,10 @@ namespace CollectorCore
 
                 var sortColNamesInGrpList =
                     moreSortKeys.Where(
-                            t2 =>
-                                groupKeys.Any(
-                                    t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) == 0))
-                        .ToList();
+                                    t2 =>
+                                        groupKeys.Any(
+                                            t1 => string.Compare(t1, t2, StringComparison.CurrentCultureIgnoreCase) == 0))
+                                .ToList();
                 if (sortColNamesInGrpList.Count > 0)
                     throw new ApplicationException(
                         string.Format("SortKey names cannot be in grouping list: {0}",
@@ -298,7 +308,7 @@ namespace CollectorCore
             }
             else
             {
-                moreSortKeys = new List<string>() { }; // Default - no extra sort keys beyond the hroup keys
+                moreSortKeys = new List<string>(){ }; // Default - no extra sort keys beyond the hroup keys
             }
 
             foreach (string srtCol in moreSortKeys)
@@ -330,7 +340,7 @@ namespace CollectorCore
                 bool allSame = false;
                 if (sIdx > 0)
                     allSame = groupKeys.All(cName =>
-                        sortedView[sIdx][cName].ToString() == grpTable.Rows[grpIdx][cName].ToString());
+                                                sortedView[sIdx][cName].ToString() == grpTable.Rows[grpIdx][cName].ToString());
                 else
                     allSame = true;
 
@@ -356,7 +366,9 @@ namespace CollectorCore
         {
             for (int _rIndex = 0; _rIndex < _srcDataTable.DefaultView.Count; _rIndex++)
             {
-                yield return new DvrGroupRow(ColumnNames, _srcDataTable.DefaultView[_rIndex], (_rIndex == 0),
+                yield return new DvrGroupRow(ColumnNames,
+                    _srcDataTable.DefaultView[_rIndex],
+                    (_rIndex == 0),
                     (_rIndex == (_srcDataTable.DefaultView.Count - 1)));
             }
         }

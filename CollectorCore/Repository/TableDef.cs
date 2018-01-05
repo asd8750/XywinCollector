@@ -113,14 +113,20 @@ namespace CollectorCore
             if (derivedType == null)
                 throw new ApplicationException(string.Format("Unknown TableDef type -> {0}", mc.MConfig.RepoProviderName));
 
+            int newTargetTypeCode = 1;
+
             TableDef tDef = (TableDef) mc.GetCachedObject("TableDef",
                 trgtQuery.CnfQuery.FullTableName,
-                () =>
+                null,
+                (tab) =>
                     {
                     TableDef newTableDef =
                         (TableDef) Activator.CreateInstance(derivedType,
                             new object[]{
-                                trgtQuery.CnfQuery
+                                mc,
+                                trgtQuery.CnfQuery.FullTableName,
+                                newTargetTypeCode,
+                                null
                             }); // Instantiate the QueryBase derived object
 
                     return newTableDef;

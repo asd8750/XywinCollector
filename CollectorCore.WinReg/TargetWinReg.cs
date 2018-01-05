@@ -24,8 +24,8 @@ namespace CollectorCore.WinReg
 
         //  Constructors
         //
-        public TargetWinReg(string targetName, DvrGroupRow trgtInfo, string[] colNames = null)
-            : base(targetName, trgtInfo, colNames)
+        public TargetWinReg(MonitorControl mc, string targetName, int targetTypeCode, object invObj)
+            : base(mc, targetName, targetTypeCode, invObj)
         {
             //if (credential == null)
             //    Credential = new ALCredential(ALCredentialType.ADPassThrough);

@@ -59,9 +59,8 @@ namespace CollectorCore
             Int64 RowsReturned = this.ResultTable.Rows.Count; // Number of rows returned
 
             if (this.CaughtException != null) RepCache.StoreLoggingRequestException(this); // Store any captured exceptions to the logging table
-            bool TUCompletedFlg = RequestingTU.Counts.CountCompletion(SuccessFlg, RowsReturned);
-            if (TUCompletedFlg)
-                RequestingTU.TaskUnitCompleted();
+            
+            RequestingTU.TaskUnitRequestCompleted(SuccessFlg, RowsReturned);
 
             Dispose(); // Explicit Dispose to free up memory faster
         }

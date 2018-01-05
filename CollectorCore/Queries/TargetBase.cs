@@ -30,33 +30,44 @@ namespace CollectorCore
         //
         // ==========================================================================================================
 
-        public static TargetBase GetTarget(MonitorControl mc, Type derivedTargetType, List<DvrGroupRow> trgtGrpRows,
-                                           string[] colNames)
+        //public static TargetBase GetTarget(MonitorControl mc, Type derivedTargetType, List<DvrGroupRow> trgtGrpRows,
+        //                                   string[] colNames)
+        //{
+        //    return null;
+        //}
+
+
+        public static TargetBase GetTarget(MonitorControl mc, string targetName, Type derivedTargetType)
         {
-            string targetName;
             TargetBase newTarget = null;
-            DvrGroupRow targetInfo = trgtGrpRows[0]; // Get the first data row from the row list
 
-            if (derivedTargetType.Name == typeof(TargetBase).Name)
-                throw new ApplicationException("Trying to directly instatiate a TargetBase");
+            if (derivedTargetType == typeof(TargetBase))
+                throw new ApplicationException("Trying to directly instatiate a TargetBase");  // Do NOT instantiate the base TargetBase class
 
-            if ((colNames != null) && (colNames.GetUpperBound(0) >= 0) && (trgtGrpRows[0].ContainsColumnName(colNames[0])))
-                targetName = (string) targetInfo[colNames[0]]; // Get target name with named column
-            else
-                targetName = (string) targetInfo[0]; // Assume the first data column is the target name
+            Inventory_CodeList cl = RepCache.GetInventoryCodelists("TargetBase", derivedTargetType.Name).FirstOrDefault();
+
+            if (cl == null) 
+                throw new ApplicationException(string.Format("GetTarget: Unknown target type - '{0}'", derivedTargetType.Name));
+
+            int newTargetTypeCode = cl.ItemCode;
+
+            Inventory_Target ivTarget = RepCache.GetInventoryTarget(targetName, derivedTargetType.Name);
+            if (ivTarget == null)
+                throw new ApplicationException(string.Format("GetTarget: No Inventory_Target '{0}':'{1}'", targetName, derivedTargetType.Name));
 
             //  Obtain the globally used TargetBase object of this specific Target.  Instantiate one if not in cache.
             //
             newTarget =
                 (TargetBase) mc.GetCachedObject(derivedTargetType.Name,
                     targetName,
+                    ivTarget,
                     // Anonymous function to instantiate the needed Target.  
-                    () => (TargetBase) Activator.CreateInstance(derivedTargetType,
+                    (argObj) => (TargetBase) Activator.CreateInstance(derivedTargetType,
                         new object[] {
                             mc,
                             targetName,
-                            targetInfo,
-                            colNames
+                            newTargetTypeCode,
+                            argObj 
                         })); // Instantiate the QueryBase derived object                  
 
             return newTarget; // return a copy of the cached object            
@@ -186,34 +197,31 @@ namespace CollectorCore
         //  TargetBase Constructors
         //
         // ==========================================================================================================
-        protected TargetBase(MonitorControl mc, string targetName, DvrGroupRow trgtInfo, string[] colNames = null)
+        protected TargetBase(MonitorControl mc, string targetName, int targetTypeCode, object invObj)
             : this()
         {
-            int tCode = 0;
+            Name = targetName;  // Save the target full name
+            TypeCode = targetTypeCode;
 
-            Name = targetName; // save the target name     
-            IsOpen = false; // Perform common object initialiizations
-
-            tCode = RepCache.GetInventoryCodelists("TargetBase", GetType().Name).FirstOrDefault().ItemCode;
-
-            //  Does this target already exist in our inventory?  If not, create a new one
-            //
-            myTarget = RepCache.GetInventoryTarget(targetName, tCode);
+            myTarget = invObj as Inventory_Target; // Save the reference to the associated data row from [Inventory].[Target] table
+ 
             if (myTarget == null)
-                myTarget = RepCache.CreateInventoryTarget(targetName, tCode);
+                throw new ApplicationException("Null Inventory_Target reference");
 
-            TypeCode = myTarget.Type; // Target type
             Code = myTarget.ID; // Target code unique to this target
 
-            //  Decode the JSON information in PersistedProperties into a Dictionary
+            //  Decode the JSON information in PersistedProperties, if present,  into a Dictionary
             //
-            List<List<string>> exPropsB = new List<List<string>>();
-            MemoryStream msB = new MemoryStream(Encoding.UTF8.GetBytes(myTarget.ExtendedProperties));
-            DataContractJsonSerializer jSerB = new DataContractJsonSerializer(exPropsB.GetType());
-            exPropsB = jSerB.ReadObject(msB) as List<List<string>>;
-            msB.Close();
+            if (!string.IsNullOrEmpty(myTarget.ExtendedProperties))
+            {
+                List<List<string>> exPropsB = new List<List<string>>();
+                MemoryStream msB = new MemoryStream(Encoding.UTF8.GetBytes(myTarget.ExtendedProperties));
+                DataContractJsonSerializer jSerB = new DataContractJsonSerializer(exPropsB.GetType());
+                exPropsB = jSerB.ReadObject(msB) as List<List<string>>;
+                msB.Close();
 
-            PersistedProperties = exPropsB.Select(ll => new { Key = ll[0], Value = ll[1] }).ToDictionary(td => td.Key, td => td.Value);           
+                PersistedProperties = exPropsB.Select(ll => new { Key = ll[0], Value = ll[1] }).ToDictionary(td => td.Key, td => td.Value);    
+            }       
         }
 
         protected TargetBase()

@@ -236,14 +236,14 @@ namespace CollectorCore.Sql
 
         //  Constructors
         //
-        protected TargetSql(MonitorControl mc, string targetName, DvrGroupRow trgtInfo, string[] colNames = null)
-            : base(mc, targetName, trgtInfo, colNames)
+        public TargetSql(MonitorControl mc, string targetName, int targetTypeCode, object argObj)
+            : base(mc, targetName, targetTypeCode, argObj)
         {
             //  Check for Persisted Properties
             //
             ConnectionTimeout = (PersistedProperties.ContainsKey("ConnectionTimeout")) ? int.Parse(PersistedProperties["ConnectionTimeout"]) : mc.MConfig.SqlCommandTimeout;
-            PortNumber = (PersistedProperties.ContainsKey("Port")) ? int.Parse(PersistedProperties["Port"]) : 1433; // Surface any persisted port number
-            InitialDB = (PersistedProperties.ContainsKey("InitialDB")) ? PersistedProperties["InitialDB"] : "master";
+            PortNumber = (PersistedProperties.ContainsKey("Port")) ? int.Parse(PersistedProperties["Port"]) : 0; // Surface any persisted port number
+            InitialDB = (PersistedProperties.ContainsKey("DB")) ? PersistedProperties["DB"] : "master";
         }
 
         protected TargetSql() { }

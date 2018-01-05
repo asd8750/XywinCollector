@@ -60,26 +60,46 @@ namespace CollectorCore
 
         //  Methods
         //
-        public void TaskUnitExecute()
+        public void TaskUnitMakeReady()
         {
             //  Make a note that the preceding TaskUnit has completed
             //
             lock (TRun.TRLock)
             {
-                if (PrecedingCompletionCount == PrecedingGates.Count)
-                {
-                    if (State == TaskUnitState.Pending)
-                    {
-                        State = TaskUnitState.Starting; // Mark this task as starting
-                        TRun.EnqueueTU(this); //  All preceding tasks are complete, queue this TaskUnit for immediate execution
-                    }
-                }
+                if (State != TaskUnitState.Pending)
+                    throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Pending state");
+
+                State = TaskUnitState.Starting; // Mark this task as starting
+                TRun.EnqueueTU(this); //  All preceding tasks are complete, queue this TaskUnit for immediate execution
             }
         }
 
 
-        public void TaskUnitSubmitRequests()
+
+        public void TaskUnitExecute()
         {
+            if (State != TaskUnitState.Starting)
+                throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Starting state");
+            State = TaskUnitState.Running;
+
+            if (TDStep != null)
+            {
+                TaskUnitExecuteTDStep(); // If there is a TDStep defined, then execute that step
+                Counts.Close(); // Close - No more requests can be submitted
+            }
+            else
+            {
+                Counts.Close(); // Close - No more requests can be submitted
+                TaskUnitCompleted(); // Else, we have completed this step            
+            }
+        }
+
+
+        public void TaskUnitExecuteTDStep()
+        {
+
+            //  Setup the initial data collections needed by TextSubstitution
+            //
             List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>() {
                         new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = TRun.MC.VcMonitorControl },
                         // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
@@ -92,14 +112,13 @@ namespace CollectorCore
             {
                 foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
                 {
-                    preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
-                    //string firstGroupKey = trgtList.ColumnNames[0];
 
-                    TargetBase curTrgt = curQry.GetTarget(trgtGrpRows, null); // Get the TargetBase object for the destination
+                    TargetBase curTrgt = TargetBase.GetTarget(TRun.MC, (string)trgtGrpRows[0][0], curQry.TargetType);
+                    preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
 
                     using (TextSubstitution tsubQuery = new TextSubstitution(TRun.MC, curQry.CnfQuery.QueryText, preLoadedValues))
                     {
-                        tsubQuery.Generate(qryStr =>
+                        tsubQuery.Generate((qryStr) =>
                         {
                             TargetRequest tReq = new TargetRequest(this, curTrgt, qryStr, TRun.CaptureDateTime);
                             Counts.CountNewTargets();
@@ -111,6 +130,16 @@ namespace CollectorCore
                 }
             }
         }
+
+
+        public void TaskUnitRequestCompleted(bool isSuccessful, Int64 rowsReturned)
+        {
+            bool TUCompletedFlg = Counts.CountCompletion(isSuccessful, rowsReturned);  // log a request as completed
+
+            if (TUCompletedFlg)  // All submitted requests completed?
+                TaskUnitCompleted(); // YES!  Mark this TaskUnit complete
+        }
+
 
 
         public void TaskUnitCompleted()
@@ -145,7 +174,7 @@ namespace CollectorCore
                         if (cmplCnt >= nxtTU.PrecedingGates.Count) // Did we exceed the max?
                         {
                             if (cmplCnt == nxtTU.PrecedingGates.Count)
-                                nxtTU.TaskUnitExecute(); // Fire off the next task if it is ready
+                                nxtTU.TaskUnitMakeReady(); // Fire off the next task if it is ready
                             else
                                 throw new ApplicationException("Incremented PrecedingCompletionCount too high");
                         }

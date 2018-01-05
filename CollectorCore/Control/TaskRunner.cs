@@ -75,6 +75,8 @@ namespace CollectorCore
         //
         public void EnqueueTU(TaskUnit tu)
         {
+            if (tu.State != TaskUnitState.Starting)
+                throw new ApplicationException("TaskRunner:EnqueueTU - Not in Starting state");
             TUQueue.Enqueue(tu); // Enqueue a TaskUnit for immediate execution
         }
 
@@ -122,12 +124,12 @@ namespace CollectorCore
             //   
             State = TaskState.Pending;  // Ready to Execute
             if (MC.MConfig.MaxSchedulerThreads == 0 || true)
-                ExecuteTaskUnits(); // No extra scheduler threads - run inline
+                ExecuteTaskRunner(); // No extra scheduler threads - run inline
             else
             {
                 if (WorkThread != null)
                     throw new ApplicationException("Workthread property must be null");
-                WorkThread = new Thread(ExecuteTaskUnits);
+                WorkThread = new Thread(ExecuteTaskRunner);
                 WorkThread.IsBackground = true;
                 WorkThread.Start();
             }
@@ -135,24 +137,20 @@ namespace CollectorCore
 
 
         /// <summary>
-        /// Execute the TaskUnits in the proper hierarchical sequence.
+        /// Execute the TaskRunner/TaskUnits in the proper hierarchical sequence.
         /// </summary>
-        public void ExecuteTaskUnits()
+        public void ExecuteTaskRunner()
         {
             CaptureDateTime = DateTime.Now;
 
             State = TaskState.Running; // Mark TaskRunner as ready to execute
-            EntryGate.TaskUnitExecute(); //Enqueue the very first TaskUnit in the task compilation
+            EntryGate.TaskUnitMakeReady(); //Enqueue the very first TaskUnit in the task compilation
 
             while (TUCompleted < TaskUnitList.Count)
             {
                 for (TaskUnit tskU = DeQueueTU(); tskU != null; tskU = DeQueueTU())
                 {
-                    if (tskU.TDStep != null)
-                    {
-                        tskU.TaskUnitSubmitRequests();
-                    }
-                    tskU.Counts.Close();
+                    tskU.TaskUnitExecute(); // Execute the dequeued TaskUnit
                 }
 
                 lock (MC.SleepLock)
