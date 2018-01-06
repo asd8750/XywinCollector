@@ -16,7 +16,8 @@ namespace CollectorCore
         Initializing = 0, // Initial state of a task
         Idle, // Initialization complete, now idle
         Pending, // Initialized and waiting for a preceeding TaskUnit to complete
-        // Ready, // TaskUnit is now ready to start working
+
+        //Ready, // TaskUnit is now queued and ready to start working
         Running, // Actively working
         Stopping, // TaskUnit has completed, but waiting for the scheduler to acknowledge stop
         Completed, // Task completed, the scheduler can cleanup this TaskRunner
@@ -37,17 +38,19 @@ namespace CollectorCore
         //  TaskRunner identity and state information
         //
         public string Name; // Task unit name
+
         public int Seq { get; private set; } // TaskRunner sequence, 
 
-        public MonitorControl MC { get; private set; }  // Reference to the MonitorControl structure
+        public MonitorControl MC { get; private set; } // Reference to the MonitorControl structure
         public TaskDefinition TskDef; // TaskContext associated with these TaskUnits
 
-        public DateTime CaptureDateTime { get; private set; }  // Date-time of the start of this work task
+        public DateTime CaptureDateTime { get; private set; } // Date-time of the start of this work task
         public InfoList DefInfoList = null; // the InfoList holding the target list
 
         //  Execution information
         //
         public TaskState State { get; set; } // TaskRunner active state
+
         public Thread WorkThread = null;
         public TaskStatus Status = null; // Status record for databaase
 
@@ -56,7 +59,8 @@ namespace CollectorCore
 
         //  Task results
         //
-        public TUCounters TotalCounts = new TUCounters();  // Global task counters, updated when individual sub-TaskUnits complete    
+        public TUCounters TotalCounts = new TUCounters(); // Global task counters, updated when individual sub-TaskUnits complete    
+
         public int TUCompleted = 0; // Number of TaskUnits that have completed work
 
 
@@ -68,24 +72,24 @@ namespace CollectorCore
         public TaskUnit EntryGate { get; private set; }
         public TaskUnit ExitGate { get; private set; }
 
-        public SortedDictionary<int,TaskUnit> TaskUnitList = new SortedDictionary<int, TaskUnit>();  // List of TaskUnits that define this TaskRunner's work
+        public SortedDictionary<int, TaskUnit> TaskUnitList = new SortedDictionary<int, TaskUnit>(); // List of TaskUnits that define this TaskRunner's work
 
         //
         //  Methods
         //
         public void EnqueueTU(TaskUnit tu)
         {
-            if (tu.State != TaskUnitState.Starting)
-                throw new ApplicationException("TaskRunner:EnqueueTU - Not in Starting state");
+            if (tu.State != TaskUnitState.Queued)
+                throw new ApplicationException("TaskRunner:EnqueueTU - Not in Queued state");
             TUQueue.Enqueue(tu); // Enqueue a TaskUnit for immediate execution
         }
 
-        public TaskUnit DeQueueTU() 
+        public TaskUnit DeQueueTU()
         {
             TaskUnit tu = null;
             TUQueue.TryDequeue(out tu); // Remove a TaskUnit from the execution queue
-            if ((tu != null) && (tu.State != TaskUnitState.Starting))
-                throw new ApplicationException("TaskUnit is not in Starting state");
+            if ((tu != null) && (tu.State != TaskUnitState.Queued))
+                throw new ApplicationException("TaskUnit is not in Queued state");
             return tu; // Return it to the user
         }
 
@@ -122,7 +126,7 @@ namespace CollectorCore
 
             //  All preparations are done, fire off the TaskRunner
             //   
-            State = TaskState.Pending;  // Ready to Execute
+            State = TaskState.Pending; // Ready to Execute
             if (MC.MConfig.MaxSchedulerThreads == 0 || true)
                 ExecuteTaskRunner(); // No extra scheduler threads - run inline
             else
@@ -144,7 +148,7 @@ namespace CollectorCore
             CaptureDateTime = DateTime.Now;
 
             State = TaskState.Running; // Mark TaskRunner as ready to execute
-            EntryGate.TaskUnitMakeReady(); //Enqueue the very first TaskUnit in the task compilation
+            EntryGate.TaskUnitToQueue(); //Enqueue the very first TaskUnit in the task compilation
 
             while (TUCompleted < TaskUnitList.Count)
             {
@@ -157,7 +161,7 @@ namespace CollectorCore
                 {
                     Monitor.Wait(MC.SleepLock);
                     Monitor.PulseAll(MC.SleepLock);
-                }                          
+                }
             }
             //if (TUCompleted != TaskUnitList.Count)
             //    throw new ApplicationException("Completion count is different from task count");
@@ -174,13 +178,13 @@ namespace CollectorCore
             TaskUnit firstGate = null;
             TaskUnit lastGate = null;
 
-            EntryGate = null;   // Set TaskRunner entry/exit gate references to null
+            EntryGate = null; // Set TaskRunner entry/exit gate references to null
             ExitGate = null;
 
             //  Interate for each execution phase required in this task
             //
             foreach (TaskPhase curPhase in TskDef.PhaseTaskStepList.Select(p => p.Key).Distinct()
-                .OrderBy(p => p)) // Loop once per phase
+                                                 .OrderBy(p => p)) // Loop once per phase
             {
                 //  Create a TaskUnit for each task in this phase
                 //
@@ -192,28 +196,28 @@ namespace CollectorCore
 
                 IEnumerable<IGrouping<int, TaskDefinitionStep>> grpTdqByOrder =
                     TskDef.PhaseTaskStepList[curPhase].Values
-                        .GroupBy(tdq => tdq.TCnfQuery.Order); // Group phase TDQ by ORDER
+                          .GroupBy(tdq => tdq.TCnfQuery.Order); // Group phase TDQ by ORDER
                 foreach (IGrouping<int, TaskDefinitionStep> kvPOrdTqd in grpTdqByOrder.OrderBy(pq => pq.Key)
                 ) // Loop through each ORDER value
                 {
                     Action<int, int> setTaskLinks = (preTask, pstTask) =>
-                    {
-                        TaskUnitList[preTask].SucceedingGates.Add(pstTask, TaskUnitList[pstTask]);
-                        TaskUnitList[pstTask].PrecedingGates.Add(preTask, TaskUnitList[preTask]);
-                    };
+                                                        {
+                                                        TaskUnitList[preTask].SucceedingGates.Add(pstTask, TaskUnitList[pstTask]);
+                                                        TaskUnitList[pstTask].PrecedingGates.Add(preTask, TaskUnitList[preTask]);
+                                                        };
 
                     firstGate = new TaskUnit(this, null, nxtGateSeq--); // Create this phase's entry gate
                     TaskUnitList.Add(firstGate.Seq, firstGate);
 
                     if (EntryGate == null)
-                        EntryGate = firstGate;  // Save the index of the very first TaskUnit
+                        EntryGate = firstGate; // Save the index of the very first TaskUnit
 
                     if (prevExitGate != null)
                         setTaskLinks(prevExitGate.Seq, firstGate.Seq);
 
                     lastGate = new TaskUnit(this, null, nxtGateSeq--); // Create exit gate now
                     TaskUnitList.Add(lastGate.Seq, lastGate);
-                    ExitGate = lastGate;  // Save the index of the very last gate
+                    ExitGate = lastGate; // Save the index of the very last gate
                     prevExitGate = lastGate;
 
                     //  Link the preceeding and succeeding tasks to the current task
@@ -251,8 +255,8 @@ namespace CollectorCore
             MC = mc; // Save the entry parameters 
             TskDef = tskDef; // Save the reference to the TaskDefinition object
             State = TaskState.Initializing; // This TaskRunner is being initialized
-            Name = string.Format("{0}_[{1}]", tskDef.Name, Seq);  // Generate the TaskRunner Name
-            Compile();  // Compile into an execution task/gate structure
+            Name = string.Format("{0}_[{1}]", tskDef.Name, Seq); // Generate the TaskRunner Name
+            Compile(); // Compile into an execution task/gate structure
         }
     }
 

@@ -13,7 +13,8 @@ namespace CollectorCore
     public enum TaskUnitState
     {
         Pending = 0, // Waiting for preceding steps to be completed
-        Starting, // TaskUnit activated and is preparing to do work
+        Queued, // TaskUnit is queued and ready to execute
+        //Starting, // TaskUnit activated and is preparing to do work
         Running, // Activities have been queued, waiting for completion
         Stopping, // TaskUnit activities have completed, cleaning up before passing control to the next task unit
         Completed, // Task completed
@@ -60,7 +61,7 @@ namespace CollectorCore
 
         //  Methods
         //
-        public void TaskUnitMakeReady()
+        public void TaskUnitToQueue()
         {
             //  Make a note that the preceding TaskUnit has completed
             //
@@ -69,7 +70,7 @@ namespace CollectorCore
                 if (State != TaskUnitState.Pending)
                     throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Pending state");
 
-                State = TaskUnitState.Starting; // Mark this task as starting
+                State = TaskUnitState.Queued; // Mark this task as starting
                 TRun.EnqueueTU(this); //  All preceding tasks are complete, queue this TaskUnit for immediate execution
             }
         }
@@ -78,8 +79,8 @@ namespace CollectorCore
 
         public void TaskUnitExecute()
         {
-            if (State != TaskUnitState.Starting)
-                throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Starting state");
+            if (State != TaskUnitState.Queued)
+                throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Queued state");
             State = TaskUnitState.Running;
 
             if (TDStep != null)
@@ -112,7 +113,6 @@ namespace CollectorCore
             {
                 foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
                 {
-
                     TargetBase curTrgt = TargetBase.GetTarget(TRun.MC, (string)trgtGrpRows[0][0], curQry.TargetType);
                     preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
 
@@ -122,7 +122,7 @@ namespace CollectorCore
                         {
                             TargetRequest tReq = new TargetRequest(this, curTrgt, qryStr, TRun.CaptureDateTime);
                             Counts.CountNewTargets();
-                            curQry.SubmitRequest(tReq);
+                            TRun.TskDef.WorkQueueCtl.EnqueueRequest(tReq);  // Add this request to the designated worker queue
                         });
                     }
 
@@ -130,7 +130,7 @@ namespace CollectorCore
                 }
             }
         }
-
+        
 
         public void TaskUnitRequestCompleted(bool isSuccessful, Int64 rowsReturned)
         {
@@ -174,7 +174,7 @@ namespace CollectorCore
                         if (cmplCnt >= nxtTU.PrecedingGates.Count) // Did we exceed the max?
                         {
                             if (cmplCnt == nxtTU.PrecedingGates.Count)
-                                nxtTU.TaskUnitMakeReady(); // Fire off the next task if it is ready
+                                nxtTU.TaskUnitToQueue(); // Fire off the next task if it is ready
                             else
                                 throw new ApplicationException("Incremented PrecedingCompletionCount too high");
                         }
