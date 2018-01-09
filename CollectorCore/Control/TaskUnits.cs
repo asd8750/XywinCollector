@@ -13,10 +13,10 @@ namespace CollectorCore
     public enum TaskUnitState
     {
         Pending = 0, // Waiting for preceding steps to be completed
-        Queued, // TaskUnit is queued and ready to execute
-        //Starting, // TaskUnit activated and is preparing to do work
+        Ready, // TaskUnit is queued and ready to execute
         Running, // Activities have been queued, waiting for completion
         Stopping, // TaskUnit activities have completed, cleaning up before passing control to the next task unit
+        Completing, // Performing the final tasks
         Completed, // Task completed
         Errored // Task completed but with an error, follow on tasks do not get scheduled        
     }
@@ -50,7 +50,7 @@ namespace CollectorCore
 
         //  Execution Properties
         //
-        public TaskUnitState State { get; protected set; } // Current scheduling status of this task unit
+        public TaskUnitState State { get; set; } // Current scheduling status of this task unit
 
         public readonly TUCounters Counts; // Counters for work accomplished by this TaskUnit
 
@@ -70,29 +70,25 @@ namespace CollectorCore
                 if (State != TaskUnitState.Pending)
                     throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Pending state");
 
-                State = TaskUnitState.Queued; // Mark this task as starting
+                State = TaskUnitState.Ready; // Mark this task as starting
                 TRun.EnqueueTU(this); //  All preceding tasks are complete, queue this TaskUnit for immediate execution
             }
         }
 
 
-
         public void TaskUnitExecute()
         {
-            if (State != TaskUnitState.Queued)
+            if (State != TaskUnitState.Ready)
                 throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Queued state");
             State = TaskUnitState.Running;
 
             if (TDStep != null)
-            {
                 TaskUnitExecuteTDStep(); // If there is a TDStep defined, then execute that step
-                Counts.Close(); // Close - No more requests can be submitted
-            }
-            else
-            {
-                Counts.Close(); // Close - No more requests can be submitted
-                TaskUnitCompleted(); // Else, we have completed this step            
-            }
+
+            Counts.Close(); // Close - No more requests can be submitted
+
+            if (Counts.IsCompleted)
+                TRun.EnqueueTU(this);       // If all requests are complpeted, then queued for final work
         }
 
 
@@ -130,72 +126,58 @@ namespace CollectorCore
                 }
             }
         }
-        
 
-        public void TaskUnitRequestCompleted(bool isSuccessful, Int64 rowsReturned)
+
+        public void TaskUnitRequestCompleted(bool wasSuccessful, Int64 rowsReturned)
         {
-            bool TUCompletedFlg = Counts.CountCompletion(isSuccessful, rowsReturned);  // log a request as completed
+            Counts.CountRequestCompletion(wasSuccessful, rowsReturned);  // log a request as completed
 
-            if (TUCompletedFlg)  // All submitted requests completed?
-                TaskUnitCompleted(); // YES!  Mark this TaskUnit complete
+            //if (TUCompletedFlg)  // All submitted requests completed?
+            //    TaskUnitCompleted(); // YES!  Mark this TaskUnit complete
+
+            if (Counts.IsCompleted)
+                TRun.EnqueueTU(this);       // If all requests are complpeted, then queued for final work
         }
-
 
 
         public void TaskUnitCompleted()
         {
-            bool FlgCompleted = false;
+            if (State != TaskUnitState.Stopping)
+                throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Stopping state");
+            State = TaskUnitState.Completing;
+
+            //  Record this tasks results
+            //
+            TRun.TotalCounts.CombineCounters(Counts); // Add our counts to the full TaskRunner
+
+            //  After executing our associated query, kick off all suceeding TaskUnits
+            //
+            foreach (TaskUnit nxtTU in SucceedingGates.Values)
+            {
+                if (nxtTU.PrecedingGates.ContainsKey(Seq))
+                {
+                    int cmplCnt = Interlocked.Increment(ref nxtTU.PrecedingCompletionCount); // Increment the next task's preceding task completion count
+
+                    if (cmplCnt >= nxtTU.PrecedingGates.Count) // Did we exceed the max?
+                    {
+                        if (cmplCnt == nxtTU.PrecedingGates.Count)
+                            nxtTU.TaskUnitToQueue(); // Fire off the next task if it is ready
+                        else
+                            throw new ApplicationException("Incremented PrecedingCompletionCount too high");
+                    }
+                }
+                else
+                {
+                    throw new ApplicationException("Cannot find precedingTU in our PrecedingGates collection");
+                }
+            }
 
             lock (TRun.TRLock)
             {
-                FlgCompleted = (State == TaskUnitState.Running);
-                if (FlgCompleted)
-                {
-                    State = TaskUnitState.Stopping; // Make a note that this TaskUnit is stopping and needs to perform final cleanup.
-                }
+                TRun.TUCompleted++; // Count this TaskUnit completed             
+                State = TaskUnitState.Completed;
             }
 
-            //  If this TaskUnit is marked as "Stopping"< perfom needed completion tasks and check for subsequen TaskUnits
-            //
-            if (FlgCompleted)
-            {
-                //  Record this tasks results
-                //
-                TRun.TotalCounts.CombineCounters(Counts); // Add our counts to the full TaskRunner
-
-                //  After executing our associated query, kick off all suceeding TaskUnits
-                //
-                foreach (TaskUnit nxtTU in SucceedingGates.Values)
-                {
-                    if (nxtTU.PrecedingGates.ContainsKey(Seq))
-                    {
-                        int cmplCnt = Interlocked.Increment(ref nxtTU.PrecedingCompletionCount); // Increment the next task's preceding task completion count
-
-                        if (cmplCnt >= nxtTU.PrecedingGates.Count) // Did we exceed the max?
-                        {
-                            if (cmplCnt == nxtTU.PrecedingGates.Count)
-                                nxtTU.TaskUnitToQueue(); // Fire off the next task if it is ready
-                            else
-                                throw new ApplicationException("Incremented PrecedingCompletionCount too high");
-                        }
-                    }
-                    else
-                    {
-                        throw new ApplicationException("Cannot find precedingTU in our PrecedingGates collection");
-                    }
-                }
-
-                lock (TRun.TRLock)
-                {
-                    TRun.TUCompleted++; // Count this TaskUnit completed             
-                    State = TaskUnitState.Completed;
-                }
-            }
-
-            lock (TRun.MC.SleepLock)
-            {
-                Monitor.PulseAll(TRun.MC.SleepLock); // Wake up the main thread to process any queued TaskUnits
-            }
         }
 
 

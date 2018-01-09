@@ -16,8 +16,6 @@ namespace CollectorCore
         Initializing = 0, // Initial state of a task
         Idle, // Initialization complete, now idle
         Pending, // Initialized and waiting for a preceeding TaskUnit to complete
-
-        //Ready, // TaskUnit is now queued and ready to start working
         Running, // Actively working
         Stopping, // TaskUnit has completed, but waiting for the scheduler to acknowledge stop
         Completed, // Task completed, the scheduler can cleanup this TaskRunner
@@ -79,17 +77,32 @@ namespace CollectorCore
         //
         public void EnqueueTU(TaskUnit tu)
         {
-            if (tu.State != TaskUnitState.Queued)
-                throw new ApplicationException("TaskRunner:EnqueueTU - Not in Queued state");
+            switch (tu.State)
+            {
+                case TaskUnitState.Pending:
+                    tu.State = TaskUnitState.Ready;
+                    break;
+
+                case TaskUnitState.Running:
+                    tu.State = TaskUnitState.Stopping;
+                    break;
+
+                default:
+                    throw new ApplicationException("TaskRunner:EnqueueTU - Not in Pending/Running state");
+            }
+
             TUQueue.Enqueue(tu); // Enqueue a TaskUnit for immediate execution
         }
 
         public TaskUnit DeQueueTU()
         {
             TaskUnit tu = null;
-            TUQueue.TryDequeue(out tu); // Remove a TaskUnit from the execution queue
-            if ((tu != null) && (tu.State != TaskUnitState.Queued))
-                throw new ApplicationException("TaskUnit is not in Queued state");
+            if (!TUQueue.TryDequeue(out tu)) // Remove a TaskUnit from the execution queue
+                throw new ApplicationException("TryDequeue failed");
+                    
+            //if ((tu != null) && (tu.State != TaskUnitState.Ready))
+            //    throw new ApplicationException("TaskUnit is not in Queued state");
+
             return tu; // Return it to the user
         }
 
@@ -150,11 +163,23 @@ namespace CollectorCore
             State = TaskState.Running; // Mark TaskRunner as ready to execute
             EntryGate.TaskUnitToQueue(); //Enqueue the very first TaskUnit in the task compilation
 
-            while (TUCompleted < TaskUnitList.Count)
+            while (TUCompleted < TaskUnitList.Count) 
             {
                 for (TaskUnit tskU = DeQueueTU(); tskU != null; tskU = DeQueueTU())
                 {
-                    tskU.TaskUnitExecute(); // Execute the dequeued TaskUnit
+                    switch (tskU.State)
+                    {
+                        case TaskUnitState.Ready:
+                            tskU.TaskUnitExecute(); // Execute the dequeued TaskUnit
+                            break;
+
+                        case TaskUnitState.Stopping:
+                            tskU.TaskUnitCompleted(); // Perform TaskUnit execution cleanup
+                            break;
+
+                        default:
+                            throw new ApplicationException("TaskRunner:EnqueueTU - Not in Ready/Stopping state");
+                    }
                 }
 
                 lock (MC.SleepLock)
@@ -163,8 +188,8 @@ namespace CollectorCore
                     Monitor.PulseAll(MC.SleepLock);
                 }
             }
-            //if (TUCompleted != TaskUnitList.Count)
-            //    throw new ApplicationException("Completion count is different from task count");
+
+            State = TaskState.Stopping;
         }
 
 

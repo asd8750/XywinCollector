@@ -19,9 +19,9 @@ namespace CollectorCore
         public int CountEmpty = 0; // Number of queries that did not return data
         public Int64 CountRows = 0; // Number of rows returned
 
-        public int TotalActiveCount
+        public bool IsCompleted
         {
-            get { return CountSubmitted - CountCompleted; } // Number of active submissions
+            get { return (!IsOpen) && (CountCompleted >= CountSubmitted); } // Return true is closed and all submitted requests are completed
         }
 
         public void CountNewTargets()
@@ -35,7 +35,7 @@ namespace CollectorCore
                 }
         }
 
-        public void CountNewSubmit()
+        public void CountNewRequest()
         {
             lock (CLock)
             {
@@ -43,17 +43,19 @@ namespace CollectorCore
             }
         }
 
-        public bool CountCompletion(bool isSuccessful, Int64 rowsReturned)
+        public void CountRequestCompletion(bool wasSuccessful, Int64 rowsReturned)
         {
             lock (CLock)
             {
                 if (CountCompleted >= CountSubmitted)
                     throw new ApplicationException("CountComplete already equals CountSubmitted");
-                if (!isSuccessful) ++CountErrored; // Count as error if not successful
-                if (rowsReturned == 0) ++CountEmpty; // Add to empty count if no rows returned
-                CountRows += rowsReturned; // Add to total row count
-                ++CountCompleted; // Add to completion count
-                return (CountCompleted >= CountSubmitted);
+
+                if (!wasSuccessful) ++CountErrored; // Count as error if the request was not successful
+                if (rowsReturned == 0)
+                    ++CountEmpty; // If no rows returned, increment empty request counter
+                else
+                    CountRows += rowsReturned; // Add to total rows returned count
+                ++CountCompleted; // Add to request completion count
             }
         }
 
@@ -66,7 +68,7 @@ namespace CollectorCore
 
             lock (CLock)
             {
-                CountSubmitted += newCounters.CountSubmitted;
+                CountSubmitted += newCounters.CountSubmitted;  // Combine our request's counters with the task's counters
                 CountCompleted += newCounters.CountCompleted;
                 CountErrored += newCounters.CountErrored;
                 CountEmpty += newCounters.CountEmpty;
