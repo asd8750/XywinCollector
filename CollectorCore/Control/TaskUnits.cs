@@ -14,9 +14,10 @@ namespace CollectorCore
     {
         Pending = 0, // Waiting for preceding steps to be completed
         Ready, // TaskUnit is queued and ready to execute
-        Running, // Activities have been queued, waiting for completion
+        Running, // Activities being queued
+        Draining, // Activity queuing completed, Let the work drain out
         Stopping, // TaskUnit activities have completed, cleaning up before passing control to the next task unit
-        Completing, // Performing the final tasks
+        Final, // Performing the final tasks
         Completed, // Task completed
         Errored // Task completed but with an error, follow on tasks do not get scheduled        
     }
@@ -83,60 +84,56 @@ namespace CollectorCore
             State = TaskUnitState.Running;
 
             if (TDStep != null)
-                TaskUnitExecuteTDStep(); // If there is a TDStep defined, then execute that step
+            {
+                //  Setup the initial data collections needed by TextSubstitution
+                //
+                List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>() {
+                    new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = TRun.MC.VcMonitorControl },
+                    // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
+                };
+                TargetQueryBase curQry = TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
 
+                //  Now pass the query to the collection of targets
+                //
+                using (DvrGroupList trgtList = new DvrGroupList("[Target]", TRun.DefInfoList.ValueCollection))
+                {
+                    foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
+                    {
+                        TargetBase curTrgt = TargetBase.GetTarget(TRun.MC, (string)trgtGrpRows[0][0], curQry.TargetType);
+                        preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
+
+                        using (TextSubstitution tsubQuery = new TextSubstitution(TRun.MC, curQry.CnfQuery.QueryText, preLoadedValues))
+                        {
+                            tsubQuery.Generate((qryStr) =>
+                                                   {
+                                                   TargetRequest tReq = new TargetRequest(this, curTrgt, qryStr, TRun.CaptureDateTime);
+                                                   Counts.CountNewTargets();
+                                                   TRun.TskDef.WorkQueueCtl.EnqueueRequest(tReq);  // Add this request to the designated worker queue
+                                                   });
+                        }
+
+                        preLoadedValues.RemoveAt(preLoadedValues.Count - 1); // Remove the last entry "[Target]"
+                    }
+                }
+
+            }
             Counts.Close(); // Close - No more requests can be submitted
+            State = TaskUnitState.Draining;  // Set to Draining state - Only existing queued work needs to complete at this point
 
-            if (Counts.IsCompleted)
-                TRun.EnqueueTU(this);       // If all requests are complpeted, then queued for final work
+            TaskUnitRequestCompleted(); // Perform initial check for all work completed, especially if no TDStep defined
         }
 
 
-        public void TaskUnitExecuteTDStep()
+        public void TaskUnitRequestCompleted()
         {
-
-            //  Setup the initial data collections needed by TextSubstitution
-            //
-            List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>() {
-                        new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = TRun.MC.VcMonitorControl },
-                        // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
-                    };
-            TargetQueryBase curQry = TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
-
-            //  Now pass the query to the collection of targets
-            //
-            using (DvrGroupList trgtList = new DvrGroupList("[Target]", TRun.DefInfoList.ValueCollection))
+            lock (TULock)
             {
-                foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
+                if (Counts.IsCompleted)
                 {
-                    TargetBase curTrgt = TargetBase.GetTarget(TRun.MC, (string)trgtGrpRows[0][0], curQry.TargetType);
-                    preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
-
-                    using (TextSubstitution tsubQuery = new TextSubstitution(TRun.MC, curQry.CnfQuery.QueryText, preLoadedValues))
-                    {
-                        tsubQuery.Generate((qryStr) =>
-                        {
-                            TargetRequest tReq = new TargetRequest(this, curTrgt, qryStr, TRun.CaptureDateTime);
-                            Counts.CountNewTargets();
-                            TRun.TskDef.WorkQueueCtl.EnqueueRequest(tReq);  // Add this request to the designated worker queue
-                        });
-                    }
-
-                    preLoadedValues.RemoveAt(preLoadedValues.Count - 1); // Remove the last entry "[Target]"
+                    State = TaskUnitState.Stopping;  // Mark this TaskUnit as in final completion state
+                    TRun.EnqueueTU(this);       // If all requests are completed, queue for final work             
                 }
             }
-        }
-
-
-        public void TaskUnitRequestCompleted(bool wasSuccessful, Int64 rowsReturned)
-        {
-            Counts.CountRequestCompletion(wasSuccessful, rowsReturned);  // log a request as completed
-
-            //if (TUCompletedFlg)  // All submitted requests completed?
-            //    TaskUnitCompleted(); // YES!  Mark this TaskUnit complete
-
-            if (Counts.IsCompleted)
-                TRun.EnqueueTU(this);       // If all requests are complpeted, then queued for final work
         }
 
 
@@ -144,7 +141,7 @@ namespace CollectorCore
         {
             if (State != TaskUnitState.Stopping)
                 throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Stopping state");
-            State = TaskUnitState.Completing;
+            State = TaskUnitState.Final;  // 
 
             //  Record this tasks results
             //

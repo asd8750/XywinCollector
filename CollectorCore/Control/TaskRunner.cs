@@ -77,20 +77,6 @@ namespace CollectorCore
         //
         public void EnqueueTU(TaskUnit tu)
         {
-            switch (tu.State)
-            {
-                case TaskUnitState.Pending:
-                    tu.State = TaskUnitState.Ready;
-                    break;
-
-                case TaskUnitState.Running:
-                    tu.State = TaskUnitState.Stopping;
-                    break;
-
-                default:
-                    throw new ApplicationException("TaskRunner:EnqueueTU - Not in Pending/Running state");
-            }
-
             TUQueue.Enqueue(tu); // Enqueue a TaskUnit for immediate execution
         }
 
@@ -99,9 +85,6 @@ namespace CollectorCore
             TaskUnit tu = null;
             if (!TUQueue.TryDequeue(out tu)) // Remove a TaskUnit from the execution queue
                 throw new ApplicationException("TryDequeue failed");
-                    
-            //if ((tu != null) && (tu.State != TaskUnitState.Ready))
-            //    throw new ApplicationException("TaskUnit is not in Queued state");
 
             return tu; // Return it to the user
         }
@@ -163,24 +146,30 @@ namespace CollectorCore
             State = TaskState.Running; // Mark TaskRunner as ready to execute
             EntryGate.TaskUnitToQueue(); //Enqueue the very first TaskUnit in the task compilation
 
-            while (TUCompleted < TaskUnitList.Count) 
+            while (TUCompleted < TaskUnitList.Count)
             {
-                for (TaskUnit tskU = DeQueueTU(); tskU != null; tskU = DeQueueTU())
+                int deQCnt = 0;
+                do
                 {
-                    switch (tskU.State)
+                    for (TaskUnit tskU = DeQueueTU(); tskU != null; tskU = DeQueueTU())
                     {
-                        case TaskUnitState.Ready:
-                            tskU.TaskUnitExecute(); // Execute the dequeued TaskUnit
-                            break;
+                        switch (tskU.State)
+                        {
+                            case TaskUnitState.Ready:
+                                ++deQCnt;
+                                tskU.TaskUnitExecute(); // Execute the dequeued TaskUnit
+                                break;
 
-                        case TaskUnitState.Stopping:
-                            tskU.TaskUnitCompleted(); // Perform TaskUnit execution cleanup
-                            break;
+                            case TaskUnitState.Stopping:
+                                ++deQCnt;
+                                tskU.TaskUnitCompleted(); // Perform TaskUnit execution cleanup
+                                break;
 
-                        default:
-                            throw new ApplicationException("TaskRunner:EnqueueTU - Not in Ready/Stopping state");
+                            default:
+                                throw new ApplicationException("TaskRunner:EnqueueTU - Not in Ready/Stopping state");
+                        }
                     }
-                }
+                } while (deQCnt > 0); // Loop while there is work
 
                 lock (MC.SleepLock)
                 {
