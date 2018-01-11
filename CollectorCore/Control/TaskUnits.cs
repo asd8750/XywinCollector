@@ -147,7 +147,7 @@ namespace CollectorCore
             //
             TRun.TotalCounts.CombineCounters(Counts); // Add our counts to the full TaskRunner
 
-            //  After executing our associated query, kick off all suceeding TaskUnits
+            //  After executing our associated query, queue up all succeeding TaskUnits
             //
             foreach (TaskUnit nxtTU in SucceedingGates.Values)
             {
@@ -167,12 +167,8 @@ namespace CollectorCore
                 {
                     throw new ApplicationException("Cannot find precedingTU in our PrecedingGates collection");
                 }
-            }
 
-            lock (TRun.TRLock)
-            {
-                TRun.TUCompleted++; // Count this TaskUnit completed             
-                State = TaskUnitState.Completed;
+                State = TaskUnitState.Completed;  // DONE!
             }
 
         }

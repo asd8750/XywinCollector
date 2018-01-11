@@ -77,14 +77,18 @@ namespace CollectorCore
         //
         public void EnqueueTU(TaskUnit tu)
         {
-            TUQueue.Enqueue(tu); // Enqueue a TaskUnit for immediate execution
+            lock (TRLock)
+            {
+                TUQueue.Enqueue(tu); // Enqueue a TaskUnit for immediate execution
+                Monitor.PulseAll(TRLock);
+            }
         }
 
         public TaskUnit DeQueueTU()
         {
             TaskUnit tu = null;
             if (!TUQueue.TryDequeue(out tu)) // Remove a TaskUnit from the execution queue
-                throw new ApplicationException("TryDequeue failed");
+                return null;
 
             return tu; // Return it to the user
         }
@@ -148,37 +152,32 @@ namespace CollectorCore
 
             while (TUCompleted < TaskUnitList.Count)
             {
-                int deQCnt = 0;
-                do
+                TaskUnit tskU = null;
+                while ((tskU = DeQueueTU()) != null)
                 {
-                    for (TaskUnit tskU = DeQueueTU(); tskU != null; tskU = DeQueueTU())
+                    switch (tskU.State)
                     {
-                        switch (tskU.State)
-                        {
-                            case TaskUnitState.Ready:
-                                ++deQCnt;
-                                tskU.TaskUnitExecute(); // Execute the dequeued TaskUnit
-                                break;
+                        case TaskUnitState.Ready:
+                            tskU.TaskUnitExecute(); // Execute the dequeued TaskUnit
+                            break;
 
-                            case TaskUnitState.Stopping:
-                                ++deQCnt;
-                                tskU.TaskUnitCompleted(); // Perform TaskUnit execution cleanup
-                                break;
+                        case TaskUnitState.Stopping:
+                            tskU.TaskUnitCompleted(); // Perform TaskUnit execution cleanup
+                            break;
 
-                            default:
-                                throw new ApplicationException("TaskRunner:EnqueueTU - Not in Ready/Stopping state");
-                        }
+                        default:
+                            throw new ApplicationException("TaskRunner:EnqueueTU - Not in Ready/Stopping state");
                     }
-                } while (deQCnt > 0); // Loop while there is work
+                }
 
-                lock (MC.SleepLock)
+                lock (TRLock)
                 {
-                    Monitor.Wait(MC.SleepLock);
-                    Monitor.PulseAll(MC.SleepLock);
+                    Monitor.Wait(TRLock); // Sleep until work is queued
+                    Monitor.PulseAll(TRLock);
                 }
             }
 
-            State = TaskState.Stopping;
+            State = TaskState.Stopping; // Mark this TaskRunner as Stopping
         }
 
 
@@ -214,11 +213,11 @@ namespace CollectorCore
                 foreach (IGrouping<int, TaskDefinitionStep> kvPOrdTqd in grpTdqByOrder.OrderBy(pq => pq.Key)
                 ) // Loop through each ORDER value
                 {
-                    Action<int, int> setTaskLinks = (preTask, pstTask) =>
-                                                        {
-                                                        TaskUnitList[preTask].SucceedingGates.Add(pstTask, TaskUnitList[pstTask]);
-                                                        TaskUnitList[pstTask].PrecedingGates.Add(preTask, TaskUnitList[preTask]);
-                                                        };
+                    void SetTaskLinks(int preTask, int pstTask)
+                    {
+                        TaskUnitList[preTask].SucceedingGates.Add(pstTask, TaskUnitList[pstTask]);
+                        TaskUnitList[pstTask].PrecedingGates.Add(preTask, TaskUnitList[preTask]);
+                    }
 
                     firstGate = new TaskUnit(this, null, nxtGateSeq--); // Create this phase's entry gate
                     TaskUnitList.Add(firstGate.Seq, firstGate);
@@ -227,7 +226,7 @@ namespace CollectorCore
                         EntryGate = firstGate; // Save the index of the very first TaskUnit
 
                     if (prevExitGate != null)
-                        setTaskLinks(prevExitGate.Seq, firstGate.Seq);
+                        SetTaskLinks(prevExitGate.Seq, firstGate.Seq);
 
                     lastGate = new TaskUnit(this, null, nxtGateSeq--); // Create exit gate now
                     TaskUnitList.Add(lastGate.Seq, lastGate);
@@ -243,18 +242,18 @@ namespace CollectorCore
                         if (tdq.PreQuelTDQ.Count > 0)
                         {
                             foreach (int prqIdx in tdq.PreQuelTDQ.Keys)
-                                setTaskLinks(prqIdx, tdq.Seq);
+                                SetTaskLinks(prqIdx, tdq.Seq);
                         }
                         else
-                            setTaskLinks(firstGate.Seq, tdq.Seq);
+                            SetTaskLinks(firstGate.Seq, tdq.Seq);
 
                         if (tdq.SequelTDQ.Count > 0)
                         {
                             foreach (int sqlIdx in tdq.SequelTDQ.Keys)
-                                setTaskLinks(tdq.Seq, sqlIdx);
+                                SetTaskLinks(tdq.Seq, sqlIdx);
                         }
                         else
-                            setTaskLinks(tdq.Seq, lastGate.Seq);
+                            SetTaskLinks(tdq.Seq, lastGate.Seq);
                     }
                 }
             }
