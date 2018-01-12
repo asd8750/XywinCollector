@@ -97,7 +97,7 @@ namespace CollectorCore
         /// <summary>
         /// Prepare the TaskRunner object for execution, then pass control to the task hierarchy execution
         /// </summary>
-        public void ExecuteTaskRunner(MonitorControl mc)
+        public void TaskRunnerExecute(MonitorControl mc)
         {
             //  Perform checks to make sure this object is ready for execution
             //
@@ -127,14 +127,16 @@ namespace CollectorCore
             //  All preparations are done, fire off the TaskRunner
             //   
             State = TaskState.Pending; // Ready to Execute
-            if (MC.MConfig.MaxSchedulerThreads == 0 || true)
-                ExecuteTaskRunner(); // No extra scheduler threads - run inline
+
+            if (MC.MConfig.MaxSchedulerThreads == 0  || true)
+                TaskRunnerRunLoop(); // No extra scheduler threads - run inline
             else
             {
                 if (WorkThread != null)
                     throw new ApplicationException("Workthread property must be null");
-                WorkThread = new Thread(ExecuteTaskRunner);
+                WorkThread = new Thread(TaskRunnerRunLoop);
                 WorkThread.IsBackground = true;
+                TskDef.ActiveTasks.AddOrUpdate(Seq, this, (key, oldValue) => oldValue );
                 WorkThread.Start();
             }
         }
@@ -143,7 +145,7 @@ namespace CollectorCore
         /// <summary>
         /// Execute the TaskRunner/TaskUnits in the proper hierarchical sequence.
         /// </summary>
-        public void ExecuteTaskRunner()
+        public void TaskRunnerRunLoop()
         {
             CaptureDateTime = DateTime.Now;
 
@@ -178,6 +180,15 @@ namespace CollectorCore
             }
 
             State = TaskState.Stopping; // Mark this TaskRunner as Stopping
+        }
+
+
+        public void TaskRunnerCompletion()
+        {
+            Status.EndTime = DateTime.Now; // Add the completion time to the task logging record
+            RepCache.SubmitChanges();
+
+            State = TaskState.Completed;  // Mark as completed
         }
 
 

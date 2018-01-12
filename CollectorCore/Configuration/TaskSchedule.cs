@@ -27,6 +27,9 @@ namespace CollectorCore
 
 
 
+    /// <summary>
+    /// The TaskSchedule class describes the overall schedule setttings and defaults.
+    /// </summary>
     public class TaskSchedule
     {
         //private ScheduleWindow Default_Full_Day;
@@ -38,6 +41,7 @@ namespace CollectorCore
         public bool Enabled { get; private set; } // 
 
         public TimeSpan InitDelay { get; set; } // Delay for the first time
+        public TimeSpan NextTaskDelay { get; set; } // Gap in time required between executions of this Task
 
         public readonly List<ScheduleWindow> SWindows = new List<ScheduleWindow>();
             // Configured schedule windows
@@ -100,6 +104,7 @@ namespace CollectorCore
         public TaskSchedule()
         {
             InitDelay = new TimeSpan(0,0,0);  // No initial delay
+            NextTaskDelay = new TimeSpan(0,0,0);  // No Inter task time delay
         }
     }
 }
