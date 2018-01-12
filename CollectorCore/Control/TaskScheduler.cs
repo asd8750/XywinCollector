@@ -8,25 +8,29 @@ using CollectorCore.Repository;
 namespace CollectorCore
 {
 
-    ///// <summary>
-    ///// Life cycle steps for a TaskUnit
-    ///// </summary>
-    //public enum TaskState
-    //{
-    //    Initializing = 0, // Initial state of a task
-    //    Idle, // Initialization complete, now idle
-    //    Pending, // Initialized and waiting for a preceeding TaskUnit to complete
-    //    Ready, // TaskUnit is now ready to start working
-    //    Running, // Actively working
-    //    Stopping, // TaskUnit has completed, but waiting for the scheduler to acknowledge stop
-    //    Completed, // Task completed, the scheduler can cleanup this TaskRunner
-    //    Errored // Task completed but with an error, follow on tasks do not get scheduled        
-    //}
+    /// <summary>
+    /// Task 
+    /// </summary>
+    public enum SchedulerStates
+    {
+        Initializing = 0, // Initial state of a task
+        ScanSchedule, // Looking for eligible TasksDefs
+        ScanActive, // Look at active TaskRunners for any needing attention
+        Sleeping, // Sleeping until work is present
+        Pending, // Initialized and waiting for a preceeding TaskUnit to complete
+        Ready, // TaskUnit is now ready to start working
+        Running, // Actively working
+        Stopping, // TaskUnit has completed, but waiting for the scheduler to acknowledge stop
+        Completed, // Task completed, the scheduler can cleanup this TaskRunner
+        Errored // Task completed but with an error, follow on tasks do not get scheduled        
+    }
 
 
     public class TaskScheduler
     {
         private MonitorControl _mc;
+
+        public SchedulerStates State = SchedulerStates.Initializing;  // Start in initializiing state
 
         /// <summary>
         /// ScheduleWork will periodically cycle through the task list looking for work that can be scheduled at that time.
@@ -37,9 +41,6 @@ namespace CollectorCore
             //TODO: Detect config changes
             //TODO: Detect admin commands
             //
-
-
-            object schedulerLock = new object();
 
             //
             //  Start a recurring timer to signal a review of tasks for scheduled work.
@@ -59,102 +60,103 @@ namespace CollectorCore
             //
             //  Lock down the task list and start processing tasks
             //
-            lock (_mc.DefinedTaskDefs) // Prevent any changes to the task list
+            while (_mc.flgShutdown == false)
             {
-                while (_mc.flgShutdown == false)
+                // Look at each TaskDefinition to determine if a new TaskRunner should be instantiated and scheduled for work
+                //
+                int actions = 0; // Number of actions performed by the scheduler
+                foreach (TaskDefinition tDef in _mc.DefinedTaskDefs.AsQueryable()
+                                                   .Where(p => ((p.CnfSchedule.IsSchedulable) && (p.ActiveTasks.Count == 0))))
                 {
-                    // Look at each TaskDefinition to determine if a new TaskRunner should be instantiated and scheduled for work
+                    State = SchedulerStates.ScanSchedule; // Look for work
+
+                    //  Currently, a max of one active TaskRunner can be active per TaskDefinition
+                    //  First check if TaskDefinition is idle (No attached TaskRunners)
                     //
-                    int actions = 0; // Number of actions performed by the scheduler
-                    foreach (TaskDefinition tDef in _mc.DefinedTaskDefs.AsQueryable()
-                        .Where(p => ((p.CnfSchedule.IsSchedulable) && (p.ActiveTasks.Count == 0))))
+                    if ((DateTime.Now >= tDef.NextStartTime) && tDef.CnfSchedule.IsSchedulable)
                     {
-                        //  Currently, a max of one active TaskRunner can be active per TaskDefinition
-                        //  First check if TaskDefinition is idle (No attached TaskRunners)
+                        //  TODO: Check for tight memory hold
                         //
-                        if ((DateTime.Now >= tDef.NextStartTime) && tDef.CnfSchedule.IsSchedulable)
+                        if (DateTime.Now >= tDef.NextStartTime)
                         {
-                            //  TODO: Check for tight memory hold
-                            //
-                            if (DateTime.Now >= tDef.NextStartTime)
-                            {
-                                ++actions; // something to do!
-                                TaskRunner tRun = new TaskRunner(_mc, tDef);
-                                tRun.ExecuteTaskRunner(_mc);
-                            }
+                            ++actions; // something to do!
+                            TaskRunner tRun = new TaskRunner(_mc, tDef);
+                            tRun.ExecuteTaskRunner(_mc);
                         }
                     }
-
-                    //  Now, look at all tasks and see if any require attention
-                    //
-                    foreach (TaskDefinition tDef in _mc.DefinedTaskDefs.AsQueryable())
-                    {
-                        foreach (TaskRunner tRun in tDef.ActiveTasks.Values)
-                        {
-                            switch (tRun.State)
-                            {
-                                case TaskState.Initializing:
-                                    ++actions; // something to do!
-                                    tRun.State = TaskState.Idle; // Initial work unit setup                        
-                                    break;
-
-                                case TaskState.Stopping:
-                                    //    if ((DateTime.Now >= tDef.NextStartTime) && tDef.IsSchedulable)
-                                    //    {
-                                    //   ++actions;  // something to do!
-                                    //        tRun.State = TaskState.Starting;
-
-                                    //        tDef.StartTime = DateTime.Now; // Default start times
-                                    //        tDef.NextStartTime = tDef.StartTime + tDef.CnfTaskWork.Schedule.Repeat;
-
-                                    //        //  Build the TaskStatus record
-                                    //        //
-                                    //        TaskStatus tStatus = RepCache.CreateTaskStatus(
-                                    //            tDef.CnfTask.Container,
-                                    //            tDef.CnfTask.Name,
-                                    //            tDef.Name,
-                                    //            tDef.StartTime,
-                                    //            null
-                                    //            );
-
-                                    //        tDef.CurrentStatus = tStatus;
-                                    //        tDef.CnfTask.ID = tStatus.ID;
-                                    //        ExecuteTaskRunner(tDef);
-                                    //    }
-                                    break;
-
-                                case TaskState.Completed:
-                                    ++actions; // something to do!
-
-                                    tRun.Status.EndTime = DateTime.Now;
-                                    RepCache.SubmitChanges();
-
-                                    tRun.State = TaskState.Idle;
-                                    break;
-                            }
-                        }
-
-                    }
-
-                    //
-                    //  Manage the number of TQueueWorkerBase threads
-                    //
-                    foreach (TQueueControllerBase tqc in _mc.DefinedQueueControllers.Values)
-                    {
-                        tqc.WorkerStartUp(); // Startup another TQueueWorkerBase thread is the conditions are okay
-                    }
-
-                    //
-                    //  Wait for more work 
-                    //
-                    if (actions == 0)
-                        lock (_mc.SleepLock)
-                        {
-                            Monitor.Wait(_mc.SleepLock);
-                            Monitor.PulseAll(_mc.SleepLock);
-                        }
                 }
+
+                //  Now, look at all actve TaskRunners and see if any require attention
+                //
+                State = SchedulerStates.ScanActive; 
+                foreach (TaskDefinition tDef in _mc.DefinedTaskDefs.AsQueryable())
+                {
+                    foreach (TaskRunner tRun in tDef.ActiveTasks.Values)
+                    {
+                        switch (tRun.State)
+                        {
+                            case TaskState.Initializing:
+                                ++actions; // something to do!
+                                tRun.State = TaskState.Idle; // Initial work unit setup                        
+                                break;
+
+                            case TaskState.Stopping:
+                                //    if ((DateTime.Now >= tDef.NextStartTime) && tDef.IsSchedulable)
+                                //    {
+                                //   ++actions;  // something to do!
+                                //        tRun.State = TaskState.Starting;
+
+                                //        tDef.StartTime = DateTime.Now; // Default start times
+                                //        tDef.NextStartTime = tDef.StartTime + tDef.CnfTaskWork.Schedule.Repeat;
+
+                                //        //  Build the TaskStatus record
+                                //        //
+                                //        TaskStatus tStatus = RepCache.CreateTaskStatus(
+                                //            tDef.CnfTask.Container,
+                                //            tDef.CnfTask.Name,
+                                //            tDef.Name,
+                                //            tDef.StartTime,
+                                //            null
+                                //            );
+
+                                //        tDef.CurrentStatus = tStatus;
+                                //        tDef.CnfTask.ID = tStatus.ID;
+                                //        ExecuteTaskRunner(tDef);
+                                //    }
+                                break;
+
+                            case TaskState.Completed:
+                                ++actions; // something to do!
+
+                                tRun.Status.EndTime = DateTime.Now;
+                                RepCache.SubmitChanges();
+
+                                tRun.State = TaskState.Idle;
+                                break;
+                        }
+                    }
+
+                }
+
+                //
+                //  Manage the number of TQueueWorkerBase threads
+                //
+                foreach (TQueueControllerBase tqc in _mc.DefinedQueueControllers.Values)
+                {
+                    tqc.WorkerStartUp(); // Startup another TQueueWorkerBase thread is the conditions are okay
+                }
+
+                //
+                //  Wait for more work 
+                //
+                if (actions == 0)
+                    lock (_mc.SleepLock)
+                    {
+                        Monitor.Wait(_mc.SleepLock);
+                        Monitor.PulseAll(_mc.SleepLock);
+                    }
             }
+
 
             //
             // Shutdown the timer
