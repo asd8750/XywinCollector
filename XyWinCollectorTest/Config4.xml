@@ -20,8 +20,14 @@
       </provider>
       <provider name="CollectorCore.WMI" path="CollectorCore.WMI.dll" providerName="WMI" enabled="true" />
     </providers>
-		
-		<repository providerName="SQLServer" server="(Local)\SQL16" database="FSSV4" />
+
+    <repository providerName="SQLServer" server="(Local)\SQL16" database="FSSV4" >
+      <filter name="targets">
+        <![CDATA[
+          WHERE ([Type] = 2) AND (FailCount < 3) AND (Status <= 1)
+			    ]]>
+      </filter>
+    </repository>/>
     <!-- <repository providerName="SQLServer" server="PBG1SQL01S514\SQL14" database="FSSqlServerStatusDev3" /> -->
     <!-- <repository providerName="SQLServer" server="PBG1SQL01V335\DBA_120_V335" database="FSSqlServerStatusV3" /> -->
 
@@ -76,7 +82,7 @@
         <![CDATA[
         SELECT Name,ID,[Type]
           FROM {$repository:Inventory.Targets}
-          WHERE ([Type] = 2) AND (FailCount < 3)
+          WHERE ([Type] = 2) AND (FailCount < 3) AND (Status <= 1)
 			    ]]>
       </infoList>
 
@@ -84,7 +90,7 @@
         <![CDATA[
         SELECT Name,ID,[Type]
           FROM {$repository:Inventory.Targets}
-          WHERE ([Type] = 2) AND (FailCount >= 3)
+          WHERE ([Type] = 2) AND (FailCount >= 3) AND (Status <= 1)
 			    ]]>
       </infoList>
 
@@ -110,7 +116,7 @@
               ON (Trgt.ID = Db.z_TargetCode)
 			INNER JOIN DBL
 			  ON (DBL.z_TargetCode = Db.z_TargetCode) AND (DBL.LastCaptureDateTime = Db.z_CaptureDateTime)
-          WHERE ((Trgt.[Type] = 1) AND (Trgt.FailCount < 3))
+          WHERE ((Trgt.[Type] = 1) AND (Trgt.FailCount < 3) AND (Status <= 1))
             AND (( Db.[state] = 0 ) AND ( Db.source_database_id IS NULL ) AND ( Db.user_access = 0 ))
 			    ]]>
       </infoList>
@@ -152,6 +158,7 @@
         WHERE   ( BK.RowNum = 1 )
                 AND ( IVT.[Type] = 1 )
                 AND ( IVT.FailCount < 3 )
+                AND ( IVT.Status <= 1 )
         ORDER BY Name;
         ]]>
       </infoList>
@@ -167,7 +174,7 @@
     FROM    Inventory.Targets IVT
             LEFT  OUTER JOIN [Site].[Info-BackupSet] BKS ON ( BKS.z_TargetCode = IVT.ID )
     WHERE   ( IVT.[Type] = 1 )
-            AND ( IVT.FailCount < 3 )
+            AND ( IVT.FailCount < 3 ) AND ( IVT.Status <= 1 )
             AND ( ( BKS.z_CaptureDateTime IS NULL )
                   OR ( BKS.z_CaptureDateTime < DATEADD(DAY, -31, GETDATE()) )
                 )

@@ -51,6 +51,7 @@ namespace CollectorCore
 
         public Thread WorkThread = null;
         public TaskStatus Status = null; // Status record for databaase
+        private Timer WorkTimer = null; // Used for timing purposes
 
         public object TRLock = new object(); // Object used for lock synchronizing
         public ConcurrentQueue<TaskUnit> TUQueue = new ConcurrentQueue<TaskUnit>(); // Queue of TaskUnits ready for immediate execution
@@ -128,7 +129,7 @@ namespace CollectorCore
             //   
             State = TaskState.Pending; // Ready to Execute
 
-            if (MC.MConfig.MaxSchedulerThreads == 0  || true)
+            if (MC.MConfig.MaxSchedulerThreads == 0) //  || true)
                 TaskRunnerRunLoop(); // No extra scheduler threads - run inline
             else
             {
@@ -142,6 +143,25 @@ namespace CollectorCore
         }
 
 
+        private Timer TimerStart(TimerCallback onTimer)
+        {
+            Timer wTimer;
+
+            wTimer =
+                new System.Threading.Timer(onTimer,
+                    null,
+                    MC.MConfig.TimerDelay,
+                    MC.MConfig.TimerRepeat);
+
+            return wTimer;
+        }
+
+
+        private void TimerStop(Timer wTimer)
+        {
+            wTimer.Change(int.MaxValue, int.MaxValue);
+        }
+
         /// <summary>
         /// Execute the TaskRunner/TaskUnits in the proper hierarchical sequence.
         /// </summary>
@@ -151,6 +171,14 @@ namespace CollectorCore
 
             State = TaskState.Running; // Mark TaskRunner as ready to execute
             EntryGate.TaskUnitToQueue(); //Enqueue the very first TaskUnit in the task compilation
+
+            WorkTimer = TimerStart((obj) =>
+                               {
+                               lock (TRLock)
+                               {
+                                   Monitor.PulseAll(TRLock);
+                               }
+                               });
 
             while (TUCompleted < TaskUnitList.Count)
             {
@@ -178,6 +206,8 @@ namespace CollectorCore
                     Monitor.PulseAll(TRLock);
                 }
             }
+
+            TimerStop(WorkTimer);       // Stop the quantum timer
 
             State = TaskState.Stopping; // Mark this TaskRunner as Stopping
         }

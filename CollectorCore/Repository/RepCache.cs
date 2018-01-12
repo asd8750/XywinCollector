@@ -366,7 +366,7 @@ namespace CollectorCore
             List<Inventory_Target> trgtList = null;
             lock (ccLock)
             {
-                CacheInventoryTargets = _rdCtx.Inventory_Targets.Select(it => it).ToList();
+                CacheInventoryTargets = _rdCtx.Inventory_Targets.Where(iv => (iv.Status <= 1)).Select(it => it).ToList();
             }
         }
 
@@ -379,7 +379,7 @@ namespace CollectorCore
                 //var iCode = CacheCodeList.FirstOrDefault(icl => (icl.TypeName == "TargetBase") && (icl.ItemName == derivedTypeName));
                 var iCode = GetInventoryCodelists("TargetBase", derivedTypeName ).FirstOrDefault();
                 if (iCode != null)
-                    trgtList = CacheInventoryTargets.FirstOrDefault(iv => (iv.Name == targetName) && (iv.Type == iCode.ItemCode));
+                    trgtList = CacheInventoryTargets.FirstOrDefault(iv => (iv.Name == targetName) && (iv.Type == iCode.ItemCode) && (iv.Status <= 1));
                 else
                 {
                     throw new ApplicationException(String.Format("GetInventoryTarget: Unknown derived type '{0}'", derivedTypeName));
@@ -423,8 +423,6 @@ namespace CollectorCore
             CacheInventoryTargets.Add(iTrgt);
             return iTrgt;
         }
-
-
 
         #endregion Inventory_Target Methods
 
