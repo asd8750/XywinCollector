@@ -133,7 +133,7 @@ namespace CollectorCore
             if (GetType().Name.Equals("TQueueControllerBase", StringComparison.InvariantCultureIgnoreCase))
                 return "[Base]";
             if (GetType().Name.StartsWith("TQueueController", StringComparison.InvariantCultureIgnoreCase))
-                return GetType().Name.Replace("TQueueController", "", StringComparison.InvariantCultureIgnoreCase);
+                return GetType().Name.Replace("TQueueController", "");
             return GetType().Name;
         }
 

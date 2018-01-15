@@ -59,8 +59,11 @@ namespace CollectorCore
 
         //  Task and worker pools
         //
-        public Dictionary<string, TQueueControllerBase> DefinedQueueControllers = new Dictionary<string, TQueueControllerBase>();
+        public int MaxTaskThreads = 0; // Maximum number of concurrent task threads, 0=no limit
 
+        //  Queues
+        //
+        public Dictionary<string, TQueueControllerBase> DefinedQueueControllers = new Dictionary<string, TQueueControllerBase>();
         public TQueueControllerBase WorkQueueStandard = null;
         public TQueueControllerBase WorkQueueDefault = null;
         public TQueueControllerBase WorkQueuePersist = null;

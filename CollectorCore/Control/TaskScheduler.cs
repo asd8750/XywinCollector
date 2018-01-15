@@ -31,6 +31,8 @@ namespace CollectorCore
     {
         private MonitorControl _mc;
 
+        public int ActiveTaskCount = 0;
+
         public SchedulerStates State = SchedulerStates.Initializing;  // Start in initializiing state
 
         /// <summary>
@@ -46,17 +48,14 @@ namespace CollectorCore
             //
             //  Start a recurring timer to signal a review of tasks for scheduled work.
             //
-            Timer workTimer =
-                new System.Threading.Timer(delegate
-                                               {
-                                               lock (_mc.SleepLock)
-                                               {
-                                                   Monitor.PulseAll(_mc.SleepLock);
-                                               }
-                                               },
-                    null,
-                    _mc.MConfig.TimerDelay,
-                    _mc.MConfig.TimerRepeat);
+            WorkTimer workTimer = new WorkTimer(_mc,
+                obj =>
+                    {
+                    lock (_mc.SleepLock)
+                    {
+                        Monitor.PulseAll(_mc.SleepLock);
+                    }
+                    }); ;
 
             //
             //  Lock down the task list and start processing tasks
@@ -67,9 +66,11 @@ namespace CollectorCore
                 //
                 int actions = 0; // Number of actions performed by the scheduler
                 foreach (TaskDefinition tDef in _mc.DefinedTaskDefs.AsQueryable()
-                                                   .Where(p => ((p.CnfSchedule.IsSchedulable) && (p.ActiveTasks.Count == 0))))
+                                                   .Where(p => ((p.CnfSchedule.IsSchedulable) && (p.ActiveTasks.Count == 0))).OrderBy(p => (p.NextStartTime)))
                 {
                     State = SchedulerStates.ScanSchedule; // Look for work
+
+                    if ((_mc.MaxTaskThreads > 0) && (ActiveTaskCount >= _mc.MaxTaskThreads)) break; // Enough tasks running at this time
 
                     //  Currently, a max of one active TaskRunner can be active per TaskDefinition
                     //  First check if TaskDefinition is idle (No attached TaskRunners)
@@ -81,6 +82,7 @@ namespace CollectorCore
                         if (DateTime.Now >= tDef.NextStartTime)
                         {
                             ++actions; // something to do!
+                            ++ActiveTaskCount;
                             TaskRunner tRun = new TaskRunner(_mc, tDef);
                             tRun.TaskRunnerExecute(_mc);
                         }
@@ -94,14 +96,14 @@ namespace CollectorCore
                 {
                     foreach (TaskRunner tRun in tDef.ActiveTasks.Values)
                     {
-                        switch (tRun.State)
+                        switch (tRun.RunnerState)
                         {
-                            //case TaskState.Initializing:
+                            //case TaskRunnerState.Initializing:
                             //    ++actions; // something to do!
-                            //    tRun.State = TaskState.Idle; // Initial work unit setup                        
+                            //    tRun.RunnerState = TaskRunnerState.Idle; // Initial work unit setup                        
                             //    break;
 
-                            case TaskState.Stopping:
+                            case TaskRunnerState.Stopping:
                                 ++actions;  // something to do!
                                 if (tDef.CnfSchedule.IsSchedulable)
                                 {
@@ -113,16 +115,17 @@ namespace CollectorCore
                                 if (!tDef.ActiveTasks.TryRemove(tRun.Seq, out tRunOld))
                                     throw new ApplicationException("Cannot remove finnished TaskRunner from tDef.ActiveTasks");
 
+                                ActiveTaskCount--; // Subtract from active task count
                                 tRun.TaskRunnerCompletion();
                                 break;
 
-                            //case TaskState.Completed:
+                            //case TaskRunnerState.Completed:
                             //    ++actions; // something to do!
 
                             //    tRun.Status.EndTime = DateTime.Now;
                             //    RepCache.SubmitChanges();
 
-                            //    tRun.State = TaskState.Idle;
+                            //    tRun.RunnerState = TaskRunnerState.Idle;
                             //    break;
                         }
                     }
@@ -154,8 +157,7 @@ namespace CollectorCore
             //
             // Shutdown the timer
             //
-            workTimer.Change(int.MaxValue,
-                int.MaxValue);
+            workTimer.Stop();
         }
 
 

@@ -96,6 +96,7 @@
     <Compile Include="Queries\TargetListCollection.cs" />
     <Compile Include="Queries\TargetRequest.cs" />
     <Compile Include="TextPatterns\TemplateParser.cs" />
+    <Compile Include="Util\WorkTimer.cs" />
     <Compile Include="Util\XmlHelpers.cs" />
     <Compile Include="Repository\RepCache.cs" />
     <Compile Include="Repository\Repository.cs">

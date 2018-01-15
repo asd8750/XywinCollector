@@ -11,10 +11,10 @@ namespace CollectorCore
     /// <summary>
     /// Life cycle steps for a TaskUnit
     /// </summary>
-    public enum TaskState
+    public enum TaskRunnerState
     {
         Initializing = 0, // Initial state of a task
-        Idle, // Initialization complete, now idle
+        //Idle, // Initialization complete, now idle
         Pending, // Initialized and waiting for a preceeding TaskUnit to complete
         Throttled, // Waiting for a open execution slot
         Running, // Actively working
@@ -48,11 +48,11 @@ namespace CollectorCore
 
         //  Execution information
         //
-        public TaskState State { get; set; } // TaskRunner active state
+        public TaskRunnerState RunnerState { get; set; } // TaskRunner active state
 
         public Thread WorkThread = null;
         public TaskStatus Status = null; // Status record for databaase
-        private Timer WorkTimer = null; // Used for timing purposes
+        private WorkTimer TRTimer = null; // Used for timing purposes
 
         public object TRLock = new object(); // Object used for lock synchronizing
         public ConcurrentQueue<TaskUnit> TUQueue = new ConcurrentQueue<TaskUnit>(); // Queue of TaskUnits ready for immediate execution
@@ -105,7 +105,7 @@ namespace CollectorCore
             //
             if (TskDef.ActiveTasks.Count > 0)
                 throw new ApplicationException(string.Format("A TaskRunner is already active"));
-            if (State != TaskState.Initializing)
+            if (RunnerState != TaskRunnerState.Initializing)
                 throw new ApplicationException("TaskRunner must be in Initializing state to ExecuteTaskRunner");
 
             //  Perform last minute preparations
@@ -128,7 +128,7 @@ namespace CollectorCore
 
             //  All preparations are done, fire off the TaskRunner
             //   
-            State = TaskState.Pending; // Ready to Execute
+            RunnerState = TaskRunnerState.Pending; // Ready to Execute
 
             if (MC.MConfig.MaxSchedulerThreads == 0) //  || true)
                 TaskRunnerRunLoop(); // No extra scheduler threads - run inline
@@ -144,24 +144,6 @@ namespace CollectorCore
         }
 
 
-        private Timer TimerStart(TimerCallback onTimer)
-        {
-            Timer wTimer;
-
-            wTimer =
-                new System.Threading.Timer(onTimer,
-                    null,
-                    MC.MConfig.TimerDelay,
-                    MC.MConfig.TimerRepeat);
-
-            return wTimer;
-        }
-
-
-        private void TimerStop(Timer wTimer)
-        {
-            wTimer.Change(int.MaxValue, int.MaxValue);
-        }
 
         /// <summary>
         /// Execute the TaskRunner/TaskUnits in the proper hierarchical sequence.
@@ -170,16 +152,18 @@ namespace CollectorCore
         {
             CaptureDateTime = DateTime.Now;
 
-            State = TaskState.Running; // Mark TaskRunner as ready to execute
+            RunnerState = TaskRunnerState.Running; // Mark TaskRunner as ready to execute
             EntryGate.TaskUnitToQueue(); //Enqueue the very first TaskUnit in the task compilation
 
-            WorkTimer = TimerStart((obj) =>
-                               {
-                               lock (TRLock)
-                               {
-                                   Monitor.PulseAll(TRLock);
-                               }
-                               });
+            TRTimer = new WorkTimer(MC,
+                obj =>
+                    {
+                    lock (TRLock)
+                    {
+                        Monitor.PulseAll(TRLock);
+                    }
+                    });
+
 
             while (TUCompleted < TaskUnitList.Count)
             {
@@ -208,9 +192,9 @@ namespace CollectorCore
                 }
             }
 
-            TimerStop(WorkTimer);       // Stop the quantum timer
+            TRTimer.Stop(); // Stop the quantum timer
 
-            State = TaskState.Stopping; // Mark this TaskRunner as Stopping
+            RunnerState = TaskRunnerState.Stopping; // Mark this TaskRunner as Stopping
         }
 
 
@@ -219,7 +203,7 @@ namespace CollectorCore
             Status.EndTime = DateTime.Now; // Add the completion time to the task logging record
             RepCache.SubmitChanges();
 
-            State = TaskState.Completed;  // Mark as completed
+            RunnerState = TaskRunnerState.Completed;  // Mark as completed
         }
 
 
@@ -309,7 +293,7 @@ namespace CollectorCore
         {
             MC = mc; // Save the entry parameters 
             TskDef = tskDef; // Save the reference to the TaskDefinition object
-            State = TaskState.Initializing; // This TaskRunner is being initialized
+            RunnerState = TaskRunnerState.Initializing; // This TaskRunner is being initialized
             Name = string.Format("{0}_[{1}]", tskDef.Name, Seq); // Generate the TaskRunner Name
             Compile(); // Compile into an execution task/gate structure
         }

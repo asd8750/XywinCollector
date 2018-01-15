@@ -38,11 +38,20 @@ namespace CollectorCore
 
             string GetDefValue(XElement xEleDef, XElement xEle, string aName, string defVal) => GetXmlAttr(xEle, aName, GetXmlAttr(xEleDef, aName, defVal));
 
+            //  Prliminary check for the Tasks directive
             //
             XElement xqTasks = xController.Element("tasks");
             if (xqTasks == null) return taskList;
             if (!xqTasks.Elements("task").Any()) return taskList;
 
+            //  Check for any global Task settings
+            //
+            int maxThreads = Int32.Parse(GetXmlAttr(xqTasks, "maxThreads", "0"));  // Check for a thread limit on max concurrent tasks
+            _mc.MaxTaskThreads = maxThreads;
+
+
+            //  Parse the individual Task directives now
+            //
             taskList = (xqTasks.Elements("task")
                                .Select
                                (

@@ -10,7 +10,7 @@ namespace CollectorCore
 {
     public static class StringExtensionMethods
     {
-        static public string Replace(this string str, string oldValue, string newValue, StringComparison comparison)
+        static public string Replace(this string str, string oldValue, string newValue, StringComparison comparison = StringComparison.InvariantCultureIgnoreCase)
         {
             StringBuilder sb = new StringBuilder();
             int previousIndex = 0;
