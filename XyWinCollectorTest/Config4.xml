@@ -240,7 +240,7 @@
     </queryGroup>
   </queryGroups>
  
-	<tasks  maxThreads="1">
+	<tasks  maxConcurrentTasks="1" maxConcurrentTaskUnits="1">
 
     <task name="DBBackup"
 			  infoList="ActiveInstances7"

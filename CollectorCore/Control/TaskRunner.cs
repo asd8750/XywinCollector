@@ -99,7 +99,7 @@ namespace CollectorCore
         /// <summary>
         /// Prepare the TaskRunner object for execution, then pass control to the task hierarchy execution
         /// </summary>
-        public void TaskRunnerExecute(MonitorControl mc)
+        public void TaskRunnerExecute()
         {
             //  Perform checks to make sure this object is ready for execution
             //
@@ -110,12 +110,12 @@ namespace CollectorCore
 
             //  Perform last minute preparations
             //
-            Seq = Interlocked.Increment(ref mc.NextTRunnerSeq); // Get this TaskRunner sequence number
+            Seq = Interlocked.Increment(ref MC.NextTRunnerSeq); // Get this TaskRunner sequence number
 
             TskDef.StartTime = DateTime.Now; // Record task start time
             TskDef.NextStartTime = TskDef.StartTime + TskDef.CnfTaskWork.Schedule.Repeat; // Set the next time for this task
             TskDef.ActiveTasks.AddOrUpdate(GetHashCode(), this, (key, value) => this); // Add this TaskRunner to the active list
-            Status = RepCache.CreateTaskStatus(mc.MConfig.Name, TskDef, this, TskDef.StartTime, null);
+            Status = RepCache.CreateTaskStatus(MC.MConfig.Name, TskDef, this, TskDef.StartTime, null);
 
             //  Prepare the default input DataTable based on the scheduled task definition
             //

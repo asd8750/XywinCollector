@@ -59,7 +59,8 @@ namespace CollectorCore
 
         //  Task and worker pools
         //
-        public int MaxTaskThreads = 0; // Maximum number of concurrent task threads, 0=no limit
+        public int MaxConcurrentTasks = 0; // Maximum number of concurrent task threads, 0=no limit
+        public int MaxConcurrentTaskUnits = 0; // Maximum number of concurrent task units, 0=no limit
 
         //  Queues
         //

@@ -46,8 +46,8 @@ namespace CollectorCore
 
             //  Check for any global Task settings
             //
-            int maxThreads = Int32.Parse(GetXmlAttr(xqTasks, "maxThreads", "0"));  // Check for a thread limit on max concurrent tasks
-            _mc.MaxTaskThreads = maxThreads;
+            _mc.MaxConcurrentTasks = Int32.Parse(GetXmlAttr(xqTasks, "maxConcurrentTasks", "0"));  // Check for a thread limit on max concurrent tasks
+            _mc.MaxConcurrentTaskUnits = Int32.Parse(GetXmlAttr(xqTasks, "maxConcurrentTaskUnits", "0"));  // Check for a thread limit on max concurrent tasks
 
 
             //  Parse the individual Task directives now

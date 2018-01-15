@@ -70,7 +70,7 @@ namespace CollectorCore
                 {
                     State = SchedulerStates.ScanSchedule; // Look for work
 
-                    if ((_mc.MaxTaskThreads > 0) && (ActiveTaskCount >= _mc.MaxTaskThreads)) break; // Enough tasks running at this time
+                    if ((_mc.MaxTaskThreads > 0) && (ActiveTaskCount >= _mc.MaxTaskThreads)) break; // Bail out of this loop if we have reched the Max concurrent tasks limit
 
                     //  Currently, a max of one active TaskRunner can be active per TaskDefinition
                     //  First check if TaskDefinition is idle (No attached TaskRunners)
@@ -82,9 +82,10 @@ namespace CollectorCore
                         if (DateTime.Now >= tDef.NextStartTime)
                         {
                             ++actions; // something to do!
-                            ++ActiveTaskCount;
                             TaskRunner tRun = new TaskRunner(_mc, tDef);
-                            tRun.TaskRunnerExecute(_mc);
+                            ++ActiveTaskCount;
+                            tDef.ActiveTasks.AddOrUpdate(tRun.Seq,tRun, (key, value) => value);  // Add to the Active TRunner list for this task
+                            tRun.TaskRunnerExecute();
                         }
                     }
                 }
@@ -111,11 +112,12 @@ namespace CollectorCore
                                         tDef.NextStartTime = (DateTime.Now + tDef.CnfSchedule.NextTaskDelay);  // If needed, Insert delay before we repeat this task
                                 }
 
+                                //  Rmove this TaskRunner from the list of active ones for this Task
                                 TaskRunner tRunOld = null;
                                 if (!tDef.ActiveTasks.TryRemove(tRun.Seq, out tRunOld))
                                     throw new ApplicationException("Cannot remove finnished TaskRunner from tDef.ActiveTasks");
-
                                 ActiveTaskCount--; // Subtract from active task count
+
                                 tRun.TaskRunnerCompletion();
                                 break;
 
