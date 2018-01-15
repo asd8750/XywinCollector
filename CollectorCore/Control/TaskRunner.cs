@@ -16,6 +16,7 @@ namespace CollectorCore
         Initializing = 0, // Initial state of a task
         Idle, // Initialization complete, now idle
         Pending, // Initialized and waiting for a preceeding TaskUnit to complete
+        Throttled, // Waiting for a open execution slot
         Running, // Actively working
         Stopping, // TaskUnit has completed, but waiting for the scheduler to acknowledge stop
         Completed, // Task completed, the scheduler can cleanup this TaskRunner
