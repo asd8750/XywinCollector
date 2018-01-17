@@ -14,7 +14,6 @@ namespace CollectorCore
     public enum TaskRunnerState
     {
         Initializing = 0, // Initial state of a task
-        //Idle, // Initialization complete, now idle
         Pending, // Initialized and waiting for a preceeding TaskUnit to complete
         Throttled, // Waiting for a open execution slot
         Running, // Actively working
@@ -54,8 +53,11 @@ namespace CollectorCore
         public TaskStatus Status = null; // Status record for databaase
         private WorkTimer TRTimer = null; // Used for timing purposes
 
+        public int ActiveTUCount = 0; //Number of active TaskUnits
+
         public object TRLock = new object(); // Object used for lock synchronizing
         public ConcurrentQueue<TaskUnit> TUQueue = new ConcurrentQueue<TaskUnit>(); // Queue of TaskUnits ready for immediate execution
+        public ConcurrentQueue<TaskUnit> TUQueuePark = new ConcurrentQueue<TaskUnit>(); // Queue of TaskUnits parked until an execution slot is available
 
         //  Task results
         //
@@ -77,11 +79,14 @@ namespace CollectorCore
         //
         //  Methods
         //
-        public void EnqueueTU(TaskUnit tu)
+        public void EnqueueTU(TaskUnit tu, bool parkedTU = false)
         {
             lock (TRLock)
             {
-                TUQueue.Enqueue(tu); // Enqueue a TaskUnit for immediate execution
+                if (!parkedTU)
+                    TUQueue.Enqueue(tu); // Enqueue a TaskUnit for immediate execution
+                else
+                    TUQueuePark.Enqueue(tu); // Park a TaskUnit until a slot is open
                 Monitor.PulseAll(TRLock);
             }
         }
@@ -89,8 +94,10 @@ namespace CollectorCore
         public TaskUnit DeQueueTU()
         {
             TaskUnit tu = null;
-            if (!TUQueue.TryDequeue(out tu)) // Remove a TaskUnit from the execution queue
-                return null;
+            if (ActiveTUCount < MC.MaxConcurrentTaskUnits)
+                if (!TUQueuePark.TryDequeue(out tu)) // Remove a TaskUnit from the parked queue
+                    if (!TUQueue.TryDequeue(out tu)) // Remove a TaskUnit from the execution queue
+                        return null;
 
             return tu; // Return it to the user
         }
@@ -173,11 +180,18 @@ namespace CollectorCore
                     switch (tskU.State)
                     {
                         case TaskUnitState.Ready:
-                            tskU.TaskUnitExecute(); // Execute the dequeued TaskUnit
+                            if (ActiveTUCount < MC.MaxConcurrentTaskUnits)
+                            {
+                                ++ActiveTUCount;  // Increment active count
+                                tskU.TaskUnitExecute(); // Execute the dequeued TaskUnit
+                            }
+                            else
+                                EnqueueTU(tskU, true);  // Park this TaskUnit
                             break;
 
                         case TaskUnitState.Stopping:
                             tskU.TaskUnitCompleted(); // Perform TaskUnit execution cleanup
+                            --ActiveTUCount;
                             break;
 
                         default:

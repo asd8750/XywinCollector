@@ -70,7 +70,7 @@ namespace CollectorCore
                 {
                     State = SchedulerStates.ScanSchedule; // Look for work
 
-                    if ((_mc.MaxTaskThreads > 0) && (ActiveTaskCount >= _mc.MaxTaskThreads)) break; // Bail out of this loop if we have reched the Max concurrent tasks limit
+                    if ((_mc.MaxConcurrentTasks > 0) && (ActiveTaskCount >= _mc.MaxConcurrentTasks)) break; // Bail out of this loop if we have reched the Max concurrent tasks limit
 
                     //  Currently, a max of one active TaskRunner can be active per TaskDefinition
                     //  First check if TaskDefinition is idle (No attached TaskRunners)
