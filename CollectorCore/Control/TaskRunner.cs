@@ -96,8 +96,10 @@ namespace CollectorCore
             TaskUnit tu = null;
             if (ActiveTUCount < MC.MaxConcurrentTaskUnits)
                 if (!TUQueuePark.TryDequeue(out tu)) // Remove a TaskUnit from the parked queue
+                {
                     if (!TUQueue.TryDequeue(out tu)) // Remove a TaskUnit from the execution queue
                         return null;
+                }
 
             return tu; // Return it to the user
         }

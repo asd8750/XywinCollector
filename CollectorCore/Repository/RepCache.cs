@@ -216,7 +216,6 @@ namespace CollectorCore
 
         #endregion Status Recording Methods
 
-
         #region Data Context Methods
 
         //
@@ -357,7 +356,6 @@ namespace CollectorCore
 
         #endregion Inventory_Target Methods
 
-
         #region Inventory_Target Methods
 
         // ----- Inventory_Targets -------
@@ -424,8 +422,21 @@ namespace CollectorCore
             return iTrgt;
         }
 
-        #endregion Inventory_Target Methods
+        public static void UpdateInventoryTarget(Inventory_Target iTrgt)
+        {
+            //Inventory_Target ivT = _rdCtx.Inventory_Targets.Where(p => (p.Name == iTrgt.Name) && (p.ID == iTrgt.ID)).FirstOrDefault();
 
+            _rdCtx.SubmitChanges();
+            //    Person result = (from p in Context.Persons
+            //                     where p.person_id == 5
+            //                     select p).SingleOrDefault();
+
+            //result.is_default = false;
+
+            //Context.SaveChanges();
+        }
+
+        #endregion Inventory_Target Methods
 
         //#region SQL Server Information
 
@@ -630,7 +641,6 @@ namespace CollectorCore
                 return newResult.ID; // Return the new ResultID     
             }
         }
-
 
 
 
