@@ -236,8 +236,8 @@ namespace CollectorCore.Sql
 
         //  Constructors
         //
-        public TargetSql(MonitorControl mc, string targetName, int targetTypeCode, object argObj)
-            : base(mc, targetName, targetTypeCode, argObj)
+        public TargetSql(MonitorControl mc, string targetName, int targetTypeCode, Dictionary<string, string> extraProps, object invObj)
+            : base(mc, targetName, targetTypeCode, extraProps, invObj)
         {
             //  Check for Persisted Properties
             //

@@ -178,7 +178,7 @@ namespace CollectorCore
         /// <param name="objName">String name of the instance of objClass</param>
         /// <param name="createNewObj">Lambda function that creates a new instance of the needed object</param>
         /// <returns>Reference to the cached object</returns>
-        public object GetCachedObject(string objClass, string objName, object argObj, Func<object,object> createNewObj )
+        public object GetCachedObject(string objClass, string objName, Func<object> createNewObj )
         {
             object cachedObj;
 
@@ -204,7 +204,7 @@ namespace CollectorCore
 
             //  We have reserved our right to create the new object
             //
-            cachedObj = createNewObj(argObj); // Create the new object for cache outside the lock
+            cachedObj = createNewObj(); // Create the new object for cache outside the lock
 
             //  Re-acquire the lock, replace the CachePlaceHolder with the correct object and re-activate any threads waiting for this object
             lock (ObjectCacheLock)

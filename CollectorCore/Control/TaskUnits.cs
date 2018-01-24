@@ -99,7 +99,7 @@ namespace CollectorCore
                 {
                     foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
                     {
-                        TargetBase curTrgt = TargetBase.GetTarget(TRun.MC, (string)trgtGrpRows[0][0], curQry.TargetType);
+                        TargetBase curTrgt = TargetBase.GetTarget(TRun.MC, curQry.TargetType, (string)trgtGrpRows[0][0]);
                         preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
 
                         using (TextSubstitution tsubQuery = new TextSubstitution(TRun.MC, curQry.CnfQuery.QueryText, preLoadedValues))

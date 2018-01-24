@@ -117,8 +117,7 @@ namespace CollectorCore
 
             TableDef tDef = (TableDef) mc.GetCachedObject("TableDef",
                 trgtQuery.CnfQuery.FullTableName,
-                null,
-                (tab) =>
+                () =>
                     {
                     TableDef newTableDef =
                         (TableDef) Activator.CreateInstance(derivedType,

@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.Serialization;
+
 using System.Runtime.Serialization.Json;
 using System.Text;
 using CollectorCore.Repository;
@@ -30,45 +30,52 @@ namespace CollectorCore
         //
         // ==========================================================================================================
 
-        //public static TargetBase GetTarget(MonitorControl mc, Type derivedTargetType, List<DvrGroupRow> trgtGrpRows,
-        //                                   string[] colNames)
-        //{
-        //    return null;
-        //}
+        public static TargetBase GetTarget(MonitorControl mc, TargetQueryBase qry, string targetName, Dictionary<string, string> extraProps = null)
+        {
+            return GetTarget(mc, qry.TargetType, targetName, extraProps);
+        }
 
 
-        public static TargetBase GetTarget(MonitorControl mc, string targetName, Type derivedTargetType)
+        public static TargetBase GetTarget(MonitorControl mc, Type derivedTargetType, string targetName, Dictionary<string, string> extraProps = null)
         {
             TargetBase newTarget = null;
 
             if (derivedTargetType == typeof(TargetBase))
-                throw new ApplicationException("Trying to directly instatiate a TargetBase");  // Do NOT instantiate the base TargetBase class
+                throw new ApplicationException("Trying to directly instatiate a TargetBase"); // Do NOT instantiate the base TargetBase class
 
             Inventory_CodeList cl = RepCache.GetInventoryCodelists("TargetBase", derivedTargetType.Name).FirstOrDefault();
 
-            if (cl == null) 
+            if (cl == null)
                 throw new ApplicationException(string.Format("GetTarget: Unknown target type - '{0}'", derivedTargetType.Name));
 
-            int newTargetTypeCode = cl.ItemCode;
+            //int newTargetTypeCode = cl.ItemCode;
 
-            Inventory_Target ivTarget = RepCache.GetInventoryTarget(targetName, derivedTargetType.Name);
-            if (ivTarget == null)
-                throw new ApplicationException(string.Format("GetTarget: No Inventory_Target '{0}':'{1}'", targetName, derivedTargetType.Name));
+            //Inventory_Target ivTarget = RepCache.GetInventoryTarget(targetName, derivedTargetType.Name);
+            //if (ivTarget == null)
+            //throw new ApplicationException(string.Format("GetTarget: No Inventory_Target '{0}':'{1}'", targetName, derivedTargetType.Name));
 
             //  Obtain the globally used TargetBase object of this specific Target.  Instantiate one if not in cache.
             //
             newTarget =
                 (TargetBase) mc.GetCachedObject(derivedTargetType.Name,
                     targetName,
-                    ivTarget,
                     // Anonymous function to instantiate the needed Target.  
-                    (argObj) => (TargetBase) Activator.CreateInstance(derivedTargetType,
-                        new object[] {
-                            mc,
-                            targetName,
-                            newTargetTypeCode,
-                            argObj 
-                        })); // Instantiate the QueryBase derived object                  
+                    () =>
+                        {
+                        Inventory_Target ivTarget = RepCache.GetInventoryTarget(targetName, derivedTargetType.Name);  // Query the repository inventory
+                        if (ivTarget == null)
+                            throw new ApplicationException(string.Format("GetTarget: No Inventory_Target '{0}':'{1}'", targetName, derivedTargetType.Name));
+
+                        TargetBase nTrgt = (TargetBase) Activator.CreateInstance(derivedTargetType,
+                            new object[]{
+                                mc,
+                                targetName,
+                                cl.ItemCode,
+                                extraProps,
+                                ivTarget
+                            });
+                        return nTrgt; // Return 
+                        }); // Instantiate the QueryBase derived object                  
 
             return newTarget; // return a copy of the cached object            
         }
@@ -197,7 +204,7 @@ namespace CollectorCore
         //  TargetBase Constructors
         //
         // ==========================================================================================================
-        protected TargetBase(MonitorControl mc, string targetName, int targetTypeCode, object invObj)
+        protected TargetBase(MonitorControl mc, string targetName, int targetTypeCode, Dictionary<string, string> extraProps, object invObj)
             : this()
         {
             Name = targetName;  // Save the target full name
@@ -221,7 +228,12 @@ namespace CollectorCore
                 msB.Close();
 
                 PersistedProperties = exPropsB.Select(ll => new { Key = ll[0], Value = ll[1] }).ToDictionary(td => td.Key, td => td.Value);    
-            }       
+            }
+
+            //  Decode any additional supplied properties for new values and overrides
+            //
+            //TODO: Decode 'extraProps'
+            //
         }
 
         protected TargetBase()
