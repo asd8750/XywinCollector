@@ -17,9 +17,7 @@ namespace CollectorCore.WinReg
         //  Methods
         //
 
-        public override void Close()
-        {
-        }
+        public override void Close() { }
 
 
         //  Constructors

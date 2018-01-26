@@ -83,6 +83,8 @@ namespace CollectorCore
                 throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Queued state");
             State = TaskUnitState.Running;
 
+            ++TRun.ActiveTUCount;  // Increment active count
+
             if (TDStep != null)
             {
                 //  Setup the initial data collections needed by TextSubstitution
@@ -100,19 +102,23 @@ namespace CollectorCore
                     foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
                     {
                         TargetBase curTrgt = TargetBase.GetTarget(TRun.MC, curQry.TargetType, (string)trgtGrpRows[0][0]);
-                        preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
-
-                        using (TextSubstitution tsubQuery = new TextSubstitution(TRun.MC, curQry.CnfQuery.QueryText, preLoadedValues))
+                        if (curTrgt != null)
                         {
-                            tsubQuery.Generate((qryStr) =>
-                                                   {
-                                                   TargetRequest tReq = new TargetRequest(this, curTrgt, qryStr, TRun.CaptureDateTime);
-                                                   Counts.CountNewTargets();
-                                                   TRun.TskDef.WorkQueueCtl.EnqueueRequest(tReq);  // Add this request to the designated worker queue
-                                                   });
-                        }
+                            preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
 
-                        preLoadedValues.RemoveAt(preLoadedValues.Count - 1); // Remove the last entry "[Target]"
+                            using (TextSubstitution tsubQuery = new TextSubstitution(TRun.MC, curQry.CnfQuery.QueryText, preLoadedValues))
+                            {
+                                tsubQuery.Generate((qryStr) =>
+                                                       {
+                                                       TargetRequest tReq = new TargetRequest(this, curTrgt, qryStr, TRun.CaptureDateTime);
+                                                       Counts.CountNewTargets();
+                                                       TRun.TDef.WorkQueueCtl.EnqueueRequest(tReq);  // Add this request to the designated worker queue
+                                                       });
+                            }
+
+                            preLoadedValues.RemoveAt(preLoadedValues.Count - 1); // Remove the last entry "[Target]"
+                            
+                        }
                     }
                 }
 
@@ -130,8 +136,9 @@ namespace CollectorCore
             {
                 if (Counts.IsCompleted)
                 {
-                    State = TaskUnitState.Stopping;  // Mark this TaskUnit as in final completion state
-                    TRun.EnqueueTU(this);       // If all requests are completed, queue for final work             
+                    State = TaskUnitState.Stopping; // Mark this TaskUnit as in final completion state
+                    --TRun.ActiveTUCount; // Decrement the active TaskUnit Count
+                    TRun.EnqueueTU(this); // If all requests are completed, queue for final work             
                 }
             }
         }

@@ -66,7 +66,7 @@ namespace CollectorCore
                 //
                 int actions = 0; // Number of actions performed by the scheduler
                 foreach (TaskDefinition tDef in _mc.DefinedTaskDefs.AsQueryable()
-                                                   .Where(p => ((p.CnfSchedule.IsSchedulable) && (p.ActiveTasks.Count == 0))).OrderBy(p => (p.NextStartTime)))
+                                                   .Where(p => (p.CnfSchedule.IsSchedulable)).OrderBy(p => (p.NextStartTime)))
                 {
                     State = SchedulerStates.ScanSchedule; // Look for work
 
@@ -75,16 +75,16 @@ namespace CollectorCore
                     //  Currently, a max of one active TaskRunner can be active per TaskDefinition
                     //  First check if TaskDefinition is idle (No attached TaskRunners)
                     //
-                    if ((DateTime.Now >= tDef.NextStartTime) && tDef.CnfSchedule.IsSchedulable)
+                    if ((DateTime.Now >= tDef.NextStartTime) && tDef.CnfSchedule.IsSchedulable )
                     {
                         //  TODO: Check for tight memory hold
                         //
-                        if (DateTime.Now >= tDef.NextStartTime)
+                        if ((DateTime.Now >= tDef.NextStartTime) && (tDef.ActiveTasks.Count == 0))
                         {
                             ++actions; // something to do!
                             TaskRunner tRun = new TaskRunner(_mc, tDef);
                             ++ActiveTaskCount;
-                            tDef.ActiveTasks.AddOrUpdate(tRun.Seq,tRun, (key, value) => value);  // Add to the Active TRunner list for this task
+                            //tDef.ActiveTasks.AddOrUpdate(tRun.Seq,tRun, (key, value) => value);  // Add to the Active TRunner list for this task
                             tRun.TaskRunnerExecute();
                         }
                     }

@@ -76,7 +76,7 @@
       -->
 			<infoList name="ActiveInstances4" path="{$repository:$site:TargetSql:Name}" />
 			<infoList name="ActiveInstances6" path="{$repository:Cache:SqlInstancesRaw:FullInstanceName}" />
-      <infoList name="ActiveInstances7" path="{$repository:Inventory:Targets:Name,ID,FailCount,Type:[Type]=1 AND [FailCount]&lt;3}" />
+      <infoList name="ActiveInstances7" path="{$repository:Inventory:Targets:Name,ID,FailCount,Type:[Type]=1 AND [FailCount]&lt;3 AND [Status]&lt;=1}" />
 
       <infoList name="ActiveInstances8" >
         <![CDATA[

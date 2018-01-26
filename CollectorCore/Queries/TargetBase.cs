@@ -62,18 +62,20 @@ namespace CollectorCore
                     // Anonymous function to instantiate the needed Target.  
                     () =>
                         {
-                        Inventory_Target ivTarget = RepCache.GetInventoryTarget(targetName, derivedTargetType.Name);  // Query the repository inventory
-                        if (ivTarget == null)
-                            throw new ApplicationException(string.Format("GetTarget: No Inventory_Target '{0}':'{1}'", targetName, derivedTargetType.Name));
-
-                        TargetBase nTrgt = (TargetBase) Activator.CreateInstance(derivedTargetType,
-                            new object[]{
-                                mc,
-                                targetName,
-                                cl.ItemCode,
-                                extraProps,
-                                ivTarget
-                            });
+                        TargetBase nTrgt = null;
+                        Inventory_Target ivTarget = RepCache.GetInventoryTarget(targetName, derivedTargetType.Name); // Query the repository inventory
+                        if (ivTarget != null)
+                        {
+                            //throw new ApplicationException(string.Format("GetTarget: No Inventory_Target '{0}':'{1}'", targetName, derivedTargetType.Name));
+                            nTrgt = (TargetBase) Activator.CreateInstance(derivedTargetType,
+                                new object[]{
+                                    mc,
+                                    targetName,
+                                    cl.ItemCode,
+                                    extraProps,
+                                    ivTarget
+                                });
+                        }
                         return nTrgt; // Return 
                         }); // Instantiate the QueryBase derived object                  
 
