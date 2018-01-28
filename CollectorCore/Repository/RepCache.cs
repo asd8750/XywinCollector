@@ -95,7 +95,7 @@ namespace CollectorCore
         {
             Logging_TargetOpen trgtOpen = new Logging_TargetOpen
             {
-                TargetTypeID = TargetBase.TargetTypeCodes[trgt.GetType().Name],
+                TargetTypeID = trgt.TypeCode,   //TargetBase.TargetTypeCodes[trgt.GetType().Name],
                 TargetCode = trgt.Code,
                 Status = status,
                 Failures = (short) ((openFailures > short.MaxValue) ? short.MaxValue : openFailures),

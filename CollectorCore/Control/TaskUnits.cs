@@ -104,6 +104,7 @@ namespace CollectorCore
                         TargetBase curTrgt = TargetBase.GetTarget(TRun.MC, curQry.TargetType, (string)trgtGrpRows[0][0]);
                         if (curTrgt != null)
                         {
+                            Counts.CountNewTargets();
                             preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
 
                             using (TextSubstitution tsubQuery = new TextSubstitution(TRun.MC, curQry.CnfQuery.QueryText, preLoadedValues))
@@ -111,7 +112,7 @@ namespace CollectorCore
                                 tsubQuery.Generate((qryStr) =>
                                                        {
                                                        TargetRequest tReq = new TargetRequest(this, curTrgt, qryStr, TRun.CaptureDateTime);
-                                                       Counts.CountNewTargets();
+                                                       Counts.CountNewRequest();
                                                        TRun.TDef.WorkQueueCtl.EnqueueRequest(tReq);  // Add this request to the designated worker queue
                                                        });
                             }

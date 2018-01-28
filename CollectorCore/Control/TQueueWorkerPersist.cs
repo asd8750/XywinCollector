@@ -18,13 +18,13 @@ namespace CollectorCore
         public override object GetDestObject(TargetRequest tReq)
         {
             //return tReq.RequestingContext.ActiveRequestsByQuery[tReq.TargetQuery].TDef;
-            return null; //TODO: tReq.RequestingTU.ActiveRequestsByQuery[tReq.TargetQuery].TargetQuery;
+            return tReq.RequestingTU.CnfQry; //TODO: tReq.RequestingTU.ActiveRequestsByQuery[tReq.TargetQuery].TargetQuery;
         }
 
         public override string GetDestObjectName(TargetRequest tReq)
         {
             //return tReq.RequestingContext.ActiveRequestsByQuery[tReq.TargetQuery].TDef.FullTableName;
-            return null; //TODO: tReq.RequestingTU.ActiveRequestsByQuery[tReq.TargetQuery].TargetQuery.FullTableName;
+            return tReq.RequestingTU.CnfQry.FullTableName; //TODO: tReq.RequestingTU.ActiveRequestsByQuery[tReq.TargetQuery].TargetQuery.FullTableName;
         }
 
         public TQueueControllerPersist()
