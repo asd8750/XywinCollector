@@ -14,6 +14,17 @@ namespace CollectorCore
         Running = 2  // Currently being processed
     }
 
+    [Flags]
+    public enum TQueueTaskCompletionStatus
+    {
+        Success = 0x00,
+        Failure = 0x01,
+        StopLoop = 0x02,
+        RequeueRequest = 0x04,
+        DisposeQueuedRequests = 0x08
+    }
+
+
     /// <summary>
     /// The TQueueControllerBase holds queued TargetRequests in separate queues.  Each queue is destined for a specific "target" object.  When work is queued for 
     /// a specific target, a worker object is instantiated.  The worker will take the next TQueue with queued requests and process them.
@@ -47,7 +58,7 @@ namespace CollectorCore
         //
         public object TQueueControlLock = new object();
 
-        public readonly ConcurrentDictionary<string, TQueue> ExistingTQueues = new ConcurrentDictionary<string, TQueue>(StringComparer.CurrentCultureIgnoreCase);
+        public readonly ConcurrentDictionary<string, TQueueBase> ExistingTQueues = new ConcurrentDictionary<string, TQueueBase>(StringComparer.CurrentCultureIgnoreCase);
         public readonly ConcurrentQueue<string> TQueueNames = new ConcurrentQueue<string>();
 
         public string NextTQueueName { get; protected set; } // string name of the queue that will received finished work
@@ -62,7 +73,9 @@ namespace CollectorCore
         /// <param name="maxIdleTime"></param>
         /// <param name="nextStartDelay"></param>
         /// <param name="slowThreads"></param>
+        /// <param name="maxRequeue"></param>
         /// <param name="qType"></param>
+        /// <param name="throttleSpeed"></param>
         /// <param name="nextQueueName"></param>
         /// <returns></returns>
         public static TQueueControllerBase CreateQueueController(MonitorControl mc, string name, int maxThreads,
@@ -172,19 +185,19 @@ namespace CollectorCore
         //
         public void EnqueueRequest(TargetRequest tReq)
         {
-            TQueue destTQueue;
+            TQueueBase destTQueueBase;
             lock (TQueueControlLock)
             {
                 if (!ExistingTQueues.TryGetValue(GetDestObjectName(tReq),
-                    out destTQueue)) // Is there an existing TQueue?
+                    out destTQueueBase)) // Is there an existing TQueue?
                 {
-                    destTQueue = new TQueue(GetDestObjectName(tReq),
+                    destTQueueBase = new TQueueBase(this, GetDestObjectName(tReq),
                         GetDestObject(tReq)); // No, create a new one
                     ExistingTQueues.TryAdd(GetDestObjectName(tReq),
-                        destTQueue);
+                        destTQueueBase);
                 }
-                destTQueue.EnqueueRequest(tReq); // Enqueue the TargetRequest into the proper group queue
-                RequeueTQueueNoLock(destTQueue);
+                destTQueueBase.EnqueueRequest(tReq); // Enqueue the TargetRequest into the proper group queue
+                RequeueTQueueNoLock(destTQueueBase);
             }
         }
 
@@ -215,27 +228,27 @@ namespace CollectorCore
         //
         //  Requeue the TQueue back to the ControllerQueue for reprocessing all attached TargetRequests
         //
-        public void RequeueTQueueNoLock(TQueue destTQueue)
+        public void RequeueTQueueNoLock(TQueueBase destTQueueBase)
         {
-            if (destTQueue.RequestCount > 0)
+            if (destTQueueBase.RequestCount > 0)
             {
-                if (destTQueue.Status == TQueueStatus.Idle)
+                if (destTQueueBase.Status == TQueueStatus.Idle)
                 {
-                    if (TQueueNames.Contains(destTQueue.Name))
+                    if (TQueueNames.Contains(destTQueueBase.Name))
                         throw new ApplicationException(
-                            string.Format("RequeueTQueueNoLock: TQueueNames already contains '{0}'", destTQueue.Name));
-                    destTQueue.Status = TQueueStatus.Queued;
-                    TQueueNames.Enqueue(destTQueue.Name);
+                            string.Format("RequeueTQueueNoLock: TQueueNames already contains '{0}'", destTQueueBase.Name));
+                    destTQueueBase.Status = TQueueStatus.Queued;
+                    TQueueNames.Enqueue(destTQueueBase.Name);
                 }
             }
             else
             {
-                TQueue tmpTQueue;
-                if (!ExistingTQueues.TryRemove(destTQueue.Name, out tmpTQueue))
+                TQueueBase tmpTQueueBase;
+                if (!ExistingTQueues.TryRemove(destTQueueBase.Name, out tmpTQueueBase))
                     throw new ApplicationException(string.Format(
                         "TQueue doesn't exist in ExistingTQueues {0}",
-                        destTQueue.Name));
-                destTQueue.Dispose();
+                        destTQueueBase.Name));
+                destTQueueBase.Dispose();
             }
         }
 
@@ -243,9 +256,9 @@ namespace CollectorCore
         //
         //  Get the next TQueue that has TargetRequests ready for processing
         //
-        public TQueue GetNextTQueue()
+        public TQueueBase GetNextTQueue()
         {
-            TQueue queueWithWork = null;
+            TQueueBase queueBaseWithWork = null;
             lock (TQueueControlLock)
             {
                 string queueObjName = "";
@@ -253,13 +266,13 @@ namespace CollectorCore
                 if (queueObjName != null)
                     if (ExistingTQueues.ContainsKey(queueObjName)) // Does the TQueue exist?
                     {
-                        queueWithWork = ExistingTQueues[queueObjName];
-                        queueWithWork.Status = TQueueStatus.Running; // Mark the queue as "running"
+                        queueBaseWithWork = ExistingTQueues[queueObjName];
+                        queueBaseWithWork.Status = TQueueStatus.Running; // Mark the queue as "running"
                     }
                     else
                         throw new ApplicationException(string.Format("ExistingTQueues does not contain enqueued: '{0}'", queueObjName));
             }
-            return queueWithWork;
+            return queueBaseWithWork;
         }
 
 
@@ -314,97 +327,5 @@ namespace CollectorCore
         public TQueueControllerBase() { }
     }
 
-
-    [Flags]
-    public enum TQueueTaskCompletionStatus
-    {
-        Success = 0x00,
-        Failure = 0x01,
-        StopLoop = 0x02,
-        RequeueRequest = 0x04,
-        DisposeQueuedRequests = 0x08
-    }
-
-    /// <summary>
-    /// The TQueue holds the pending TargetRequests that have been queued for the destined "target" object
-    /// </summary>
-    public class TQueue : IDisposable
-    {
-        public object DestinationObj { get; private set; }   // Destination object for all queued TargetRequests
-
-        public TQueueStatus Status = TQueueStatus.Idle;
-        public string Name { get; private set; }
-
-        private object TQueueLock = new object();   // TQueue lock object
-
-        private TQueueControllerBase Controller;  // Reference to our TQueueController object
-        private readonly ConcurrentQueue<TargetRequest> _tReqQueueFast = new ConcurrentQueue<TargetRequest>();
-        private readonly ConcurrentQueue<TargetRequest> _tReqQueueSlow = new ConcurrentQueue<TargetRequest>();
-
-        public int RequestCount
-        { get { return _tReqQueueFast.Count + _tReqQueueSlow.Count; } }
-
-        public TargetRequest DequeueRequest(bool slowFirst = false)
-        {
-            TargetRequest tReq;
-
-            lock (TQueueLock)
-            {
-                if (slowFirst)
-                {
-                    if (_tReqQueueSlow.TryDequeue(out tReq))
-                        return tReq;  // Remove the next request on the slow queue if one exists
-                    if (_tReqQueueFast.TryDequeue(out tReq))
-                        return tReq;  // Remove the next request on the queue if one exists
-                }
-                else
-                {
-                    if (_tReqQueueFast.TryDequeue(out tReq))
-                        return tReq;  // Remove the next request on the queue if one exists
-                    if (_tReqQueueSlow.TryDequeue(out tReq))
-                        return tReq;  // Remove the next request on the slow queue if one exists
-                }
-
-                if (Status != TQueueStatus.Running)
-                {
-                    if (RequestCount > 0)
-                    {
-                        Status = TQueueStatus.Queued;
-                        if (Controller.)
-                    }
-                    else
-                    {
-                        Status = TQueueStatus.Idle;
-                    }
-                }
-
-            }
-            return null;
-        }
-
-        public void EnqueueRequest(TargetRequest tReq, bool isFast = true)
-        {
-            if (isFast)
-                _tReqQueueFast.Enqueue(tReq);
-            else
-                _tReqQueueSlow.Enqueue(tReq);
-        }
-
-        public void Dispose()
-        {
-            if (RequestCount > 0)
-                throw new ApplicationException("Queues are not empty");
-            DestinationObj = null;
-        }
-
-        //  Constructors
-        //
-        public TQueue(TQueueControllerBase controller,string groupName, object destObject)
-        {
-            Name = groupName;
-            DestinationObj = destObject;
-            Controller = controller;
-        }
-    }
 
 }

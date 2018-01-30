@@ -44,7 +44,7 @@ namespace CollectorCore
             return false;
         }
 
-        public override TQueueTaskCompletionStatus PrepareTQueue(TQueue tQueue)
+        public override TQueueTaskCompletionStatus PrepareTQueue(TQueueBase tQueueBase)
         {
             if (RepControl != null)
                 throw new ApplicationException("PrepareTQueue: connRep SqlConnection should be null");
@@ -143,7 +143,7 @@ namespace CollectorCore
         }
 
 
-        public override void FinishTQueue(TQueue tQueue)
+        public override void FinishTQueue(TQueueBase tQueueBase)
         {
             if (RepControl != null)
             {

@@ -64,6 +64,7 @@
     <Compile Include="Control\TaskScheduler.cs" />
     <Compile Include="Control\TaskRunner.cs" />
     <Compile Include="Control\TaskUnits.cs" />
+    <Compile Include="Control\TQueueBase.cs" />
     <Compile Include="Control\TQueueWorkerBase.cs" />
     <Compile Include="Configuration\ConfigMonitor.cs" />
     <Compile Include="Configuration\ParseMonitorControl.cs" />

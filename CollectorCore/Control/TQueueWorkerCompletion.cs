@@ -35,12 +35,12 @@ namespace CollectorCore
             return true;
         }
 
-        public override TQueueTaskCompletionStatus PrepareTQueue(TQueue tQueue)
+        public override TQueueTaskCompletionStatus PrepareTQueue(TQueueBase tQueueBase)
         {
             return TQueueTaskCompletionStatus.Success;
         }
 
-        public override void FinishTQueue(TQueue tQueue) { }
+        public override void FinishTQueue(TQueueBase tQueueBase) { }
 
         public override void LogRequestException(TargetRequest tReq) { }
 

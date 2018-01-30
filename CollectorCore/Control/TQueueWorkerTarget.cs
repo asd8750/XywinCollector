@@ -33,9 +33,9 @@ namespace CollectorCore
     public class TQueueWorkerTarget : TQueueWorkerBase
     {
 
-        public override TQueueTaskCompletionStatus PrepareTQueue(TQueue tQueue)
+        public override TQueueTaskCompletionStatus PrepareTQueue(TQueueBase tQueueBase)
         {
-            TargetBase currentTarget = (TargetBase) tQueue.DestinationObj;
+            TargetBase currentTarget = (TargetBase) tQueueBase.DestinationObj;
 
             if (currentTarget.IsOpen)
                 throw new ApplicationException("Target is unexpectedly open");
@@ -51,9 +51,9 @@ namespace CollectorCore
             return TQueueTaskCompletionStatus.Success;
         }
 
-        public override void FinishTQueue(TQueue tQueue)
+        public override void FinishTQueue(TQueueBase tQueueBase)
         {
-            TargetBase currentTarget = (TargetBase) tQueue.DestinationObj;
+            TargetBase currentTarget = (TargetBase) tQueueBase.DestinationObj;
             if (currentTarget != null)
             {
                 currentTarget.Close();
@@ -62,7 +62,7 @@ namespace CollectorCore
 
         public override bool IsTargetOpen()
         {
-            TargetBase currentTarget = (TargetBase) currentTQueue.DestinationObj;
+            TargetBase currentTarget = (TargetBase) CurrentTQueueBase.DestinationObj;
             return currentTarget.IsOpen;
         }
 

@@ -14,7 +14,7 @@ namespace CollectorCore
         public Thread MyThread = null; // Reference to this worker's thread entry     
 
         protected TQueueControllerBase _qController = null; // Reference to the controlling worker pool
-        protected TQueue currentTQueue = null;
+        protected TQueueBase CurrentTQueueBase = null;
         public DateTime LastRequestTime = DateTime.Now; // Time when the last request was processed
 
         //  Queue worker methods
@@ -40,18 +40,18 @@ namespace CollectorCore
 
                         //  We have a queue with requests
                         //
-                        if ((currentTQueue = _qController.GetNextTQueue()) == null)
+                        if ((CurrentTQueueBase = _qController.GetNextTQueue()) == null)
                             break; // If no queues found with work, then exit this loop  
 
                         LastRequestTime = DateTime.Now; // Mark this step as work accomplished for timing (idle) purposes
 
-                        lastReqStatus = PrepareTQueue(currentTQueue);
+                        lastReqStatus = PrepareTQueue(CurrentTQueueBase);
 
                         //  Process the all queued TargetRequest objects
                         //
                         if (lastReqStatus == TQueueTaskCompletionStatus.Success)
                         {
-                            while ((tReq = currentTQueue.DequeueRequest()) != null)
+                            while ((tReq = CurrentTQueueBase.DequeueRequest()) != null)
                             {
                                 lastReqStatus = ProcessTargetRequest(tReq);
                                 LastRequestTime = DateTime.Now; // We have processed a request
@@ -65,7 +65,7 @@ namespace CollectorCore
                                          (tReq.RequeueCount < _qController.MaxRequeueCount))
                                 {
                                     ++tReq.RequeueCount; // Add to the requeue count
-                                    currentTQueue.EnqueueRequest(tReq); // Requeue this request for another try
+                                    CurrentTQueueBase.EnqueueRequest(tReq); // Requeue this request for another try
                                 }
                                 else
                                     _qController.RequestCompletion(tReq);
@@ -88,7 +88,7 @@ namespace CollectorCore
                         if ((lastReqStatus & TQueueTaskCompletionStatus.DisposeQueuedRequests) ==
                             TQueueTaskCompletionStatus.DisposeQueuedRequests)
                         {
-                            while ((tReq = currentTQueue.DequeueRequest()) != null)
+                            while ((tReq = CurrentTQueueBase.DequeueRequest()) != null)
                             {
                                 _qController.RequestCompletion(tReq);
                                 LastRequestTime = DateTime.Now; // We have processed a request
@@ -97,13 +97,13 @@ namespace CollectorCore
 
                         //  Mark the group idle and then try requeuing the group.  That only works if the queued request count > 0
                         //
-                        FinishTQueue(currentTQueue); // Perform any needed cleanup
+                        FinishTQueue(CurrentTQueueBase); // Perform any needed cleanup
                         lock (_qController.TQueueControlLock)
                         {
-                            currentTQueue.Status = TQueueStatus.Idle; // Mark this group as idle
-                            _qController.RequeueTQueueNoLock(currentTQueue);
+                            CurrentTQueueBase.Status = TQueueStatus.Idle; // Mark this group as idle
+                            _qController.RequeueTQueueNoLock(CurrentTQueueBase);
                         }
-                        currentTQueue = null;
+                        CurrentTQueueBase = null;
                     }
 
                     //  when there is no work, sleep for a bit if it hasn't been too long since we did work
@@ -131,7 +131,7 @@ namespace CollectorCore
 
         //  Implementation specific methods
         //
-        public virtual TQueueTaskCompletionStatus PrepareTQueue(TQueue tQueue)
+        public virtual TQueueTaskCompletionStatus PrepareTQueue(TQueueBase tQueueBase)
         {
             throw new NotImplementedException();
         }
@@ -146,7 +146,7 @@ namespace CollectorCore
             throw new NotImplementedException();
         }
 
-        public virtual void FinishTQueue(TQueue tQueue)
+        public virtual void FinishTQueue(TQueueBase tQueueBase)
         {
             throw new NotImplementedException();
         }
