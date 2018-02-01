@@ -264,16 +264,16 @@ namespace CollectorCore
                     }
 
                     firstGate = new TaskUnit(this, null, nxtGateSeq--); // Create this phase's entry gate
-                    TaskUnitList.Add(firstGate.Seq, firstGate);
+                    TaskUnitList.Add(firstGate.CompileSeq, firstGate);
 
                     if (EntryGate == null)
                         EntryGate = firstGate; // Save the index of the very first TaskUnit
 
                     if (prevExitGate != null)
-                        SetTaskLinks(prevExitGate.Seq, firstGate.Seq);
+                        SetTaskLinks(prevExitGate.CompileSeq, firstGate.CompileSeq);
 
                     lastGate = new TaskUnit(this, null, nxtGateSeq--); // Create exit gate now
-                    TaskUnitList.Add(lastGate.Seq, lastGate);
+                    TaskUnitList.Add(lastGate.CompileSeq, lastGate);
                     ExitGate = lastGate; // Save the index of the very last gate
                     prevExitGate = lastGate;
 
@@ -289,7 +289,7 @@ namespace CollectorCore
                                 SetTaskLinks(prqIdx, tdq.Seq);
                         }
                         else
-                            SetTaskLinks(firstGate.Seq, tdq.Seq);
+                            SetTaskLinks(firstGate.CompileSeq, tdq.Seq);
 
                         if (tdq.SequelTDQ.Count > 0)
                         {
@@ -297,7 +297,7 @@ namespace CollectorCore
                                 SetTaskLinks(tdq.Seq, sqlIdx);
                         }
                         else
-                            SetTaskLinks(tdq.Seq, lastGate.Seq);
+                            SetTaskLinks(tdq.Seq, lastGate.CompileSeq);
                     }
                 }
             }

@@ -131,14 +131,14 @@ namespace CollectorCore
 
         //  Implementation specific methods
         //
-        public virtual TQueueTaskCompletionStatus PrepareTQueue(TQueueBase tQueueBase)
-        {
-            throw new NotImplementedException();
-        }
-
         public virtual bool IsTargetOpen()
         {
             return true;
+        }
+
+        public virtual TQueueTaskCompletionStatus PrepareTQueue(TQueueBase tQueueBase)
+        {
+            throw new NotImplementedException();
         }
 
         public virtual TQueueTaskCompletionStatus ProcessTargetRequest(TargetRequest tReq)

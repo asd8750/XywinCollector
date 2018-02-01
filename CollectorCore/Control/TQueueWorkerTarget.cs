@@ -24,9 +24,7 @@ namespace CollectorCore
         }
 
         public TQueueControllerTarget()
-            : base()
-        {
-        }
+            : base() { }
     }
 
 
@@ -69,40 +67,20 @@ namespace CollectorCore
         public override TQueueTaskCompletionStatus ProcessTargetRequest(TargetRequest tReq) 
         {
             TQueueTaskCompletionStatus finalStatus; // = TQueueTaskCompletionStatus.Failure;
-            //TaskTargetQueryContext pwqs = tReq.RequestingTU.ActiveRequestsByQuery[tReq.TargetQuery];
 
             try
             {
                 tReq.Target.ExecuteTargetRequest(tReq); // Allow the provider specific Target code to execute the data query
-
-                if ((tReq.Target != null) && (tReq.ResultTable != null) && (tReq.ResultTable.Rows.Count > 0))
-                {
-                    //tReq.RequestingTU.CountWorkCompleted(true, tReq.ResultTable.Rows.Count);
-                }
-                else
-                {
-                    //tReq.RequestingTU.CountWorkCompleted(true, 0); // Nothing to persist
-                }
                 finalStatus = TQueueTaskCompletionStatus.Success;
             }
 
             catch (Exception ex)
             {
-                //tReq.RequestingTU.CountWorkCompleted(false, 0); // Nothing to persist
                 tReq.CaughtException = ex; // Capture the exception details
                 tReq.Target.LastException = ex;
                 finalStatus = TQueueTaskCompletionStatus.Failure;
             }
-
-            //finally
-            //{
-            //    Interlocked.Increment(ref tReq.RequestingTU.Counts.CountCompleted); // Nothing to persist
-            //}
-
-            //if (tReq.RequestingTU.Counts.Closed && (tReq.RequestingTU.Counts.CountSubmitted == tReq.RequestingTU.Counts.))
-            //{
-            //    ; // TODO: RepCache.LogPhaseQueryCompletion(this.TargetQuery, pwqs);             
-            //}                   
+                  
             return finalStatus;
         }
 
@@ -118,8 +96,6 @@ namespace CollectorCore
         //
         //  Constructor
         //
-        public TQueueWorkerTarget(TQueueControllerBase tQueueCtl) : base(tQueueCtl)
-        {
-        }
+        public TQueueWorkerTarget(TQueueControllerBase tQueueCtl) : base(tQueueCtl) { }
     }
 }
