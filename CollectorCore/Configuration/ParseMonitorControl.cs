@@ -157,9 +157,10 @@ namespace CollectorCore
                         "TargetBase",
                         "TableDef",
                         "TargetQueryBase",
-                        //"PluginBase",
                         "RepDbControlBase",
-                        "PatternDirective"
+                        "PatternDirective",
+                        "TQueueWorkerBase",
+                        "TQueueBase"
                     }); // Initialize the loaded module manager
 
 
@@ -181,11 +182,11 @@ namespace CollectorCore
                 if (xGlobal.Element("repository") != null)
                 {
                     XElement xRepo = xGlobal.Element("repository");
-                    _mc.MConfig.RepoProviderName = GetXmlAttr(xRepo, "providerName", "unknown");
+                    _mc.MConfig.RepoProviderName = GetXmlAttr(xRepo, "providerName", "NotSet");
 
-                    _mc.MConfig.RepoInstanceName = GetXmlAttr(xRepo, "server", "unknown");
+                    _mc.MConfig.RepoInstanceName = GetXmlAttr(xRepo, "server", "NotSet");
 
-                    _mc.MConfig.RepoDatabaseName = GetXmlAttr(xRepo, "database", "unknown");
+                    _mc.MConfig.RepoDatabaseName = GetXmlAttr(xRepo, "database", "NotSet");
                 }
                 else
                 {
