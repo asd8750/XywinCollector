@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Threading;
 
 namespace CollectorCore
@@ -36,12 +35,15 @@ namespace CollectorCore
     public class TaskUnit
     {
 
+        private static int NextRunningSeq = 1; // The next "runningSeq' value to assign
+
         //  Properties
         //
         protected object TULock = new object(); // Object lock
 
         public string Name { get; protected set; } // Task unit name
-        public int Seq { get; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in Target queue 
+        public int CompileSeq { get; private set; } // Sequence # set when this TaskUnit is compiled, used to facilitate task compilation
+        public int RunningSeq { get; private set; } // Sequence # set when this gate/work unit when execution starts.  Used to prioritize work in TQueue
 
         public TaskRunner TRun { get; protected set; } // Reference to the main TaskUnit control instance managing this task
         public TaskDefinitionStep TDStep { get; protected set; } // Reference to the associated TaskDefinitionStep or null for entry / exit gate
@@ -79,11 +81,15 @@ namespace CollectorCore
 
         public void TaskUnitExecute()
         {
-            if (State != TaskUnitState.Ready)
-                throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Queued state");
-            State = TaskUnitState.Running;
+            lock (TRun.TRLock)
+            {
+                if (State != TaskUnitState.Ready)
+                    throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Queued state");
+                State = TaskUnitState.Running;
 
-            ++TRun.ActiveTUCount;  // Increment active count
+                RunningSeq =  NextRunningSeq++; // Assign the execuion seq number used for queue ordering
+            }
+            Interlocked.Increment(ref TRun.ActiveTUCount); // Increment active count
 
             if (TDStep != null)
             {
@@ -133,12 +139,12 @@ namespace CollectorCore
 
         public void TaskUnitRequestCompleted()
         {
+            Interlocked.Decrement(ref TRun.ActiveTUCount); // Decrement the active TaskUnit Count
             lock (TULock)
             {
                 if (Counts.IsCompleted)
                 {
                     State = TaskUnitState.Stopping; // Mark this TaskUnit as in final completion state
-                    --TRun.ActiveTUCount; // Decrement the active TaskUnit Count
                     TRun.EnqueueTU(this); // If all requests are completed, queue for final work             
                 }
             }
@@ -159,7 +165,7 @@ namespace CollectorCore
             //
             foreach (TaskUnit nxtTU in SucceedingGates.Values)
             {
-                if (nxtTU.PrecedingGates.ContainsKey(Seq))
+                if (nxtTU.PrecedingGates.ContainsKey(CompileSeq))
                 {
                     int cmplCnt = Interlocked.Increment(ref nxtTU.PrecedingCompletionCount); // Increment the next task's preceding task completion count
 
@@ -191,9 +197,10 @@ namespace CollectorCore
             TRun = tRun;
             TDStep = tdStep;
             CnfQry = tdStep?.TCnfQuery; // Copy the query reference to this object
-            Seq = seq; // Sequence not set until actual execution begins
+            CompileSeq = seq; // Sequence not set until actual execution begins
             State = TaskUnitState.Pending;
             Counts = new TUCounters();
+            RunningSeq = 0; // Set non-zero when it is selected for processing
 
             if (tdStep != null)
             {
