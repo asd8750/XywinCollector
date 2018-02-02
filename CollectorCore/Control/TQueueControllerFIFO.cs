@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 
@@ -44,95 +43,95 @@ namespace CollectorCore
         public readonly ConcurrentDictionary<string, TQueueBase> ExistingTQueues = new ConcurrentDictionary<string, TQueueBase>(StringComparer.CurrentCultureIgnoreCase);
         public readonly ConcurrentQueue<string> TQueueNames = new ConcurrentQueue<string>();
 
-        public string NextTQueueName { get; protected set; } // string name of the queue that will received finished work
-        public TQueueControllerBase NextStageQueue { get; set; }
+        //public string NextTQueueName { get; protected set; } // string name of the queue that will received finished work
+        //public TQueueControllerBase NextStageQueue { get; set; }
 
-        /// <summary>
-        /// Create a new instance of a TQueueControllerBase derived class
-        /// </summary>
-        /// <param name="mc"></param>
-        /// <param name="name"></param>
-        /// <param name="maxThreads"></param>
-        /// <param name="maxIdleTime"></param>
-        /// <param name="nextStartDelay"></param>
-        /// <param name="slowThreads"></param>
-        /// <param name="maxRequeue"></param>
-        /// <param name="qType"></param>
-        /// <param name="throttleSpeed"></param>
-        /// <param name="nextQueueName"></param>
-        /// <returns></returns>
-        public static TQueueControllerBase CreateQueueController(MonitorControl mc, string name, int maxThreads,
-                                                                 int maxIdleTime, int nextStartDelay, int slowThreads, int maxRequeue, string qType, bool throttleSpeed, string nextQueueName = "")
-        {
-            TQueueControllerBase qCntrl = null;
+        ///// <summary>
+        ///// Create a new instance of a TQueueControllerBase derived class
+        ///// </summary>
+        ///// <param name="mc"></param>
+        ///// <param name="name"></param>
+        ///// <param name="maxThreads"></param>
+        ///// <param name="maxIdleTime"></param>
+        ///// <param name="nextStartDelay"></param>
+        ///// <param name="slowThreads"></param>
+        ///// <param name="maxRequeue"></param>
+        ///// <param name="qType"></param>
+        ///// <param name="throttleSpeed"></param>
+        ///// <param name="nextQueueName"></param>
+        ///// <returns></returns>
+        //public static TQueueControllerBase CreateQueueController(MonitorControl mc, string name, int maxThreads,
+        //                                                         int maxIdleTime, int nextStartDelay, int slowThreads, int maxRequeue, string qType, bool throttleSpeed, string nextQueueName = "")
+        //{
+        //    TQueueControllerBase qCntrl = null;
 
-            //  If a queue controller has already been created, use it.  Else create a new instance
-            //
-            if (!mc.DefinedQueueControllers.TryGetValue(name, out qCntrl))
-            {
-                //  Build the name of the new 
-                string tqcName = string.Format("{0}{1}", "CollectorCore.TQueueController", qType);
-                Type tQueueControllerType = System.Type.GetType(tqcName);
-                if (tQueueControllerType == null)
-                {
-                    tqcName = qType; // Try using just the supplied rolename
-                    tQueueControllerType = System.Type.GetType(tqcName);
-                    if (tQueueControllerType == null)
-                    {
-                        throw new ApplicationException(string.Format("Cannot find TQueueControllerBase class: {0}",
-                            tqcName));
-                    }
-                }
-                qCntrl =
-                    (TQueueControllerBase)
-                    Activator.CreateInstance(tQueueControllerType,
-                        new object[]{ });
-                qCntrl.MC = mc;
-                qCntrl.Name = name;
-                mc.DefinedQueueControllers.Add(name, qCntrl);
-            }
-            else
-            {
-                if (qCntrl.ShortTypeName() != qType)
-                    throw new ApplicationException(string.Format("Cannot change TQueueControllerBase type: '{0}' -> '{1}'",
-                        qCntrl.ShortTypeName(),
-                        qType));
-            }
+        //    //  If a queue controller has already been created, use it.  Else create a new instance
+        //    //
+        //    if (!mc.DefinedQueueControllers.TryGetValue(name, out qCntrl))
+        //    {
+        //        //  Build the name of the new 
+        //        string tqcName = string.Format("{0}{1}", "CollectorCore.TQueueController", qType);
+        //        Type tQueueControllerType = System.Type.GetType(tqcName);
+        //        if (tQueueControllerType == null)
+        //        {
+        //            tqcName = qType; // Try using just the supplied rolename
+        //            tQueueControllerType = System.Type.GetType(tqcName);
+        //            if (tQueueControllerType == null)
+        //            {
+        //                throw new ApplicationException(string.Format("Cannot find TQueueControllerBase class: {0}",
+        //                    tqcName));
+        //            }
+        //        }
+        //        qCntrl =
+        //            (TQueueControllerBase)
+        //            Activator.CreateInstance(tQueueControllerType,
+        //                new object[]{ });
+        //        qCntrl.MC = mc;
+        //        qCntrl.Name = name;
+        //        mc.DefinedQueueControllers.Add(name, qCntrl);
+        //    }
+        //    else
+        //    {
+        //        if (qCntrl.ShortTypeName() != qType)
+        //            throw new ApplicationException(string.Format("Cannot change TQueueControllerBase type: '{0}' -> '{1}'",
+        //                qCntrl.ShortTypeName(),
+        //                qType));
+        //    }
 
-            //  Now initialize the new controller object
-            //
-            qCntrl.MaxWorkers = (maxThreads < 1) ? 1 : maxThreads; // Save supplied max worker count
-            qCntrl.MaxIdleTime = (maxIdleTime < 0) ? 0 : maxIdleTime;
-            qCntrl.NextStartDelay = (nextStartDelay < 0) ? 0 : nextStartDelay;
-            qCntrl.SlowThreads = (slowThreads < maxThreads) ? slowThreads : maxThreads - 1;
-            qCntrl.Throttle = throttleSpeed;
-            qCntrl.MaxRequeueCount = maxRequeue;
+        //    //  Now initialize the new controller object
+        //    //
+        //    qCntrl.MaxWorkers = (maxThreads < 1) ? 1 : maxThreads; // Save supplied max worker count
+        //    qCntrl.MaxIdleTime = (maxIdleTime < 0) ? 0 : maxIdleTime;
+        //    qCntrl.NextStartDelay = (nextStartDelay < 0) ? 0 : nextStartDelay;
+        //    qCntrl.SlowThreads = (slowThreads < maxThreads) ? slowThreads : maxThreads - 1;
+        //    qCntrl.Throttle = throttleSpeed;
+        //    qCntrl.MaxRequeueCount = maxRequeue;
 
-            qCntrl.NextTQueueName = nextQueueName; // Set the next queue step
+        //    qCntrl.NextTQueueName = nextQueueName; // Set the next queue step
 
-            return qCntrl;
-        }
+        //    return qCntrl;
+        //}
 
 
-        public static TQueueControllerBase GetExistingController(MonitorControl mc, string qName)
-        {
-            if (mc.DefinedQueueControllers.ContainsKey(qName))
-                return mc.DefinedQueueControllers[qName]; // Return existing queue controller reference
-            return mc.DefinedQueueControllers["[-Standard-]"]; // Return reference to the standard queue definition
-        }
+        //public static TQueueControllerBase GetExistingController(MonitorControl mc, string qName)
+        //{
+        //    if (mc.DefinedQueueControllers.ContainsKey(qName))
+        //        return mc.DefinedQueueControllers[qName]; // Return existing queue controller reference
+        //    return mc.DefinedQueueControllers["[-Standard-]"]; // Return reference to the standard queue definition
+        //}
 
 
         //
         //  Request processing implementation specific Methods
         //
-        public virtual string ShortTypeName()
-        {
-            if (GetType().Name.Equals("TQueueControllerBase", StringComparison.InvariantCultureIgnoreCase))
-                return "[Base]";
-            if (GetType().Name.StartsWith("TQueueController", StringComparison.InvariantCultureIgnoreCase))
-                return GetType().Name.Replace("TQueueController", "");
-            return GetType().Name;
-        }
+        //public virtual string ShortTypeName()
+        //{
+        //    if (GetType().Name.Equals("TQueueControllerBase", StringComparison.InvariantCultureIgnoreCase))
+        //        return "[Base]";
+        //    if (GetType().Name.StartsWith("TQueueController", StringComparison.InvariantCultureIgnoreCase))
+        //        return GetType().Name.Replace("TQueueController", "");
+        //    return GetType().Name;
+        //}
 
         public virtual TQueueWorkerBase GetNewWorkerInstance()
         {
