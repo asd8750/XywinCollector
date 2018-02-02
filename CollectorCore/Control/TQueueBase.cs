@@ -12,59 +12,62 @@ namespace CollectorCore
     {
         //  TQueue instance information
         //
-        public string Name { get; private set; }
+        public string QueueName { get; protected set; }
 
-        public object DestinationObj { get; private set; }   // Destination object for all queued TargetRequests
+        public TQueueStatus Status = TQueueStatus.Idle;
 
+        protected TQueueControllerBase Controller;  // Reference to our TQueueController object
+        protected object TQueueLock = new object();   // TQueue lock object
+
+        //public object DestinationObj { get; private set; }   // Destination object for all queued TargetRequests
 
         //  Queue processing information
         //
-        public TQueueStatus Status = TQueueStatus.Idle;
-
-        private TQueueControllerBase _controller;  // Reference to our TQueueController object
-        private object TQueueLock = new object();   // TQueue lock object
-
         private readonly ConcurrentQueue<TargetRequest> _tReqQueue = new ConcurrentQueue<TargetRequest>();
 
         //
         //  Properties/Methods -- All should be overridden when customizing a derived class for other objects and
         //                        queuing methodologies
         //
+        /// <summary>
+        /// Return the number ofo objects on the queue
+        /// </summary>
         public virtual int RequestCount
-        { get { return _tReqQueue.Count; } }
+        { get { throw new NotImplementedException();} }
 
+        /// <summary>
+        /// Remove tne next TargetRequest from the queue and return it to the caller.
+        /// </summary>
+        /// <returns>Reerence to the TargetRquest from the queue</returns>
         public virtual TargetRequest DequeueRequest()
         {
-            TargetRequest tReq;
-
-            lock (TQueueLock)
-            {
-                _tReqQueue.TryDequeue(out tReq);
-            }
-            return tReq;
+            throw new NotImplementedException();
         }
 
-        public virtual void EnqueueRequest(TargetRequest tReq)
+        /// <summary>
+        /// Place the submitted TargetRequest onto the queue
+        /// </summary>
+        /// <param name="tReq">TargetRequest reference</param>
+        /// <param name="delayTime">If not null, delay execution eligibility for this TargetRequest</param>
+        public virtual void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
         {
-            _tReqQueue.Enqueue(tReq);
+            throw new NotImplementedException();
         }
 
         
         //
         //  Constructors
         //
-        public TQueueBase(TQueueControllerBase controller, string groupName, object destObject)
+        public TQueueBase(TQueueControllerBase controller, string queueName)
         {
-            Name = groupName;
-            DestinationObj = destObject;
-            _controller = controller;
+            QueueName = queueName;
+            Controller = controller;
         }
 
         public void Dispose()
         {
             if (RequestCount > 0)
                 throw new ApplicationException("Queues are not empty");
-            DestinationObj = null;
         }
     }
 }

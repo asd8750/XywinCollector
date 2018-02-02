@@ -31,17 +31,20 @@ namespace CollectorCore
     /// </summary>
     public class TQueueControllerBase
     {
-        public string Name { get; protected set; } // Name of this queue controller
         public MonitorControl MC { get; set; }
 
-        public Type WorkerType = null;
+        public string Name { get; protected set; } // Name of this queue controller
+        public TQueueControllerBase NextStageQueue { get; set; }
+        public string NextTQueueName { get; protected set; } // string name of the queue that will received finished work
+
+        protected object TQueueControlLock = new object();
+
+        //public Type WorkerType = null;
 
         //
         //  Threading and throttling properties
         //
         public bool StopAllWorkers = false;
-
-        public DateTime LastWorkerStartTime = DateTime.Parse("2000-01-01"); // When the last worker was started, used for next thread delay
 
         public int MaxWorkers { get; protected set; } // Maximum number of worker threads
         public int MaxIdleTime { get; protected set; } // Max worker idle time (sec) before stopping the worker thread
@@ -51,19 +54,18 @@ namespace CollectorCore
         public bool Throttle { get; protected set; } // If true, check memory pressure beore initiating the next task
         public int MaxRequeueCount { get; protected set; } // Maximum number of times a request can be requeued
 
+        public DateTime LastWorkerStartTime = DateTime.Parse("2000-01-01"); // When the last worker was started, used for next thread delay
+
         public readonly ConcurrentDictionary<int, TQueueWorkerBase> ActiveWorkerList = new ConcurrentDictionary<int, TQueueWorkerBase>();
 
         //
         //  Queues and lists
         //
-        public object TQueueControlLock = new object();
 
-        public readonly ConcurrentDictionary<string, TQueueBase> ExistingTQueues = new ConcurrentDictionary<string, TQueueBase>(StringComparer.CurrentCultureIgnoreCase);
-        public readonly ConcurrentQueue<string> TQueueNames = new ConcurrentQueue<string>();
+        //public readonly ConcurrentDictionary<string, TQueueBase> ExistingTQueues = new ConcurrentDictionary<string, TQueueBase>(StringComparer.CurrentCultureIgnoreCase);
+        //public readonly ConcurrentQueue<string> TQueueNames = new ConcurrentQueue<string>();
 
-        public string NextTQueueName { get; protected set; } // string name of the queue that will received finished work
-        public TQueueControllerBase NextStageQueue { get; set; }
-
+ 
         /// <summary>
         /// Create a new instance of a TQueueControllerBase derived class
         /// </summary>
@@ -161,18 +163,18 @@ namespace CollectorCore
         //
         //  Return the queued object (Overridden by all derived classes)
         //
-        public virtual object GetDestObject(TargetRequest tReq)
-        {
-            throw new ApplicationException("TQueueControllerBase:GetDestObject not implemented.");
-        }
+        //public virtual object GetDestObject(TargetRequest tReq)
+        //{
+        //    throw new ApplicationException("TQueueControllerBase:GetDestObject not implemented.");
+        //}
 
-        //
-        //  Return the string name of the object (Overridden by all derived classes)
-        //
-        public virtual string GetDestObjectName(TargetRequest tReq)
-        {
-            throw new ApplicationException("TQueueControllerBase:GetDestObjectName not implemented.");
-        }
+        ////
+        ////  Return the string name of the object (Overridden by all derived classes)
+        ////
+        //public virtual string GetDestObjectName(TargetRequest tReq)
+        //{
+        //    throw new ApplicationException("TQueueControllerBase:GetDestObjectName not implemented.");
+        //}
 
 
         // ==================================================================================================
@@ -183,22 +185,9 @@ namespace CollectorCore
         //  
         //  Enqueue the supplied TargetRequest to the proper TQueue for processing
         //
-        public void EnqueueRequest(TargetRequest tReq)
+        virtual public void EnqueueRequest(TargetRequest tReq)
         {
-            TQueueBase destTQueueBase;
-            lock (TQueueControlLock)
-            {
-                if (!ExistingTQueues.TryGetValue(GetDestObjectName(tReq),
-                    out destTQueueBase)) // Is there an existing TQueue?
-                {
-                    destTQueueBase = new TQueueBase(this, GetDestObjectName(tReq),
-                        GetDestObject(tReq)); // No, create a new one
-                    ExistingTQueues.TryAdd(GetDestObjectName(tReq),
-                        destTQueueBase);
-                }
-                destTQueueBase.EnqueueRequest(tReq); // Enqueue the TargetRequest into the proper group queue
-                RequeueTQueueNoLock(destTQueueBase);
-            }
+                throw new NotImplementedException();
         }
 
         //
@@ -256,23 +245,9 @@ namespace CollectorCore
         //
         //  Get the next TQueue that has TargetRequests ready for processing
         //
-        public TQueueBase GetNextTQueue()
+        virtual public TQueueBase GetNextTQueue()
         {
-            TQueueBase queueBaseWithWork = null;
-            lock (TQueueControlLock)
-            {
-                string queueObjName = "";
-                TQueueNames.TryDequeue(out queueObjName);
-                if (queueObjName != null)
-                    if (ExistingTQueues.ContainsKey(queueObjName)) // Does the TQueue exist?
-                    {
-                        queueBaseWithWork = ExistingTQueues[queueObjName];
-                        queueBaseWithWork.Status = TQueueStatus.Running; // Mark the queue as "running"
-                    }
-                    else
-                        throw new ApplicationException(string.Format("ExistingTQueues does not contain enqueued: '{0}'", queueObjName));
-            }
-            return queueBaseWithWork;
+            throw new NotImplementedException();
         }
 
 
@@ -324,7 +299,10 @@ namespace CollectorCore
         //
         //  Constructors
         // 
-        public TQueueControllerBase() { }
+        public TQueueControllerBase(MonitorControl mc)
+        {
+            MC = mc;
+        }
     }
 
 
