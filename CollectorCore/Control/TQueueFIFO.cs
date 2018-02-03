@@ -14,11 +14,11 @@ namespace CollectorCore
         //
         //  Properties/Methods 
         //
-        override public int RequestCount
+        public override int RequestCount
         { get { return _tReqQueue.Count; } }
 
 
-        override public TargetRequest DequeueRequest()
+        public override TargetRequest DequeueRequest()
         {
             TargetRequest tReq;
 
@@ -29,13 +29,13 @@ namespace CollectorCore
             return tReq;
         }
 
-        
-         override public void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
+
+        public override void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
         {
             _tReqQueue.Enqueue(tReq);
         }
 
-        
+
         //
         //  Constructors
         //

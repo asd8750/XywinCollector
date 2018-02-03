@@ -142,14 +142,14 @@ namespace CollectorCore
         //
         //  Request processing implementation specific Methods
         //
-        public virtual string ShortTypeName()
-        {
-            if (GetType().Name.Equals("TQueueControllerBase", StringComparison.InvariantCultureIgnoreCase))
-                return "[Base]";
-            if (GetType().Name.StartsWith("TQueueController", StringComparison.InvariantCultureIgnoreCase))
-                return GetType().Name.Replace("TQueueController", "");
-            return GetType().Name;
-        }
+        //public virtual string ShortTypeName()
+        //{
+        //    if (GetType().Name.Equals("TQueueControllerBase", StringComparison.InvariantCultureIgnoreCase))
+        //        return "[Base]";
+        //    if (GetType().Name.StartsWith("TQueueController", StringComparison.InvariantCultureIgnoreCase))
+        //        return GetType().Name.Replace("TQueueController", "");
+        //    return GetType().Name;
+        //}
 
         public virtual TQueueWorkerBase GetNewWorkerInstance()
         {
@@ -183,7 +183,7 @@ namespace CollectorCore
         //  
         //  Enqueue the supplied TargetRequest to the proper TQueue for processing
         //
-        virtual public void EnqueueRequest(TargetRequest tReq)
+        public virtual void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
         {
                 throw new NotImplementedException();
         }

@@ -40,8 +40,8 @@ namespace CollectorCore
         //
         //public object TQueueControlLock = new object();
 
-        public readonly ConcurrentDictionary<string, TQueueBase> ExistingTQueues = new ConcurrentDictionary<string, TQueueBase>(StringComparer.CurrentCultureIgnoreCase);
-        public readonly ConcurrentQueue<string> TQueueNames = new ConcurrentQueue<string>();
+        //public readonly ConcurrentDictionary<string, TQueueBase> ExistingTQueues = new ConcurrentDictionary<string, TQueueBase>(StringComparer.CurrentCultureIgnoreCase);
+        private readonly ConcurrentQueue<TargetRequest> _requestQueue = new ConcurrentQueue<TargetRequest>();
 
         //public string NextTQueueName { get; protected set; } // string name of the queue that will received finished work
         //public TQueueControllerBase NextStageQueue { get; set; }
@@ -133,10 +133,10 @@ namespace CollectorCore
         //    return GetType().Name;
         //}
 
-        public virtual TQueueWorkerBase GetNewWorkerInstance()
-        {
-            throw new ApplicationException("TQueueControllerBase:GetNewWorkerInstance not implemented.");
-        }
+        //public virtual TQueueWorkerBase GetNewWorkerInstance()
+        //{
+        //    throw new ApplicationException("TQueueControllerBase:GetNewWorkerInstance not implemented.");
+        //}
 
         //
         //  Queued Object Information
@@ -165,7 +165,7 @@ namespace CollectorCore
         //  
         //  Enqueue the supplied TargetRequest to the proper TQueue for processing
         //
-        public void EnqueueRequest(TargetRequest tReq)
+        override public void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
         {
             TQueueBase destTQueueBase;
             lock (TQueueControlLock)
