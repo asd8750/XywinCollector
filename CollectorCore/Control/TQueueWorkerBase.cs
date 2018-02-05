@@ -58,7 +58,7 @@ namespace CollectorCore
 
                                 if (lastReqStatus == TQueueTaskCompletionStatus.Success)
                                 {
-                                    _qController.MoveRequestToNextStage(tReq); // Success - Move to the next state
+                                    _qController.SendRequestToNextStage(tReq); // Success - Move to the next state
                                 }
                                 else if (((lastReqStatus & TQueueTaskCompletionStatus.RequeueRequest) ==
                                           TQueueTaskCompletionStatus.RequeueRequest) &&

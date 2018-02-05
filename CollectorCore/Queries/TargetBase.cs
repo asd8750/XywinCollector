@@ -41,7 +41,7 @@ namespace CollectorCore
             TargetBase newTarget = null;
 
             if (derivedTargetType == typeof(TargetBase))
-                throw new ApplicationException("Trying to directly instatiate a TargetBase"); // Do NOT instantiate the base TargetBase class
+                throw new ApplicationException("Trying to directly instantiate a TargetBase"); // Do NOT instantiate the base TargetBase class
 
             Inventory_CodeList cl = RepCache.GetInventoryCodelists("TargetBase", derivedTargetType.Name).FirstOrDefault();
 

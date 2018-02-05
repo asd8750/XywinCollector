@@ -14,6 +14,17 @@ namespace CollectorCore
 {
     public partial class ParseConfig
     {
+        public struct QueueSettings
+        {
+            public int MaxWorkers;  // Maximum number of worker threads
+            public int MaxIdleTime; // Max worker idle time (sec) before stopping the worker thread
+            public int NextStartDelay;  // Number of seconds to wait before starting another worker thread
+            public int SlowThreads; // Number of threads allowed to run slow requests
+            public bool FastFirst;  // Task dequeue direction 
+            public bool Throttle;   // If true, check memory pressure beore initiating the next task
+            public int MaxRequeueCount;  // Maximum number of times a request can be requeued
+            public TQueueControllerBase NextQueueController; // Reference o the next Queue for requests on this queue
+        }
 
         public void ParseConfigXML(string xmlPath, string defaultPath)
         {
@@ -34,16 +45,6 @@ namespace CollectorCore
             //
             //  Single statement macro functions
             //
-            //Func<XElement, string, string, string> AttrNullNotNull =
-            //    (xEle, aName, defValue) =>
-            //        (xEle.Attribute(aName) != null ? xEle.Attribute(aName).Value : defValue);
-
-            //Func<XElement, string, string, string> GetXmlAttr =
-            //    (xEle, aName, defVal) => AttrNullNotNull(xEle, aName, defVal);
-
-            //Func<XElement, XElement, string, string, string> GetDefValue =
-            //    (xEleDef, xEle, aName, defVal) => GetXmlAttr(xEle, aName, GetXmlAttr(xEleDef, aName, defVal));
-
             string AttrNullNotNull(XElement xEle, string aName, string defValue) => (xEle.Attribute(aName) != null ? xEle.Attribute(aName).Value : defValue);
 
             string GetXmlAttr(XElement xEle, string aName, string defVal) => AttrNullNotNull(xEle, aName, defVal);
@@ -183,9 +184,7 @@ namespace CollectorCore
                 {
                     XElement xRepo = xGlobal.Element("repository");
                     _mc.MConfig.RepoProviderName = GetXmlAttr(xRepo, "providerName", "NotSet");
-
                     _mc.MConfig.RepoInstanceName = GetXmlAttr(xRepo, "server", "NotSet");
-
                     _mc.MConfig.RepoDatabaseName = GetXmlAttr(xRepo, "database", "NotSet");
                 }
                 else
@@ -197,13 +196,12 @@ namespace CollectorCore
                 //  Prepare the Repository database connections
                 //
                 RepCache.Setup(_mc);
-                //RepCache.RepDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoProviderName);
-                //RepCache.RepDbConn.Open(_mc.RepoConnectionString); // SQLConnection for RepCache usage
-                //RepCache.Open(_mc.RepoConnectionString); // Open the SQL-LINQ object
 
                 _mc.MCDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoProviderName);
                 _mc.MCDbConn.Open(_mc.RepoConnectionString); // Repository SQLConnection for use by the mainline task
 
+                //  Initialize the module manager
+                //
                 _mc.ModMgr.DiscoverNewDerivedClasses();
 
                 //

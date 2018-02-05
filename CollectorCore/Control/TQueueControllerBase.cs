@@ -52,6 +52,20 @@ namespace CollectorCore
         public bool Throttle { get; protected set; } // If true, check memory pressure beore initiating the next task
         public int MaxRequeueCount { get; protected set; } // Maximum number of times a request can be requeued
 
+        //  Struct to hold pre-execution setings for this queue
+        //
+        public struct QueueSettings
+        { 
+            public int MaxWorkers;  // Maximum number of worker threads
+            public int MaxIdleTime; // Max worker idle time (sec) before stopping the worker thread
+            public int NextStartDelay;  // Number of seconds to wait before starting another worker thread
+            public int SlowThreads; // Number of threads allowed to run slow requests
+            public bool FastFirst;  // Task dequeue direction 
+            public bool Throttle;   // If true, check memory pressure beore initiating the next task
+            public int MaxRequeueCount;  // Maximum number of times a request can be requeued
+            public TQueueControllerBase NextQueueController; // Reference o the next Queue for requests on this queue
+        }
+
         public DateTime LastWorkerStartTime = DateTime.Parse("2000-01-01"); // When the last worker was started, used for next thread delay
 
         public readonly ConcurrentDictionary<int, TQueueWorkerBase> ActiveWorkerList = new ConcurrentDictionary<int, TQueueWorkerBase>();
@@ -191,7 +205,7 @@ namespace CollectorCore
         //
         //  Pass a successfully processed TargetRequest to the next Queue in the queue chain
         //
-        public void MoveRequestToNextStage(TargetRequest tReq)
+        public void SendRequestToNextStage(TargetRequest tReq)
         {
             if (NextStageQueue == null)
                 throw new ApplicationException("TQueueControllerBase: No destination queue defined after this queue stage");
@@ -215,35 +229,45 @@ namespace CollectorCore
         //
         //  Requeue the TQueue back to the ControllerQueue for reprocessing all attached TargetRequests
         //
-        public void RequeueTQueueNoLock(TQueueBase destTQueueBase)
+        //public void RequeueTQueueNoLock(TQueueBase destTQueueBase)
+        //{
+        //    if (destTQueueBase.RequestCount > 0)
+        //    {
+        //        if (destTQueueBase.Status == TQueueStatus.Idle)
+        //        {
+        //            if (TQueueNames.Contains(destTQueueBase.Name))
+        //                throw new ApplicationException(
+        //                    string.Format("RequeueTQueueNoLock: TQueueNames already contains '{0}'", destTQueueBase.Name));
+        //            destTQueueBase.Status = TQueueStatus.Queued;
+        //            TQueueNames.Enqueue(destTQueueBase.Name);
+        //        }
+        //    }
+        //    else
+        //    {
+        //        TQueueBase tmpTQueueBase;
+        //        if (!ExistingTQueues.TryRemove(destTQueueBase.Name, out tmpTQueueBase))
+        //            throw new ApplicationException(string.Format(
+        //                "TQueue doesn't exist in ExistingTQueues {0}",
+        //                destTQueueBase.Name));
+        //        destTQueueBase.Dispose();
+        //    }
+        //}
+
+        public virtual void RequeueTQueue(TQueueBase srcTQ)
         {
-            if (destTQueueBase.RequestCount > 0)
+            TargetRequest tReq;
+            while ((tReq = srcTQ.DequeueRequest()) != null)
             {
-                if (destTQueueBase.Status == TQueueStatus.Idle)
-                {
-                    if (TQueueNames.Contains(destTQueueBase.Name))
-                        throw new ApplicationException(
-                            string.Format("RequeueTQueueNoLock: TQueueNames already contains '{0}'", destTQueueBase.Name));
-                    destTQueueBase.Status = TQueueStatus.Queued;
-                    TQueueNames.Enqueue(destTQueueBase.Name);
-                }
+                this.EnqueueRequest(tReq);
             }
-            else
-            {
-                TQueueBase tmpTQueueBase;
-                if (!ExistingTQueues.TryRemove(destTQueueBase.Name, out tmpTQueueBase))
-                    throw new ApplicationException(string.Format(
-                        "TQueue doesn't exist in ExistingTQueues {0}",
-                        destTQueueBase.Name));
-                destTQueueBase.Dispose();
-            }
+            srcTQ.Dispose();
         }
 
 
         //
         //  Get the next TQueue that has TargetRequests ready for processing
         //
-        virtual public TQueueBase GetNextTQueue()
+        public virtual TQueueBase GetNextTQueue()
         {
             throw new NotImplementedException();
         }
