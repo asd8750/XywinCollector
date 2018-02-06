@@ -13,18 +13,18 @@ namespace CollectorCore
             return new TQueueWorkerTarget(this);    // Create an instance of our specific worker
         }
 
-        public override object GetDestObject(TargetRequest tReq)
-        {
-            return (TargetBase) tReq.Target;
-        }
+        //public override object GetDestObject(TargetRequest tReq)
+        //{
+        //    return (TargetBase) tReq.Target;
+        //}
 
-        public override string GetDestObjectName(TargetRequest tReq)
-        {
-            return tReq.Target.Name;
-        }
+        //public override string GetDestObjectName(TargetRequest tReq)
+        //{
+        //    return tReq.Target.Name;
+        //}
 
-        public TQueueControllerTarget()
-            : base() { }
+        public TQueueControllerTarget(MonitorControl mc)
+            : base(mc) { }
     }
 
 

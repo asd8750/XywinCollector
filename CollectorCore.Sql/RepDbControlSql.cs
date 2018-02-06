@@ -10,7 +10,9 @@ namespace CollectorCore.Sql
 {
     public class RepDbControlSql : RepDbControlBase
     {
+
         public new SqlTransaction TrnContext { get; protected set; }
+
         private ALSqlDB dbCtx = null;
 
         public override DbConnection DbConn
@@ -22,15 +24,6 @@ namespace CollectorCore.Sql
 
         //  DDL Statements
         //
-        //public override bool RepositoryTableExists(string schemaName, string tableName)
-        //{
-        //    string tableTestSql = string.Format(
-        //        @"SELECT CONVERT(INT, COUNT(*)) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '{0}' AND  TABLE_NAME = '{1}' ",
-        //        schemaName,
-        //        tableName);
-        //    int exCnt = (int) ExecuteScalar(tableTestSql);
-        //    return (exCnt > 0); // Set the existence flag   
-        //}
 
         public override bool SchemaExists(string schemaName)
         {
@@ -362,6 +355,22 @@ namespace CollectorCore.Sql
 
         //  Connection Management Methods
         //
+        public string BuildConnectionString(MonitorControl mc)
+        {
+            string _connString = string.Format(
+                "server={0}{1}; database={2}; Trusted_Connection=True; Integrated Security=SSPI; Connection Timeout={3}",
+                mc.MConfig.RepoSettings.InstanceName,
+                (mc.MConfig.RepoSettings.PortNumber > 0) ? ("," + mc.MConfig.RepoSettings.PortNumber.ToString()) : "",
+                mc.MConfig.RepoSettings.DatabaseName,
+                mc.MConfig.RepoSettings.ConnectTimeout
+            );
+
+            mc.MConfig.RepoSettings.ConnectionString = _connString; // Save the connection string we built
+
+            return _connString;
+        }
+
+
         public override bool Open(string connString = null)
         {
             dbCtx = new ALSqlDB(new SqlConnection(ConnectionString));
@@ -387,7 +396,7 @@ namespace CollectorCore.Sql
         //
         public RepDbControlSql(MonitorControl mc)
         {
-            ConnectionString = mc.RepoConnectionString;
+            ConnectionString = BuildConnectionString(mc);
         }
     }
 }

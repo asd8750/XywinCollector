@@ -15,20 +15,20 @@ namespace CollectorCore
             return new TQueueWorkerPersist(this); // Create an instance of our specific worker
         }
 
-        public override object GetDestObject(TargetRequest tReq)
-        {
-            //return tReq.RequestingContext.ActiveRequestsByQuery[tReq.TargetQuery].TDef;
-            return tReq.RequestingTU.CnfQry; //TODO: tReq.RequestingTU.ActiveRequestsByQuery[tReq.TargetQuery].TargetQuery;
-        }
+        //public override object GetDestObject(TargetRequest tReq)
+        //{
+        //    //return tReq.RequestingContext.ActiveRequestsByQuery[tReq.TargetQuery].TDef;
+        //    return tReq.RequestingTU.CnfQry; //TODO: tReq.RequestingTU.ActiveRequestsByQuery[tReq.TargetQuery].TargetQuery;
+        //}
 
-        public override string GetDestObjectName(TargetRequest tReq)
-        {
-            //return tReq.RequestingContext.ActiveRequestsByQuery[tReq.TargetQuery].TDef.FullTableName;
-            return tReq.RequestingTU.CnfQry.FullTableName; //TODO: tReq.RequestingTU.ActiveRequestsByQuery[tReq.TargetQuery].TargetQuery.FullTableName;
-        }
+        //public override string GetDestObjectName(TargetRequest tReq)
+        //{
+        //    //return tReq.RequestingContext.ActiveRequestsByQuery[tReq.TargetQuery].TDef.FullTableName;
+        //    return tReq.RequestingTU.CnfQry.FullTableName; //TODO: tReq.RequestingTU.ActiveRequestsByQuery[tReq.TargetQuery].TargetQuery.FullTableName;
+        //}
 
-        public TQueueControllerPersist()
-            : base() { }
+        public TQueueControllerPersist(MonitorControl mc)
+            : base(mc) { }
     }
 
 

@@ -183,9 +183,9 @@ namespace CollectorCore
                 if (xGlobal.Element("repository") != null)
                 {
                     XElement xRepo = xGlobal.Element("repository");
-                    _mc.MConfig.RepoProviderName = GetXmlAttr(xRepo, "providerName", "NotSet");
-                    _mc.MConfig.RepoInstanceName = GetXmlAttr(xRepo, "server", "NotSet");
-                    _mc.MConfig.RepoDatabaseName = GetXmlAttr(xRepo, "database", "NotSet");
+                    _mc.MConfig.RepoSettings.ProviderName = GetXmlAttr(xRepo, "providerName", "NotSet");
+                    _mc.MConfig.RepoSettings.InstanceName = GetXmlAttr(xRepo, "server", "NotSet");
+                    _mc.MConfig.RepoSettings.DatabaseName = GetXmlAttr(xRepo, "database", "NotSet");
                 }
                 else
                 {
@@ -197,7 +197,7 @@ namespace CollectorCore
                 //
                 RepCache.Setup(_mc);
 
-                _mc.MCDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoProviderName);
+                _mc.MCDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoSettings.ProviderName);
                 _mc.MCDbConn.Open(_mc.RepoConnectionString); // Repository SQLConnection for use by the mainline task
 
                 //  Initialize the module manager
@@ -221,27 +221,27 @@ namespace CollectorCore
                     if (xgSetting.Element("queue") != null)
                     {
                         XElement xQueue = xgSetting.Element("queue");
-                        _mc.MConfig.DefQueueThreads = int.Parse(GetXmlAttr(xQueue,
+                        _mc.MConfig.DefQSettings.MaxWorkers = int.Parse(GetXmlAttr(xQueue,
                             "maxThreads",
-                            _mc.MConfig.DefQueueThreads.ToString(CultureInfo.InvariantCulture)));
-                        _mc.MConfig.DefQueueIdleSeconds = int.Parse(GetXmlAttr(xQueue,
+                            _mc.MConfig.DefQSettings.MaxWorkers.ToString(CultureInfo.InvariantCulture)));
+                        _mc.MConfig.DefQSettings.MaxIdleTime = int.Parse(GetXmlAttr(xQueue,
                             "maxIdleSeconds",
-                            _mc.MConfig.DefQueueIdleSeconds.ToString(CultureInfo.InvariantCulture)));
-                        _mc.MConfig.DefQueueStartDelay = int.Parse(GetXmlAttr(xQueue,
+                            _mc.MConfig.DefQSettings.MaxIdleTime.ToString(CultureInfo.InvariantCulture)));
+                        _mc.MConfig.DefQSettings.NextStartDelay = int.Parse(GetXmlAttr(xQueue,
                             "startNewDelay",
-                            _mc.MConfig.DefQueueStartDelay.ToString(CultureInfo.InvariantCulture)));
-                        _mc.MConfig.DefQueueSlowThreads = int.Parse(GetXmlAttr(xQueue,
+                            _mc.MConfig.DefQSettings.NextStartDelay.ToString(CultureInfo.InvariantCulture)));
+                        _mc.MConfig.DefQSettings.SlowThreads = int.Parse(GetXmlAttr(xQueue,
                             "slowThreads",
-                            _mc.MConfig.DefQueueSlowThreads.ToString(CultureInfo.InvariantCulture)));
-                        _mc.MConfig.DefQueueMaxRequeue = int.Parse(GetXmlAttr(xQueue,
+                            _mc.MConfig.DefQSettings.SlowThreads.ToString(CultureInfo.InvariantCulture)));
+                        _mc.MConfig.DefQSettings.MaxRequeueCount = int.Parse(GetXmlAttr(xQueue,
                             "requeue",
-                            _mc.MConfig.DefQueueSlowThreads.ToString(CultureInfo.InvariantCulture)));
-                        _mc.MConfig.DefQueueFastFirst = bool.Parse(GetXmlAttr(xQueue,
+                            _mc.MConfig.DefQSettings.MaxRequeueCount.ToString(CultureInfo.InvariantCulture)));
+                        _mc.MConfig.DefQSettings.FastFirst = bool.Parse(GetXmlAttr(xQueue,
                             "fastFirst",
-                            _mc.MConfig.DefQueueFastFirst.ToString(CultureInfo.InvariantCulture)));
-                        _mc.MConfig.DefQueueThrottle = bool.Parse(GetXmlAttr(xQueue,
+                            _mc.MConfig.DefQSettings.FastFirst.ToString(CultureInfo.InvariantCulture)));
+                        _mc.MConfig.DefQSettings.Throttle = bool.Parse(GetXmlAttr(xQueue,
                             "throttle",
-                            _mc.MConfig.DefQueueThrottle.ToString(CultureInfo.InvariantCulture)));
+                            _mc.MConfig.DefQSettings.Throttle.ToString(CultureInfo.InvariantCulture)));
                     }
 
                     //  System resource limits 
@@ -281,7 +281,7 @@ namespace CollectorCore
                         XElement xProvdr = xgSetting.Element("provider");
                         _mc.MConfig.DefProviderName = GetXmlAttr(xProvdr,
                             "name",
-                            _mc.MConfig.RepoProviderName);
+                            _mc.MConfig.RepoSettings.ProviderName);
                     }
 
                     //  Work / task scheduler configuration
@@ -340,46 +340,48 @@ namespace CollectorCore
                 //
                 //  Create the standard work queues
                 //
+                ConfigMonitor.QueueSettings defQueue = _mc.MConfig.DefQSettings;
+
                 _mc.WorkQueueStandard = TQueueControllerBase.CreateQueueController(_mc,
                     _mc.MConfig.QueueNameStandard,
-                    _mc.MConfig.DefQueueThreads,
-                    _mc.MConfig.DefQueueIdleSeconds,
-                    _mc.MConfig.DefQueueStartDelay,
-                    _mc.MConfig.DefQueueSlowThreads,
-                    _mc.MConfig.DefMaxRequeue,
+                    _mc.MConfig.DefQSettings.MaxWorkers,
+                    _mc.MConfig.DefQSettings.MaxIdleTime,
+                    _mc.MConfig.DefQSettings.NextStartDelay,
+                    _mc.MConfig.DefQSettings.SlowThreads,
+                    _mc.MConfig.DefQSettings.MaxRequeueCount,
                     "Target",
-                    _mc.MConfig.DefQueueThrottle,
+                    _mc.MConfig.DefQSettings.Throttle,
                     _mc.MConfig.QueueNamePersist);
 
                 _mc.WorkQueuePersist = TQueueControllerBase.CreateQueueController(_mc,
                     _mc.MConfig.QueueNamePersist,
-                    _mc.MConfig.DefQueueThreads,
-                    _mc.MConfig.DefQueueIdleSeconds,
-                    _mc.MConfig.DefQueueStartDelay,
-                    _mc.MConfig.DefQueueSlowThreads,
+                    _mc.MConfig.DefQSettings.MaxWorkers,
+                    _mc.MConfig.DefQSettings.MaxIdleTime,
+                    _mc.MConfig.DefQSettings.NextStartDelay,
+                    _mc.MConfig.DefQSettings.SlowThreads,
                     _mc.MConfig.DefMaxRequeue_Repository,
                     "Persist",
-                    _mc.MConfig.DefQueueThrottle,
+                    _mc.MConfig.DefQSettings.Throttle,
                     _mc.MConfig.QueueNameCompletion);
 
                 _mc.WorkQueueDefault = TQueueControllerBase.CreateQueueController(_mc,
                     _mc.MConfig.QueueNameDefault,
-                    _mc.MConfig.DefQueueThreads,
-                    _mc.MConfig.DefQueueIdleSeconds,
-                    _mc.MConfig.DefQueueStartDelay,
-                    _mc.MConfig.DefQueueSlowThreads,
-                    _mc.MConfig.DefMaxRequeue,
+                    _mc.MConfig.DefQSettings.MaxWorkers,
+                    _mc.MConfig.DefQSettings.MaxIdleTime,
+                    _mc.MConfig.DefQSettings.NextStartDelay,
+                    _mc.MConfig.DefQSettings.SlowThreads,
+                    _mc.MConfig.DefQSettings.MaxRequeueCount,
                     "Target",
-                    _mc.MConfig.DefQueueThrottle,
+                    _mc.MConfig.DefQSettings.Throttle,
                     _mc.MConfig.QueueNamePersist);
 
                 _mc.WorkQueueCompletion = TQueueControllerBase.CreateQueueController(_mc,
                     _mc.MConfig.QueueNameCompletion,
                     _mc.MConfig.DefQueueThreads_Completion,
-                    _mc.MConfig.DefQueueIdleSeconds,
-                    _mc.MConfig.DefQueueStartDelay,
-                    _mc.MConfig.DefQueueSlowThreads,
-                    _mc.MConfig.DefMaxRequeue,
+                    _mc.MConfig.DefQSettings.MaxIdleTime,
+                    _mc.MConfig.DefQSettings.NextStartDelay,
+                    _mc.MConfig.DefQSettings.SlowThreads,
+                    _mc.MConfig.DefQSettings.MaxRequeueCount,
                     "Completion",
                     false, // Do not throttle the completion queue                 
                     null);

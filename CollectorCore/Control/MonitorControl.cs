@@ -4,8 +4,7 @@ using System.Collections.Concurrent;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
-using AlgerSoftwareDesigns.AlgerLib;
-using CollectorCore.Repository;
+
 
 //using AlgerSoftwareDesigns.AlgerLib;
 
@@ -130,8 +129,7 @@ namespace CollectorCore
 
         private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, object>> _objectCache =
             new ConcurrentDictionary<string, ConcurrentDictionary<string, object>>(StringComparer.CurrentCultureIgnoreCase);
-
-        
+ 
 
         //
         //  Error objects
@@ -143,18 +141,9 @@ namespace CollectorCore
         //
         //  Properties
         //
-
         public string RepoConnectionString // Return a connection string
         {
-            get
-            {
-                return ALSqlDB.BuildSqlConnectionString
-                    (
-                        MConfig.RepoInstanceName,
-                        MConfig.RepoDatabaseName,
-                        MConfig.RepoCredentials
-                    );
-            }
+            get { return MConfig.RepoSettings.ConnectionString; }
         }
 
         public bool MemLimitReached
@@ -260,7 +249,7 @@ namespace CollectorCore
                 { "Site", Site },
                 { "Name", MConfig.Name },
                 { "TaskCount", DefinedTaskDefs.Count.ToString() },
-                { "RepoProvider", MConfig.RepoProviderName },
+                { "RepoProvider", MConfig.RepoSettings.ProviderName },
                 { "ConnectionString", RepoConnectionString }
             };
 

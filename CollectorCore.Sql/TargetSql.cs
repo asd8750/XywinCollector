@@ -34,8 +34,6 @@ namespace CollectorCore.Sql
         //
         protected override bool OpenImplSpecific()
         {
-            //if (Credential == null)
-            //    Credential = new ALCredential(ALCredentialType.ADPassThrough);
 
             int timeOut = (OpenFailures + 1) * 5;
 
@@ -46,11 +44,6 @@ namespace CollectorCore.Sql
                 ConnectionTimeout
             );
 
-            //_connString = ALSqlDB.BuildSqlConnectionString(
-            //                  Name,
-            //                  "master",
-            //                  Credential) + string.Format(";Connection Timeout={0}",
-            //                  timeOut);
             _dbConn = new SqlConnection(_connString);
             _dbConn.Open();
             return true;
@@ -122,7 +115,6 @@ namespace CollectorCore.Sql
             {
                 // Build the SQL definition
                 //
-
                 ResultSignatureCol sCol = new ResultSignatureCol(
                     name: rdrSig.GetName(iCol),
                     label: rdrSig.GetName(iCol),
