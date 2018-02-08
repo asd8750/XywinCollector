@@ -44,27 +44,6 @@ namespace CollectorCore
         //
         public bool StopAllWorkers = false;
 
-        //public int MaxWorkers { get; protected set; } // Maximum number of worker threads
-        //public int MaxIdleTime { get; protected set; } // Max worker idle time (sec) before stopping the worker thread
-        //public int NextStartDelay { get; protected set; } // Number of seconds to wait before starting another worker thread
-        //public int SlowThreads { get; protected set; } // Number of threads allowed to run slow requests
-        //public bool FastFirst { get; protected set; } // Task dequeue direction 
-        //public bool Throttle { get; protected set; } // If true, check memory pressure beore initiating the next task
-        //public int MaxRequeueCount { get; protected set; } // Maximum number of times a request can be requeued
-
-        //  Struct to hold pre-execution setings for this queue
-        //
-        //public struct QueueSettings
-        //{ 
-        //    public int MaxWorkers;  // Maximum number of worker threads
-        //    public int MaxIdleTime; // Max worker idle time (sec) before stopping the worker thread
-        //    public int NextStartDelay;  // Number of seconds to wait before starting another worker thread
-        //    public int SlowThreads; // Number of threads allowed to run slow requests
-        //    public bool FastFirst;  // Task dequeue direction 
-        //    public bool Throttle;   // If true, check memory pressure beore initiating the next task
-        //    public int MaxRequeueCount;  // Maximum number of times a request can be requeued
-        //    public TQueueControllerBase NextQueueController; // Reference o the next Queue for requests on this queue
-        //}
         public ConfigMonitor.QueueSettings Settings = new ConfigMonitor.QueueSettings();
 
         public DateTime LastWorkerStartTime = DateTime.Parse("2000-01-01"); // When the last worker was started, used for next thread delay

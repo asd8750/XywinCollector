@@ -69,16 +69,8 @@ namespace CollectorCore
 
         //  Default queue threading configuration
         //
-        //public int DefQueueThreads = 1; // Maximum number of queue worker threads
-        //public int DefQueueIdleSeconds = 30; // Maximum number of thread idle seconds before thread termination is requested
-        //public int DefQueueStartDelay = 5; // Number of seconds to wait between new thread creations
-        //public int DefQueueSlowThreads = 0; // Number of threads that will handle slow queries
-        //public int DefQueueMaxRequeue = 0; // Number of times a request can be requeued
-
-        //public bool DefQueueFastFirst = true; // Task dequeue order: true-dequeue from fast queue first
-        //public bool DefQueueThrottle = false; // If true, queued work will be delayed until memory is available
-
         public int DefQueueThreads_Completion = 1; // Number of threads handling the request finalization step
+
         public struct QueueSettings
         {
             public int MaxWorkers;  // Maximum number of worker threads
