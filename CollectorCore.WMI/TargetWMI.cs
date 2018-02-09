@@ -143,7 +143,7 @@ namespace CollectorCore.WMI
 
 
 
-        public override TQueueTaskCompletionStatus ExecuteTargetRequest(TargetRequest tReq)
+        public override TReqReturnStatus ExecuteTargetRequest(TargetRequest tReq)
         {
             try
             {
@@ -154,7 +154,7 @@ namespace CollectorCore.WMI
                     tReq.ResultSignature = GenerateResultSignature(qryResults);
                     tReq.ResultTable = LoadTable(tReq,
                         qryResults);
-                    return TQueueTaskCompletionStatus.Success;
+                    return TReqReturnStatus.Success;
                 }
             }
             catch (Exception ex)
@@ -163,7 +163,7 @@ namespace CollectorCore.WMI
                 LastException = tReq.CaughtException = new ApplicationException(string.Format("TargetWMI Exception: {0} - {1}", Name, tReq.QSrcText), ex);
                 tReq.CaughtException = ex;
 
-                return TQueueTaskCompletionStatus.Failure;
+                return TReqReturnStatus.Failure;
             }
         }
 

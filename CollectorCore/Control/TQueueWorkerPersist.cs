@@ -44,7 +44,7 @@ namespace CollectorCore
             return false;
         }
 
-        public override TQueueTaskCompletionStatus PrepareTQueue(TQueueBase tQueueBase)
+        public override TReqReturnStatus PrepareTQueue(TQueueBase tQueueBase)
         {
             if (RepControl != null)
                 throw new ApplicationException("PrepareTQueue: connRep SqlConnection should be null");
@@ -53,16 +53,16 @@ namespace CollectorCore
             try
             {
                 RepControl.Open();
-                return TQueueTaskCompletionStatus.Success;
+                return TReqReturnStatus.Success;
             }
             catch (SqlException ex)
             {
                 //TODO: Log repository open failure
             }
-            return TQueueTaskCompletionStatus.Failure;
+            return TReqReturnStatus.Failure;
         }
 
-        public override TQueueTaskCompletionStatus ProcessTargetRequest(TargetRequest tReq)
+        public override TReqReturnStatus ProcessTargetRequest(TargetRequest tReq)
         {
             //TargetQueryBase trgtQuery;
 
@@ -109,7 +109,7 @@ namespace CollectorCore
                     }
                     */
                 }
-                return TQueueTaskCompletionStatus.Success;
+                return TReqReturnStatus.Success;
             }
 
             catch (SqlException ex)
@@ -124,11 +124,11 @@ namespace CollectorCore
                 {
                     if (ex.Message.Contains("timeout period elapsed"))
                     {
-                        return TQueueTaskCompletionStatus.Failure | TQueueTaskCompletionStatus.RequeueRequest;
+                        return TReqReturnStatus.Failure | TReqReturnStatus.RequeueRequest;
                     }
                     nex = nex.InnerException; // If not found, check the inner exception
                 }
-                return TQueueTaskCompletionStatus.Failure;
+                return TReqReturnStatus.Failure;
             }
 
             catch (Exception ex)
@@ -138,7 +138,7 @@ namespace CollectorCore
                         string.Format("TQueueWorkerPersist Exception: {0} - {1}", tReq.Target.Name,
                             tReq.CurrentQueryText),
                         ex); // Save this exception
-                return TQueueTaskCompletionStatus.Failure;
+                return TReqReturnStatus.Failure;
             }
         }
 

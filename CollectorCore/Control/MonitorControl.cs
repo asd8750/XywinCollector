@@ -39,7 +39,7 @@ namespace CollectorCore
         //
         public object SleepLock = new object();
 
-        public ConfigMonitor MConfig = new ConfigMonitor(); // Reference to monitor configuration parameters
+        public ConfigMonitor MConfig = null; // new ConfigMonitor(this); // Reference to monitor configuration parameters
         public ParseConfig Parser = null; // Reference to the XML parsing methods
         public ModuleManager ModMgr { get; set; }
 
@@ -64,8 +64,9 @@ namespace CollectorCore
         //  Queues
         //
         public Dictionary<string, TQueueControllerBase> DefinedQueueControllers = new Dictionary<string, TQueueControllerBase>();
-        public TQueueControllerBase WorkQueueStandard = null;
-        public TQueueControllerBase WorkQueueDefault = null;
+        //public TQueueControllerBase WorkQueueStandard = null;
+        //public TQueueControllerBase WorkQueueDefault = null;
+        public TQueueControllerBase WorkQueueTarget = null;
         public TQueueControllerBase WorkQueuePersist = null;
         public TQueueControllerBase WorkQueueCompletion = null;
 
@@ -258,6 +259,7 @@ namespace CollectorCore
 
         public MonitorControl()
         {
+            MConfig = new ConfigMonitor(this); // Instantiate the configuration constants
             Site = "Site";  // Default site name
             Parser = new ParseConfig(this); // Instantiate the XML parser object
         }

@@ -64,8 +64,8 @@ namespace CollectorCore.Sql
         /// Submit the TargetRequest to the TargetSql - Used by the TQueueWorker
         /// </summary>
         /// <param name="tReq">Reference to the TargetRequest object</param>
-        /// <returns>Return a TQueueTaskCompletionStatus result</returns>
-        public override TQueueTaskCompletionStatus ExecuteTargetRequest(TargetRequest tReq)
+        /// <returns>Return a TReqReturnStatus result</returns>
+        public override TReqReturnStatus ExecuteTargetRequest(TargetRequest tReq)
         {
             using (SqlCommand cmdDB = new SqlCommand(tReq.QSrcText, _dbConn))
             {
@@ -92,12 +92,12 @@ namespace CollectorCore.Sql
                         }
                     }
 
-                    return TQueueTaskCompletionStatus.Success; // Return a good status
+                    return TReqReturnStatus.Success; // Return a good status
                 }
                 catch (Exception ex)
                 {
                     tReq.CaughtException = new ApplicationException(string.Format("TargetSql: {0} - {1}", Name, tReq.QSrcText), ex);
-                    return TQueueTaskCompletionStatus.Failure;
+                    return TReqReturnStatus.Failure;
                 }
             }
         }

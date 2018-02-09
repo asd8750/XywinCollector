@@ -22,7 +22,7 @@ namespace CollectorCore
         public void ProcessQueuedWork()
         {
             MyThread = Thread.CurrentThread;
-            TQueueTaskCompletionStatus lastReqStatus = TQueueTaskCompletionStatus.Success;
+            TReqReturnStatus lastReqStatus = TReqReturnStatus.Success;
 
             try
             {
@@ -49,19 +49,19 @@ namespace CollectorCore
 
                         //  Process the all queued TargetRequest objects
                         //
-                        if (lastReqStatus == TQueueTaskCompletionStatus.Success)
+                        if (lastReqStatus == TReqReturnStatus.Success)
                         {
                             while ((tReq = CurrentTQueueBase.DequeueRequest()) != null)
                             {
                                 lastReqStatus = ProcessTargetRequest(tReq);
                                 LastRequestTime = DateTime.Now; // We have processed a request
 
-                                if (lastReqStatus == TQueueTaskCompletionStatus.Success)
+                                if (lastReqStatus == TReqReturnStatus.Success)
                                 {
                                     _qController.SendRequestToNextStage(tReq); // Success - Move to the next state
                                 }
-                                else if (((lastReqStatus & TQueueTaskCompletionStatus.RequeueRequest) ==
-                                          TQueueTaskCompletionStatus.RequeueRequest) &&
+                                else if (((lastReqStatus & TReqReturnStatus.RequeueRequest) ==
+                                          TReqReturnStatus.RequeueRequest) &&
                                          (tReq.RequeueCount < _qController.MaxRequeueCount))
                                 {
                                     ++tReq.RequeueCount; // Add to the requeue count
@@ -72,8 +72,8 @@ namespace CollectorCore
                                 tReq = null;
 
 
-                                if ((lastReqStatus & TQueueTaskCompletionStatus.StopLoop) ==
-                                    TQueueTaskCompletionStatus.StopLoop) // StopLoop - Exit the loop if needed
+                                if ((lastReqStatus & TReqReturnStatus.StopLoop) ==
+                                    TReqReturnStatus.StopLoop) // StopLoop - Exit the loop if needed
                                     break;
 
                                 if ((_qController.Throttle) && (_qController.MC.MemLimitReached))
@@ -85,8 +85,8 @@ namespace CollectorCore
 
                         // After exiting the request processing loop -- check if all remaining requests should be disposed
                         //
-                        if ((lastReqStatus & TQueueTaskCompletionStatus.DisposeQueuedRequests) ==
-                            TQueueTaskCompletionStatus.DisposeQueuedRequests)
+                        if ((lastReqStatus & TReqReturnStatus.DisposeQueuedRequests) ==
+                            TReqReturnStatus.DisposeQueuedRequests)
                         {
                             while ((tReq = CurrentTQueueBase.DequeueRequest()) != null)
                             {
@@ -100,7 +100,7 @@ namespace CollectorCore
                         FinishTQueue(CurrentTQueueBase); // Perform any needed cleanup
                         lock (_qController.TQueueControlLock)
                         {
-                            CurrentTQueueBase.Status = TQueueStatus.Idle; // Mark this group as idle
+                            CurrentTQueueBase.Status = TQueueState.Idle; // Mark this group as idle
                             _qController.RequeueTQueueNoLock(CurrentTQueueBase);
                         }
                         CurrentTQueueBase = null;
@@ -136,12 +136,12 @@ namespace CollectorCore
             return true;
         }
 
-        public virtual TQueueTaskCompletionStatus PrepareTQueue(TQueueBase tQueueBase)
+        public virtual TReqReturnStatus PrepareTQueue(TQueueBase tQueueBase)
         {
             throw new NotImplementedException();
         }
 
-        public virtual TQueueTaskCompletionStatus ProcessTargetRequest(TargetRequest tReq)
+        public virtual TReqReturnStatus ProcessTargetRequest(TargetRequest tReq)
         {
             throw new NotImplementedException();
         }

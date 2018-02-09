@@ -13,18 +13,18 @@ namespace CollectorCore
             return new TQueueWorkerCompletion(this); // No worker needed
         }
 
-        public override object GetDestObject(TargetRequest tReq)
-        {
-            return (string) _qObject;
-        }
+        //public override object GetDestObject(TargetRequest tReq)
+        //{
+        //    return (string) _qObject;
+        //}
 
-        public override string GetDestObjectName(TargetRequest tReq)
-        {
-            return _qObject;
-        }
+        //public override string GetDestObjectName(TargetRequest tReq)
+        //{
+        //    return _qObject;
+        //}
 
-        public TQueueControllerCompletion()
-            : base() { }
+        public TQueueControllerCompletion(MonitorControl mc, string name, TQueueSettings tqSettings)
+            : base(mc, name, tqSettings) { }
     }
 
 
@@ -35,19 +35,19 @@ namespace CollectorCore
             return true;
         }
 
-        public override TQueueTaskCompletionStatus PrepareTQueue(TQueueBase tQueueBase)
+        public override TReqReturnStatus PrepareTQueue(TQueueBase tQueueBase)
         {
-            return TQueueTaskCompletionStatus.Success;
+            return TReqReturnStatus.Success;
         }
 
         public override void FinishTQueue(TQueueBase tQueueBase) { }
 
         public override void LogRequestException(TargetRequest tReq) { }
 
-        public override TQueueTaskCompletionStatus ProcessTargetRequest(TargetRequest tReq)
+        public override TReqReturnStatus ProcessTargetRequest(TargetRequest tReq)
         {
             tReq.CompleteRequest(); // Perform final TargetQuery completion tasks
-            return TQueueTaskCompletionStatus.Success;
+            return TReqReturnStatus.Success;
         }
 
         public TQueueWorkerCompletion(TQueueControllerBase tQueueCtl) : base(tQueueCtl) { }

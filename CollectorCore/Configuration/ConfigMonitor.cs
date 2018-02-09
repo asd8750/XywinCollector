@@ -62,37 +62,29 @@ namespace CollectorCore
 
         //  Standard queue names
         //
-        public readonly string QueueNameStandard = "[-Standard-]";
-        public readonly string QueueNameDefault = "[Default]";
-        public readonly string QueueNamePersist = "[Persist]";
-        public readonly string QueueNameCompletion = "[Completion]";
+        //public readonly string StandardQueueName = "[-Standard-]";
+        //public readonly string StandardQueueNameDefault = "[Default]";
+        public readonly string StandardQueueNameTarget = "[Target]";
+        public readonly string StandardQueueNamePersist = "[Persist]";
+        public readonly string StandardQueueNameCompletion = "[Completion]";
 
         //  Default queue threading configuration
         //
         public int DefQueueThreads_Completion = 1; // Number of threads handling the request finalization step
 
-        public struct QueueSettings
-        {
-            public int MaxWorkers;  // Maximum number of worker threads
-            public int MaxIdleTime; // Max worker idle time (sec) before stopping the worker thread
-            public int NextStartDelay;  // Number of seconds to wait before starting another worker thread
-            public int SlowThreads; // Number of threads allowed to run slow requests
-            public bool FastFirst;  // Task dequeue direction 
-            public bool Throttle;   // If true, check memory pressure beore initiating the next task
-            public int MaxRequeueCount;  // Maximum number of times a request can be requeued
-            public TQueueControllerBase NextQueueController; // Reference o the next Queue for requests on this queue
-        }
+        //public struct QueueSettings
+        //{
+        //    public int MaxWorkers;  // Maximum number of worker threads
+        //    public int MaxIdleTime; // Max worker idle time (sec) before stopping the worker thread
+        //    public int NextStartDelay;  // Number of seconds to wait before starting another worker thread
+        //    public int SlowThreads; // Number of threads allowed to run slow requests
+        //    public bool FastFirst;  // Task dequeue direction 
+        //    public bool Throttle;   // If true, check memory pressure beore initiating the next task
+        //    public int MaxRequeueCount;  // Maximum number of times a request can be requeued
+        //    public TQueueControllerBase NextQueueController; // Reference o the next Queue for requests on this queue
+        //}
 
-        public QueueSettings DefQSettings = new QueueSettings()
-        {
-            MaxWorkers = 1, // Default max worker threads
-            MaxIdleTime = 30, // Max idle seconds before extra thread is terminated
-            NextStartDelay = 5, // Wait time in seconds before another thread is started if more work is available
-            SlowThreads = 0, // Number of threads that will handle slow TargetRequests
-            FastFirst = true, // Dequeue order, take from fast queue first
-            Throttle = false, // Is queue eligible to be throttled
-            MaxRequeueCount = 0 // Maximum number of times a request can be requeued for retry
-        };
+        public TQueueSettings DefQSettings = null;
 
         //  Memory management settings
         //
@@ -107,8 +99,19 @@ namespace CollectorCore
         //
         public int MaxOpenAttempts = 3; // Maximum number of attempts to open a connection to a target
 
-        public ConfigMonitor()
+        public ConfigMonitor(MonitorControl mc)
         {
+            DefQSettings = new TQueueSettings
+            (
+                mc,
+                maxWorkers: 1, // Default max worker threads
+                maxIdleTime: 30, // Max idle seconds before extra thread is terminated
+                nextStartDelay: 5, // Wait time in seconds before another thread is started if more work is available
+                slowThreads: 0, // Number of threads that will handle slow TargetRequests
+                fastFirst: true, // Dequeue order, take from fast queue first
+                isThrottled: false, // Is queue eligible to be throttled
+                maxRequeueCount: 0 // Maximum number of times a request can be requeued for retry
+            );
         }
     }
 }

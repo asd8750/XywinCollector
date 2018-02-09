@@ -31,7 +31,7 @@ namespace CollectorCore
     public class TQueueWorkerTarget : TQueueWorkerBase
     {
 
-        public override TQueueTaskCompletionStatus PrepareTQueue(TQueueBase tQueueBase)
+        public override TReqReturnStatus PrepareTQueue(TQueueBase tQueueBase)
         {
             TargetBase currentTarget = (TargetBase) tQueueBase.DestinationObj;
 
@@ -41,12 +41,12 @@ namespace CollectorCore
             if (!currentTarget.IsOpen)
             {
                 if (currentTarget.OpenFailures < _qController.MC.MConfig.MaxOpenAttempts)
-                    return TQueueTaskCompletionStatus.Failure;
+                    return TReqReturnStatus.Failure;
                 currentTarget.IsTargetUnreachable = true;
-                return TQueueTaskCompletionStatus.DisposeQueuedRequests | TQueueTaskCompletionStatus.Failure;
+                return TReqReturnStatus.DisposeQueuedRequests | TReqReturnStatus.Failure;
             }
 
-            return TQueueTaskCompletionStatus.Success;
+            return TReqReturnStatus.Success;
         }
 
         public override void FinishTQueue(TQueueBase tQueueBase)
@@ -64,21 +64,21 @@ namespace CollectorCore
             return currentTarget.IsOpen;
         }
 
-        public override TQueueTaskCompletionStatus ProcessTargetRequest(TargetRequest tReq) 
+        public override TReqReturnStatus ProcessTargetRequest(TargetRequest tReq) 
         {
-            TQueueTaskCompletionStatus finalStatus; // = TQueueTaskCompletionStatus.Failure;
+            TReqReturnStatus finalStatus; // = TReqReturnStatus.Failure;
 
             try
             {
                 tReq.Target.ExecuteTargetRequest(tReq); // Allow the provider specific Target code to execute the data query
-                finalStatus = TQueueTaskCompletionStatus.Success;
+                finalStatus = TReqReturnStatus.Success;
             }
 
             catch (Exception ex)
             {
                 tReq.CaughtException = ex; // Capture the exception details
                 tReq.Target.LastException = ex;
-                finalStatus = TQueueTaskCompletionStatus.Failure;
+                finalStatus = TReqReturnStatus.Failure;
             }
                   
             return finalStatus;

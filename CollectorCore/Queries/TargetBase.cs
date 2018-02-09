@@ -143,7 +143,7 @@ namespace CollectorCore
         }
 
 
-        public virtual TQueueTaskCompletionStatus Open()
+        public virtual TReqReturnStatus Open()
         {
             DateTime openStart = DateTime.Now;
             DateTime openEnd = DateTime.Parse("1900-01-01");
@@ -189,13 +189,13 @@ namespace CollectorCore
             }
 
             return (IsOpen)
-                ? TQueueTaskCompletionStatus.Success
-                : (TQueueTaskCompletionStatus.Failure |
-                   ((IsTargetUnreachable) ? TQueueTaskCompletionStatus.DisposeQueuedRequests : 0));
+                ? TReqReturnStatus.Success
+                : (TReqReturnStatus.Failure |
+                   ((IsTargetUnreachable) ? TReqReturnStatus.DisposeQueuedRequests : 0));
         }
 
 
-        public virtual TQueueTaskCompletionStatus ExecuteTargetRequest(TargetRequest tReq)
+        public virtual TReqReturnStatus ExecuteTargetRequest(TargetRequest tReq)
         {
             throw new NotImplementedException();
         }

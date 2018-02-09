@@ -214,12 +214,12 @@ namespace CollectorCore
         {
             if (destTQueueBase.RequestCount > 0)
             {
-                if (destTQueueBase.Status == TQueueStatus.Idle)
+                if (destTQueueBase.Status == TQueueState.Idle)
                 {
                     if (TQueueNames.Contains(destTQueueBase.Name))
                         throw new ApplicationException(
                             string.Format("RequeueTQueueNoLock: TQueueNames already contains '{0}'", destTQueueBase.Name));
-                    destTQueueBase.Status = TQueueStatus.Queued;
+                    destTQueueBase.Status = TQueueState.Queued;
                     TQueueNames.Enqueue(destTQueueBase.Name);
                 }
             }
@@ -249,7 +249,7 @@ namespace CollectorCore
                     if (ExistingTQueues.ContainsKey(queueObjName)) // Does the TQueue exist?
                     {
                         queueBaseWithWork = ExistingTQueues[queueObjName];
-                        queueBaseWithWork.Status = TQueueStatus.Running; // Mark the queue as "running"
+                        queueBaseWithWork.Status = TQueueState.Running; // Mark the queue as "running"
                     }
                     else
                         throw new ApplicationException(string.Format("ExistingTQueues does not contain enqueued: '{0}'", queueObjName));

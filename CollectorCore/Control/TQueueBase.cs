@@ -3,6 +3,15 @@ using System.Collections.Concurrent;
 
 namespace CollectorCore
 {
+
+    public enum TQueueState
+    {
+        Idle = 0,  // No TargetRequests queued
+        Queued = 1,  // TargetRequests queued and waiting for processing
+        Running = 2  // Currently being processed
+    }
+
+
     /// <summary>
     /// The TQueueBase holds the pending TargetRequests that have been queued for the destined "target" object.
     /// TQueueBase uses a simple ConcurrentQueue object to handleTargetRequesr queuing and dequeuing.  This base class
@@ -14,7 +23,7 @@ namespace CollectorCore
         //
         public string QueueName { get; protected set; }
 
-        public TQueueStatus Status = TQueueStatus.Idle;
+        public TQueueState Status = TQueueState.Idle;
 
         protected TQueueControllerBase Controller;  // Reference to our TQueueController object
         protected object TQueueLock = new object();   // TQueue lock object
