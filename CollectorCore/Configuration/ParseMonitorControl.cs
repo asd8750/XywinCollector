@@ -429,8 +429,12 @@ namespace CollectorCore
                                            ),
 
                                            controllerTypeName: GetXmlAttr(sch,
-                                               "qType",
+                                               "controller",
                                                "UnknownQControllerType"),
+
+                                           workerTypeName: GetXmlAttr(sch,
+                                               "worker",
+                                               "UnknownWorkerType"),
 
                                            tqSettings: new TQueueSettings(_mc,
 
@@ -495,9 +499,9 @@ namespace CollectorCore
                                                            "name",
                                                            string.Format("SCH_{0:000}", idx)
                                                        )).Settings.IsThrottled.ToString())
-
                                                )
                                            )
+
                                        )
                                    }).ToDictionary(
                                    sch => sch.Name,

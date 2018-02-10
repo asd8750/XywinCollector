@@ -32,13 +32,17 @@
     <!-- <repository providerName="SQLServer" server="PBG1SQL01V335\DBA_120_V335" database="FSSqlServerStatusV3" /> -->
 
     <queues>
-      <queue name="[Default]" maxThreads="1" throttle="true" />
-			<queue name="[Persist]" maxThreads="1" throttle="false" />
-      <queue name="WmiQueue" maxThreads="1"  throttle="true" />
-      <queue name="ConnectivityQueue" maxThreads="1"  />
-      <requestPath name="[Default]" >
-        <step queue="[Target]" />
-        <step queue="[Persist]" />
+      <queue name="TargetSQL" controller="PriorityTU" worker="SQL" maxThreads="1" throttle="true" />
+      <queue name="TargetWMI" controller="PriorityTU" worker="WMI" maxThreads="1"  throttle="true" />
+      <queue name="HealthSQL" controller="FIFO" worker="HealthSQL" maxThreads="1"  />
+			<queue name="Persist" controller="FIFO" worker="PersistSQL" maxThreads="1" throttle="false" />
+      <requestPath name="SQL" >
+        <step queue="TargetSQL" />
+        <step queue="Persist" />
+      </requestPath>
+      <requestPath name="WMI" >
+        <step queue="TargetWMI" />
+        <step queue="Persist" />
       </requestPath>
     </queues>
     
@@ -240,7 +244,7 @@
     </queryGroup>
   </queryGroups>
  
-	<tasks  maxConcurrentTasks="1" maxConcurrentTaskUnits="1">
+	<tasks  maxConcurrentTasks="1" maxConcurrentTaskUnits="1"  requestPath="SQL">
 
     <task name="DBBackup"
 			  infoList="ActiveInstances7"
@@ -254,7 +258,7 @@
     <task name="DBInfoWmi"
 			  infoList="ActiveServers1"
         queryGroup="WMI"
-        queue="WmiQueue"
+        requestPath="WMI"
 			  enabled="true" >
       <work schedule="Daily"  phase="Configure" queue="WmiQueue" />
     </task>

@@ -50,48 +50,44 @@ namespace CollectorCore
     /// </summary>
     public class TQueueControllerBase
     {
+        //  Informational and configuration properties
+        //
         public MonitorControl MC { get; set; }
 
         public string Name { get; protected set; } // Name of this queue controller
-        //public TQueueControllerBase NextStageQueue { get; set; }
-        //public string NextTQueueName { get; protected set; } // string name of the queue that will received finished work
-
-        protected object TQueueControlLock = new object();
-        public bool StopAllWorkers = false;
-
-        //public Type WorkerType = null;
-
-        //
-        //  Threading and throttling properties
-        //
-
         public TQueueSettings Settings = null; // new ConfigMonitor.QueueSettings();
 
-        public DateTime LastWorkerStartTime = DateTime.Parse("2000-01-01"); // When the last worker was started, used for next thread delay
+        //  Execution properties
+        //
+        protected object TQueueControlLock = new object();
 
+        public bool StopAllWorkers = false;
+        public DateTime LastWorkerStartTime = DateTime.Parse("2000-01-01"); // When the last worker was started, used for next thread delay
         public readonly ConcurrentDictionary<int, TQueueWorkerBase> ActiveWorkerList = new ConcurrentDictionary<int, TQueueWorkerBase>();
 
         //
         //  Queues and lists
         //
 
-        //public readonly ConcurrentDictionary<string, TQueueBase> ExistingTQueues = new ConcurrentDictionary<string, TQueueBase>(StringComparer.CurrentCultureIgnoreCase);
-        //public readonly ConcurrentQueue<string> TQueueNames = new ConcurrentQueue<string>();
 
 
+        //
+        //  Static Methods
+        //
         public static TQueueControllerBase CreateQueueController(MonitorControl mc, string name, int maxThreads,
-                                                                 int maxIdleTime, int nextStartDelay, int slowThreads, int maxRequeue, string qType, bool isThrottled, string nextQueueName = "")
+                                                                 int maxIdleTime, int nextStartDelay, int slowThreads,
+                                                                 int maxRequeue, string qType, bool isThrottled, string nextQueueName = "")
         {
             return null;
         }
 
-        public static TQueueControllerBase CreateQueueController(MonitorControl mc, string name, string controllerTypeName, TQueueSettings tqSettings)
-            //{
-            //    return null;
-            //}
 
-            //public static TQueueControllerBase CreateQueueController(MonitorControl mc, string name, int maxThreads,
-            //                                                             int maxIdleTime, int nextStartDelay, int slowThreads, int maxRequeue, string qType, bool isThrottled, string nextQueueName = "")
+        public static TQueueControllerBase CreateQueueController(MonitorControl mc,
+                                                                 string name,
+                                                                 string controllerTypeName,
+                                                                 string workerTypeName,
+                                                                 TQueueSettings tqSettings)
+
         {
             TQueueControllerBase newController = null;
 
@@ -116,26 +112,13 @@ namespace CollectorCore
                     (TQueueControllerBase)
                     Activator.CreateInstance(tQueueControllerType,
                         new object[]{ mc, name, tqSettings });
-                //newController.MC = mc;
-                //newController.Name = name;
                 mc.DefinedQueueControllers.Add(name, newController);
             }
             else
             {
-                throw new ApplicationException(string.Format("Queue Controller: {0} already exists",
+                throw new ApplicationException(string.Format("TQueueControllerBase: '{0}' already exists",
                     name));
             }
-
-            //  Now initialize the new controller object
-            //
-            //newController.Settings.MaxWorkers = (maxThreads < 1) ? 1 : maxThreads; // Save supplied max worker count
-            //newController.Settings.MaxIdleTime = (maxIdleTime < 0) ? 0 : maxIdleTime;
-            //newController.Settings.NextStartDelay = (nextStartDelay < 0) ? 0 : nextStartDelay;
-            //newController.Settings.SlowThreads = (slowThreads < maxThreads) ? slowThreads : maxThreads - 1;
-            //newController.Settings.IsThrottled = isThrottled;
-            //newController.Settings.MaxRequeueCount = maxRequeue;
-
-            //newController.NextTQueueName = nextQueueName; // Set the next queue step
 
             return newController;
         }
@@ -149,40 +132,12 @@ namespace CollectorCore
         }
 
 
-        //
-        //  Request processing implementation specific Methods
-        //
-        //public virtual string ShortTypeName()
-        //{
-        //    if (GetType().Name.Equals("TQueueControllerBase", StringComparison.InvariantCultureIgnoreCase))
-        //        return "[Base]";
-        //    if (GetType().Name.StartsWith("TQueueController", StringComparison.InvariantCultureIgnoreCase))
-        //        return GetType().Name.Replace("TQueueController", "");
-        //    return GetType().Name;
-        //}
+
 
         public virtual TQueueWorkerBase GetNewWorkerInstance()
         {
             throw new ApplicationException("TQueueControllerBase:GetNewWorkerInstance not implemented.");
         }
-
-        //
-        //  Queued Object Information
-        //
-        //  Return the queued object (Overridden by all derived classes)
-        //
-        //public virtual object GetDestObject(TargetRequest tReq)
-        //{
-        //    throw new ApplicationException("TQueueControllerBase:GetDestObject not implemented.");
-        //}
-
-        ////
-        ////  Return the string name of the object (Overridden by all derived classes)
-        ////
-        //public virtual string GetDestObjectName(TargetRequest tReq)
-        //{
-        //    throw new ApplicationException("TQueueControllerBase:GetDestObjectName not implemented.");
-        //}
 
 
         // ==================================================================================================
