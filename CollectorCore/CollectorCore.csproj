@@ -60,6 +60,7 @@
     <Compile Include="Configuration\ConfigQueryGroup.cs" />
     <Compile Include="Configuration\ParseConfig.cs" />
     <Compile Include="Configuration\ParseInfoList.cs" />
+    <Compile Include="Configuration\ParseQueues.cs" />
     <Compile Include="Configuration\ParseStandardQueries.cs" />
     <Compile Include="Control\TaskScheduler.cs" />
     <Compile Include="Control\TaskRunner.cs" />
