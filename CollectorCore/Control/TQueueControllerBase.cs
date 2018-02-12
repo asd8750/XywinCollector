@@ -5,18 +5,7 @@ using System.Threading;
 namespace CollectorCore
 {
 
-    [Flags]
-    public enum TReqReturnStatus
-    {
-        Success = 0x00,
-        Failure = 0x01,
-        StopLoop = 0x02,
-        RequeueRequest = 0x04,
-        DisposeQueuedRequests = 0x08
-    }
-
-
-    public class TQueueSettings
+    public class TQueueControllerSettings
     {
         public int MaxWorkers { get; set; } // Maximum number of worker threads
         public int MaxIdleTime { get; set; } // Max worker idle time (sec) before stopping the worker thread
@@ -25,22 +14,34 @@ namespace CollectorCore
         public bool FastFirst { get; set; } // Task dequeue direction 
         public bool IsThrottled { get; set; } // If true, check memory pressure beore initiating the next task
         public int MaxRequeueCount { get; set; } // Maximum number of times a request can be requeued
+        public string NextQueueName { get; set; }
+        public TQueueControllerBase NextQueueController = null; // Reference o the next Queue for requests on this queue
 
-        public string NextQueueName { get; }
-        //public TQueueControllerBase NextQueueController; // Reference o the next Queue for requests on this queue
-
-        public TQueueSettings(MonitorControl mc, bool? isThrottled = null, bool? fastFirst = null, int? maxWorkers = null, int? maxIdleTime = null,
-                              int? nextStartDelay = null, int? slowThreads = null, int? maxRequeueCount = null, string nextQueueName = "")
+        public TQueueControllerSettings(MonitorControl mc, bool? isThrottled = null, bool? fastFirst = null,
+                                        int? maxWorkers = null, int? maxIdleTime = null,
+                                        int? nextStartDelay = null, int? slowThreads = null,
+                                        int? maxRequeueCount = null)
         {
-            FastFirst = fastFirst ?? mc.MConfig.DefQSettings.FastFirst;
-            IsThrottled = isThrottled ?? mc.MConfig.DefQSettings.IsThrottled;
-            MaxWorkers = (maxWorkers == null) ? mc.MConfig.DefQSettings.MaxWorkers : ((maxWorkers < 1) ? 1 : (int) maxWorkers);
-            MaxIdleTime = (maxIdleTime == null) ? mc.MConfig.DefQSettings.MaxIdleTime : ((maxIdleTime < 1) ? 1 : (int) maxIdleTime);
-            NextStartDelay = (nextStartDelay == null) ? mc.MConfig.DefQSettings.NextStartDelay : ((nextStartDelay < 1) ? 1 : (int) nextStartDelay);
-            SlowThreads = (slowThreads == null) ? mc.MConfig.DefQSettings.SlowThreads : ((slowThreads < 1) ? 1 : (int) slowThreads);
-            MaxRequeueCount = (maxRequeueCount == null) ? mc.MConfig.DefQSettings.MaxRequeueCount : ((maxRequeueCount < 1) ? 1 : (int) maxRequeueCount);
-            NextQueueName = (string.IsNullOrEmpty(nextQueueName)) ? mc.MConfig.StandardQueueNameCompletion : nextQueueName;
+            FastFirst = fastFirst ?? mc.MConfig.DefQCSettings.FastFirst;
+            IsThrottled = isThrottled ?? mc.MConfig.DefQCSettings.IsThrottled;
+            MaxWorkers = (maxWorkers == null) ? mc.MConfig.DefQCSettings.MaxWorkers : ((maxWorkers < 1) ? 1 : (int) maxWorkers);
+            MaxIdleTime = (maxIdleTime == null) ? mc.MConfig.DefQCSettings.MaxIdleTime : ((maxIdleTime < 1) ? 1 : (int) maxIdleTime);
+            NextStartDelay = (nextStartDelay == null) ? mc.MConfig.DefQCSettings.NextStartDelay : ((nextStartDelay < 1) ? 1 : (int) nextStartDelay);
+            SlowThreads = (slowThreads == null) ? mc.MConfig.DefQCSettings.SlowThreads : ((slowThreads < 1) ? 1 : (int) slowThreads);
+            MaxRequeueCount = (maxRequeueCount == null) ? mc.MConfig.DefQCSettings.MaxRequeueCount : ((maxRequeueCount < 1) ? 1 : (int) maxRequeueCount);
+            //NextQueueName = (string.IsNullOrEmpty(nextQueueName)) ? mc.MConfig.StandardQueueNameCompletion : nextQueueName;
         }
+    }
+
+
+    [Flags]
+    public enum TReqReturnStatus
+    {
+        Success = 0x00,
+        Failure = 0x01,
+        StopLoop = 0x02,
+        RequeueRequest = 0x04,
+        DisposeQueuedRequests = 0x08
     }
 
 
@@ -55,7 +56,10 @@ namespace CollectorCore
         public MonitorControl MC { get; set; }
 
         public string Name { get; protected set; } // Name of this queue controller
-        public TQueueSettings Settings = null; // new ConfigMonitor.QueueSettings();
+        public string WorkerTypeName { get; protected set; } // Name of TQueueWorker class That will process the queued requests
+        public string NextQueueName { get; protected set; } // Name of the next queue in the path
+
+        public TQueueControllerSettings Settings = null; // new ConfigMonitor.QueueSettings();
 
         //  Execution properties
         //
@@ -71,23 +75,14 @@ namespace CollectorCore
 
 
 
-        //
-        //  Static Methods
-        //
-        public static TQueueControllerBase CreateQueueController(MonitorControl mc, string name, int maxThreads,
-                                                                 int maxIdleTime, int nextStartDelay, int slowThreads,
-                                                                 int maxRequeue, string qType, bool isThrottled, string nextQueueName = "")
-        {
-            return null;
-        }
 
 
         public static TQueueControllerBase CreateQueueController(MonitorControl mc,
                                                                  string name,
                                                                  string controllerTypeName,
                                                                  string workerTypeName,
-                                                                 TQueueSettings tqSettings)
-
+                                                                 string nextQueueName,
+                                                                 TQueueControllerSettings tqSettings)
         {
             TQueueControllerBase newController = null;
 
@@ -96,7 +91,7 @@ namespace CollectorCore
             if (!mc.DefinedQueueControllers.TryGetValue(name, out newController))
             {
                 //  Build the name of the new 
-                string tqFullControllerClassName = string.Format("{0}{1}", "CollectorCore.TQueueController.", controllerTypeName);
+                string tqFullControllerClassName = string.Format("{0}{1}", "CollectorCore.TQueueController", controllerTypeName);
                 Type tQueueControllerType = System.Type.GetType(tqFullControllerClassName);
                 if (tQueueControllerType == null)
                 {
@@ -111,7 +106,7 @@ namespace CollectorCore
                 newController =
                     (TQueueControllerBase)
                     Activator.CreateInstance(tQueueControllerType,
-                        new object[]{ mc, name, tqSettings });
+                        new object[]{ mc, name, workerTypeName, nextQueueName, tqSettings });
                 mc.DefinedQueueControllers.Add(name, newController);
             }
             else
@@ -124,14 +119,12 @@ namespace CollectorCore
         }
 
 
-        public static TQueueControllerBase GetExistingController(MonitorControl mc, string qName)
-        {
-            if (mc.DefinedQueueControllers.ContainsKey(qName))
-                return mc.DefinedQueueControllers[qName]; // Return existing queue controller reference
-            return mc.DefinedQueueControllers["[-Standard-]"]; // Return reference to the standard queue definition
-        }
-
-
+        //public static TQueueControllerBase GetExistingController(MonitorControl mc, string qName)
+        //{
+        //    if (mc.DefinedQueueControllers.ContainsKey(qName))
+        //        return mc.DefinedQueueControllers[qName]; // Return existing queue controller reference
+        //    return mc.DefinedQueueControllers["[-Standard-]"]; // Return reference to the standard queue definition
+        //}
 
 
         public virtual TQueueWorkerBase GetNewWorkerInstance()
@@ -271,10 +264,12 @@ namespace CollectorCore
         //
         //  Constructors
         // 
-        protected TQueueControllerBase(MonitorControl mc, string name, TQueueSettings tqSettings)
+        protected TQueueControllerBase(MonitorControl mc, string name, string workerTypeName, string nextQueueName, TQueueControllerSettings tqSettings)
         {
             MC = mc;
             Name = name;
+            WorkerTypeName = workerTypeName;
+            NextQueueName = nextQueueName;
             Settings = tqSettings;
         }
 

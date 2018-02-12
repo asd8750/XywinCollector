@@ -21,8 +21,8 @@ namespace CollectorCore
 
         public TargetQueryPersistScope DefQueryScope = TargetQueryPersistScope.Site;
         public TaskPhase DefQueryPhase = TaskPhase.CollectObservations;
-        public string DefQueryTablePrefix = "";
-        public string DefQueryTableList = "";
+        //public string DefQueryTablePrefix = "";
+        //public string DefQueryTableList = "";
 
         public string PathStandardQueries = "";
 
@@ -49,8 +49,6 @@ namespace CollectorCore
         //public ALCredential RepoCredentials = new ALCredential(ALCredentialType.ADPassThrough); // Default to AD pass through
         //public int RepoCommandTimeout = 180; // Standard repository command timeout in seconds
 
-        //public int DefMaxRequeue = 0;  // Default maximum number of requeues for a normal queue is zero
-        public int DefMaxRequeue_Repository = 1;  // Max number of times a repository request is requeued
 
         //  Scheduler timer settings
         //
@@ -64,27 +62,18 @@ namespace CollectorCore
         //
         //public readonly string StandardQueueName = "[-Standard-]";
         //public readonly string StandardQueueNameDefault = "[Default]";
-        public readonly string StandardQueueNameTarget = "[Target]";
-        public readonly string StandardQueueNamePersist = "[Persist]";
-        public readonly string StandardQueueNameCompletion = "[Completion]";
+        //public readonly string StandardQueueNameTarget = "[Target]";
+        //public readonly string StandardQueueNamePersist = "[Persist]";
+        //public readonly string StandardQueueNameCompletion = "[Completion]";
 
         //  Default queue threading configuration
         //
-        public int DefQueueThreads_Completion = 1; // Number of threads handling the request finalization step
+        //public int DefQueueThreads_Completion = 1; // Number of threads handling the request finalization step
+        //public int DefMaxRequeue = 0;  // Default maximum number of requeues for a normal queue is zero
+        //public int DefMaxRequeue_Repository = 1;  // Max number of times a repository request is requeued
 
-        //public struct QueueSettings
-        //{
-        //    public int MaxWorkers;  // Maximum number of worker threads
-        //    public int MaxIdleTime; // Max worker idle time (sec) before stopping the worker thread
-        //    public int NextStartDelay;  // Number of seconds to wait before starting another worker thread
-        //    public int SlowThreads; // Number of threads allowed to run slow requests
-        //    public bool FastFirst;  // Task dequeue direction 
-        //    public bool Throttle;   // If true, check memory pressure beore initiating the next task
-        //    public int MaxRequeueCount;  // Maximum number of times a request can be requeued
-        //    public TQueueControllerBase NextQueueController; // Reference o the next Queue for requests on this queue
-        //}
 
-        public TQueueSettings DefQSettings = null;
+        public TQueueControllerSettings DefQCSettings = null;
 
         //  Memory management settings
         //
@@ -101,17 +90,17 @@ namespace CollectorCore
 
         public ConfigMonitor(MonitorControl mc)
         {
-            DefQSettings = new TQueueSettings
-            (
-                mc,
-                maxWorkers: 1, // Default max worker threads
-                maxIdleTime: 30, // Max idle seconds before extra thread is terminated
-                nextStartDelay: 5, // Wait time in seconds before another thread is started if more work is available
-                slowThreads: 0, // Number of threads that will handle slow TargetRequests
-                fastFirst: true, // Dequeue order, take from fast queue first
-                isThrottled: false, // Is queue eligible to be throttled
-                maxRequeueCount: 0 // Maximum number of times a request can be requeued for retry
-            );
+            //DefQCSettings = new TQueueControllerSettings
+            //(
+            //    mc,
+            //    maxWorkers: 1, // Default max worker threads
+            //    maxIdleTime: 30, // Max idle seconds before extra thread is terminated
+            //    nextStartDelay: 5, // Wait time in seconds before another thread is started if more work is available
+            //    slowThreads: 0, // Number of threads that will handle slow TargetRequests
+            //    fastFirst: true, // Dequeue order, take from fast queue first
+            //    isThrottled: false, // Is queue eligible to be throttled
+            //    maxRequeueCount: 0 // Maximum number of times a request can be requeued for retry
+            //);
         }
     }
 }

@@ -23,7 +23,7 @@ namespace CollectorCore
         //    return _qObject;
         //}
 
-        public TQueueControllerCompletion(MonitorControl mc, string name, TQueueSettings tqSettings)
+        public TQueueControllerCompletion(MonitorControl mc, string name, TQueueControllerSettings tqSettings)
             : base(mc, name, tqSettings) { }
     }
 

@@ -32,17 +32,15 @@
     <!-- <repository providerName="SQLServer" server="PBG1SQL01V335\DBA_120_V335" database="FSSqlServerStatusV3" /> -->
 
     <queues>
-      <queue name="TargetSQL" controller="PriorityTU" worker="SQL" maxThreads="1" throttle="true" />
-      <queue name="TargetWMI" controller="PriorityTU" worker="WMI" maxThreads="1"  throttle="true" />
-      <queue name="HealthSQL" controller="FIFO" worker="HealthSQL" maxThreads="1"  />
-			<queue name="Persist" controller="FIFO" worker="PersistSQL" maxThreads="1" throttle="false" />
-      <requestPath name="SQL" >
-        <step queue="TargetSQL" />
+      <queue name="Target" controller="PriorityTU" worker="Target" maxThreads="1" throttle="true" />
+      <queue name="HealthSQL" controller="FIFO" worker="Target" maxThreads="1"  />
+			<queue name="Persist" controller="FIFO" worker="Persist" maxThreads="1" throttle="false" />
+      <requestPath name="Target" >
+        <step queue="Target" />
         <step queue="Persist" />
       </requestPath>
-      <requestPath name="WMI" >
-        <step queue="TargetWMI" />
-        <step queue="Persist" />
+      <requestPath name="Health" >
+        <step queue="Health" />
       </requestPath>
     </queues>
     
