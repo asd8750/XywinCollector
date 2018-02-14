@@ -105,6 +105,10 @@ namespace CollectorCore
                                                "requeue",
                                                _mc.MConfig.DefQCSettings.MaxRequeueCount),
 
+                                           fastFirst: GetXmlBoolAttr(sch,
+                                               "fastFirst",
+                                               _mc.MConfig.DefQCSettings.FastFirst),
+
                                            isThrottled: GetXmlBoolAttr(sch,
                                                "throttle",
                                                _mc.MConfig.DefQCSettings.IsThrottled)
