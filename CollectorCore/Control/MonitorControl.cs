@@ -63,11 +63,11 @@ namespace CollectorCore
 
         //  Queues
         //
-        public Dictionary<string, TQueueControllerBase> DefinedQueueControllers = new Dictionary<string, TQueueControllerBase>();
+        //public Dictionary<string, TQueueControllerBase> DefinedQueueControllers = new Dictionary<string, TQueueControllerBase>();
         //public TQueueControllerBase WorkQueueStandard = null;
         //public TQueueControllerBase WorkQueueDefault = null;
-        public TQueueControllerBase WorkQueueTarget = null;
-        public TQueueControllerBase WorkQueuePersist = null;
+        //public TQueueControllerBase WorkQueueTarget = null;
+        //public TQueueControllerBase WorkQueuePersist = null;
         public TQueueControllerBase WorkQueueCompletion = null;
 
         //
@@ -122,6 +122,12 @@ namespace CollectorCore
 
         // List of data queries used as input to some queries
         public Dictionary<string, ConfigInfoList> DefinedInfoLists = new Dictionary<string, ConfigInfoList>(StringComparer.CurrentCultureIgnoreCase);
+
+
+        //  Queue structures
+        //
+        public Dictionary<string, TQueueControllerBase> DefinedQueueControllers = new Dictionary<string, TQueueControllerBase>();
+        public Dictionary<string, List<string>> DefinedRequestPath = new Dictionary<string, List<string>>();
 
         //
         //  Cache

@@ -58,16 +58,15 @@ namespace CollectorCore
             //  Parse standard work queue config.
             //  If the queue already exists, the new values will override the existing values
             //
-            Dictionary<string, TQueueControllerBase> parsedControllers;
 
             if (xGlobal.Element("queues") != null)
             {
-                parsedControllers =
+                _mc.DefinedQueueControllers =
                     (Dictionary<string, TQueueControllerBase>)
                     xGlobal.Element("queues").Elements("queue")
                            .Select
                            (
-                               (sch, idx) => new {
+                               (sch, idx) => new{
                                    Name = GetXmlStrAttr(sch,
                                        "name",
                                        string.Format("SCH_{0:000}", idx)
@@ -121,25 +120,24 @@ namespace CollectorCore
                            );
             }
 
-
             //
             //  Parse the requestPath XML that define the queue path requests will follow
             //
-            Dictionary<string, List<string>> parsedRequest;
+
             if (xGlobal.Element("queues") != null)
             {
-                parsedRequest =
+                _mc.DefinedRequestPath =
                     (Dictionary<string, List<string>>)
-                xGlobal.Element("queues").Elements("requestPath")
-                       .Select
-                       (
-                           (rqp, idx) => new{
-                               Name = GetXmlStrAttr(rqp, "name", string.Format("RQSTP_{0:000}", idx)),
+                    xGlobal.Element("queues").Elements("requestPath")
+                           .Select
+                           (
+                               (rqp, idx) => new{
+                                   Name = GetXmlStrAttr(rqp, "name", string.Format("RQSTP_{0:000}", idx)),
 
-                               Steps = (List<string>) rqp.Elements("step").Select(
+                                   Steps = (List<string>) rqp.Elements("step").Select(
                                        (stp) => GetXmlStrAttr(stp, "step", "UnknownStep").ToList())
-                           }
-                       ).ToDictionary(k => k.Name, v => v.Steps); 
+                               }
+                           ).ToDictionary(k => k.Name, v => v.Steps);
             }
 
 

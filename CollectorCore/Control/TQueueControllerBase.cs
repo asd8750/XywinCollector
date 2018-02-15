@@ -14,8 +14,6 @@ namespace CollectorCore
         public bool FastFirst { get; set; } // Task dequeue direction 
         public bool IsThrottled { get; set; } // If true, check memory pressure beore initiating the next task
         public int MaxRequeueCount { get; set; } // Maximum number of times a request can be requeued
-        public string NextQueueName { get; set; }
-        public TQueueControllerBase NextQueueController = null; // Reference o the next Queue for requests on this queue
 
         public TQueueControllerSettings(MonitorControl mc, bool? isThrottled = null, bool? fastFirst = null,
                                         int? maxWorkers = null, int? maxIdleTime = null,
@@ -59,6 +57,7 @@ namespace CollectorCore
         public string WorkerTypeName { get; protected set; } // Name of TQueueWorker class That will process the queued requests
         public string NextQueueName { get; protected set; } // Name of the next queue in the path
 
+        public TQueueControllerBase NextQueueController { get; set; } // Reference o the next Queue for requests on this queue
         public TQueueControllerSettings Settings = null; // new ConfigMonitor.QueueSettings();
 
         //  Execution properties
@@ -151,15 +150,15 @@ namespace CollectorCore
         //
         public void SendRequestToNextStage(TargetRequest tReq)
         {
-            if (NextStageQueue == null)
-                throw new ApplicationException("TQueueControllerBase: No destination queue defined after this queue stage");
-            NextStageQueue.EnqueueRequest(tReq);
+            if (NextQueueController == null)
+                throw new ApplicationException("TQueueControllerBase: No destination QueueControler defined after this queue stage");
+            NextQueueController.EnqueueRequest(tReq);
         }
 
         //
         //  Pass the TargetRequest directly to the Completion queue for disposal and cleanup
         //
-        public virtual void RequestCompletion(TargetRequest tReq)
+        public virtual void SendRequestToCompletion(TargetRequest tReq)
         {
             MC.WorkQueueCompletion.EnqueueRequest(tReq); // Place this request on the completion queue
         }
