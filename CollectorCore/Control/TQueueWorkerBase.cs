@@ -16,7 +16,7 @@ namespace CollectorCore
         protected TQueueControllerBase _qController = null; // Reference to the controlling worker pool
         protected TQueueBase CurrentTQueueBase = null;
         public DateTime LastRequestTime = DateTime.Now; // Time when the last request was processed
-
+ 
         //  Queue worker methods
         //
         public void ProcessQueuedWork()

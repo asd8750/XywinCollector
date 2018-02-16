@@ -127,7 +127,7 @@ namespace CollectorCore
             if (xGlobal.Element("queues") != null)
             {
                 _mc.DefinedRequestPath =
-                    (Dictionary<string, List<string>>)
+                    (Dictionary<string, List<KeyValuePair<string, TQueueControllerBase>>>)
                     xGlobal.Element("queues").Elements("requestPath")
                            .Select
                            (
@@ -137,9 +137,17 @@ namespace CollectorCore
                                    Steps = (List<string>) rqp.Elements("step").Select(
                                        (stp) => GetXmlStrAttr(stp, "step", "UnknownStep").ToList())
                                }
-                           ).ToDictionary(k => k.Name, v => v.Steps);
+                           ).ToDictionary(k => k.Name,
+                               k => k.Steps.Select((st) =>
+                                                       {
+                                                       TQueueControllerBase _tqcb_ = null;
+                                                       _mc.DefinedQueueControllers.TryGetValue(st, out _tqcb_);
+                                                       if (_tqcb_ == null)
+                                                           _mc.AddErrorMsg(string.Format("Unknown TQueueController [{0}] in RequestPath [{1}]", st, k.Name));
+                                                       return new KeyValuePair<string, TQueueControllerBase>(st, _tqcb_);
+                                                       }
+                               ).ToList());
             }
-
 
             //
             //  Make sure all referenced queues are defined

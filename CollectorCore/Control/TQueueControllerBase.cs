@@ -64,6 +64,9 @@ namespace CollectorCore
         //
         protected object TQueueControlLock = new object();
 
+        private TQueueRequestPath _tqRequestPath = null; // Reference to the TQueueRequestPath list
+        private int _tqRequestPathIndex = -1; // 0-based position of this TQueueController in the containing TQueueRequestPath list
+
         public bool StopAllWorkers = false;
         public DateTime LastWorkerStartTime = DateTime.Parse("2000-01-01"); // When the last worker was started, used for next thread delay
         public readonly ConcurrentDictionary<int, TQueueWorkerBase> ActiveWorkerList = new ConcurrentDictionary<int, TQueueWorkerBase>();
@@ -73,9 +76,10 @@ namespace CollectorCore
         //
 
 
-
-
-
+        
+        //
+        //  Static Object Factory
+        //
         public static TQueueControllerBase CreateQueueController(MonitorControl mc,
                                                                  string name,
                                                                  string controllerTypeName,
@@ -131,7 +135,6 @@ namespace CollectorCore
             throw new ApplicationException("TQueueControllerBase:GetNewWorkerInstance not implemented.");
         }
 
-
         // ==================================================================================================
         //  
         //  TargetRequest queue management methods
@@ -140,6 +143,13 @@ namespace CollectorCore
         //  
         //  Enqueue the supplied TargetRequest to the proper TQueue for processing
         //
+
+        public void SetRequestPathStep(TQueueRequestPath tqReqPath, int pathStep)
+        {
+            _tqRequestPath = tqReqPath;  // Reference to the containing TQueueRequestPath
+            _tqRequestPathIndex = pathStep; // Our position in the TQueueRequestPath list
+        }
+
         public virtual void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
         {
             throw new NotImplementedException();
@@ -150,9 +160,7 @@ namespace CollectorCore
         //
         public void SendRequestToNextStage(TargetRequest tReq)
         {
-            if (NextQueueController == null)
-                throw new ApplicationException("TQueueControllerBase: No destination QueueControler defined after this queue stage");
-            NextQueueController.EnqueueRequest(tReq);
+            _tqRequestPath.SubmitRequest(tReq, _tqRequestPathIndex + 1); // Send to the next TQueueController in the list after the current one
         }
 
         //
@@ -160,7 +168,7 @@ namespace CollectorCore
         //
         public virtual void SendRequestToCompletion(TargetRequest tReq)
         {
-            MC.WorkQueueCompletion.EnqueueRequest(tReq); // Place this request on the completion queue
+            _tqRequestPath.SubmitRequest(tReq, 999999); // A rediculously high path index will send the tRq=eq ti the completion queue
         }
 
 
