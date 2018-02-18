@@ -5,6 +5,22 @@ using System.Xml.Linq;
 
 namespace CollectorCore
 {
+
+    public class RequestPath
+    {
+        public string Name;
+        public bool IsDefaultPath = false;
+        public List <KeyValuePair<string, TQueueControllerBase>> RequestSteps = new List<KeyValuePair<string, TQueueControllerBase>>();
+
+        public RequestPath (string name, bool isDefaultPath, List<KeyValuePair<string, TQueueControllerBase>> requestSteps)
+        {
+            Name = name;
+            IsDefaultPath = isDefaultPath;
+            RequestSteps = requestSteps;
+        }
+    }
+
+
     public partial class ParseConfig
     {
 
@@ -71,6 +87,7 @@ namespace CollectorCore
                                        "name",
                                        string.Format("SCH_{0:000}", idx)
                                    ),
+
                                    QCntrlr = TQueueControllerBase.CreateQueueController(
                                        mc: _mc,
 
@@ -127,18 +144,20 @@ namespace CollectorCore
             if (xGlobal.Element("queues") != null)
             {
                 _mc.DefinedRequestPath =
-                    (Dictionary<string, List<KeyValuePair<string, TQueueControllerBase>>>)
+                    (Dictionary<string, RequestPath>)
                     xGlobal.Element("queues").Elements("requestPath")
                            .Select
                            (
                                (rqp, idx) => new{
                                    Name = GetXmlStrAttr(rqp, "name", string.Format("RQSTP_{0:000}", idx)),
 
+                                   DefaultPath = GetXmlBoolAttr(rqp, "defaultPath", (idx == 0)),
+
                                    Steps = (List<string>) rqp.Elements("step").Select(
                                        (stp) => GetXmlStrAttr(stp, "step", "UnknownStep").ToList())
                                }
                            ).ToDictionary(k => k.Name,
-                               k => k.Steps.Select((st) =>
+                               k => new RequestPath( k.Name, k.DefaultPath, k.Steps.Select((st) =>
                                                        {
                                                        TQueueControllerBase _tqcb_ = null;
                                                        _mc.DefinedQueueControllers.TryGetValue(st, out _tqcb_);
@@ -146,26 +165,26 @@ namespace CollectorCore
                                                            _mc.AddErrorMsg(string.Format("Unknown TQueueController [{0}] in RequestPath [{1}]", st, k.Name));
                                                        return new KeyValuePair<string, TQueueControllerBase>(st, _tqcb_);
                                                        }
-                               ).ToList());
+                               ).ToList()));
             }
 
             //
             //  Make sure all referenced queues are defined
             //
-            foreach (TQueueControllerBase tQc in _mc.DefinedQueueControllers.Values)
-            {
-                if (!(tQc is TQueueControllerCompletion))
-                {
-                    if (string.IsNullOrEmpty(tQc.NextTQueueName))
-                        throw new ApplicationException(string.Format("No Next Step defined after Queue: {0}",
-                            tQc.Name));
-                    if (!_mc.DefinedQueueControllers.ContainsKey(tQc.NextTQueueName))
-                        throw new ApplicationException(string.Format("Referenced queue '{0}' is not defined",
-                            tQc.NextTQueueName));
-                    tQc.NextStageQueue = _mc.DefinedQueueControllers[tQc.NextTQueueName];
-                    // Setup the actual queue controller reference                                           
-                }
-            }
+            //foreach (TQueueControllerBase tQc in _mc.DefinedQueueControllers.Values)
+            //{
+            //    if (!(tQc is TQueueControllerCompletion))
+            //    {
+            //        if (string.IsNullOrEmpty(tQc.NextTQueueName))
+            //            throw new ApplicationException(string.Format("No Next Step defined after Queue: {0}",
+            //                tQc.Name));
+            //        if (!_mc.DefinedQueueControllers.ContainsKey(tQc.NextTQueueName))
+            //            throw new ApplicationException(string.Format("Referenced queue '{0}' is not defined",
+            //                tQc.NextTQueueName));
+            //        tQc.NextStageQueue = _mc.DefinedQueueControllers[tQc.NextTQueueName];
+            //        // Setup the actual queue controller reference                                           
+            //    }
+            //}
 
         }
     }

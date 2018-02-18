@@ -27,7 +27,6 @@ namespace CollectorCore
             NextStartDelay = (nextStartDelay == null) ? mc.MConfig.DefQCSettings.NextStartDelay : ((nextStartDelay < 1) ? 1 : (int) nextStartDelay);
             SlowThreads = (slowThreads == null) ? mc.MConfig.DefQCSettings.SlowThreads : ((slowThreads < 1) ? 1 : (int) slowThreads);
             MaxRequeueCount = (maxRequeueCount == null) ? mc.MConfig.DefQCSettings.MaxRequeueCount : ((maxRequeueCount < 1) ? 1 : (int) maxRequeueCount);
-            //NextQueueName = (string.IsNullOrEmpty(nextQueueName)) ? mc.MConfig.StandardQueueNameCompletion : nextQueueName;
         }
     }
 
@@ -55,7 +54,6 @@ namespace CollectorCore
 
         public string Name { get; protected set; } // Name of this queue controller
         public string WorkerTypeName { get; protected set; } // Name of TQueueWorker class That will process the queued requests
-        public string NextQueueName { get; protected set; } // Name of the next queue in the path
 
         public TQueueControllerBase NextQueueController { get; set; } // Reference o the next Queue for requests on this queue
         public TQueueControllerSettings Settings = null; // new ConfigMonitor.QueueSettings();
@@ -70,12 +68,6 @@ namespace CollectorCore
         public bool StopAllWorkers = false;
         public DateTime LastWorkerStartTime = DateTime.Parse("2000-01-01"); // When the last worker was started, used for next thread delay
         public readonly ConcurrentDictionary<int, TQueueWorkerBase> ActiveWorkerList = new ConcurrentDictionary<int, TQueueWorkerBase>();
-
-        //
-        //  Queues and lists
-        //
-
-
         
         //
         //  Static Object Factory
@@ -84,7 +76,6 @@ namespace CollectorCore
                                                                  string name,
                                                                  string controllerTypeName,
                                                                  string workerTypeName,
-                                                                 string nextQueueName,
                                                                  TQueueControllerSettings tqSettings)
         {
             TQueueControllerBase newController = null;
@@ -109,7 +100,7 @@ namespace CollectorCore
                 newController =
                     (TQueueControllerBase)
                     Activator.CreateInstance(tQueueControllerType,
-                        new object[]{ mc, name, workerTypeName, nextQueueName, tqSettings });
+                        new object[]{ mc, name, workerTypeName, tqSettings });
                 mc.DefinedQueueControllers.Add(name, newController);
             }
             else
@@ -137,22 +128,14 @@ namespace CollectorCore
 
         // ==================================================================================================
         //  
-        //  TargetRequest queue management methods
-        //
+        //  RequestPath related methods
+        //  
         // ==================================================================================================
         //  
-        //  Enqueue the supplied TargetRequest to the proper TQueue for processing
-        //
-
         public void SetRequestPathStep(TQueueRequestPath tqReqPath, int pathStep)
         {
             _tqRequestPath = tqReqPath;  // Reference to the containing TQueueRequestPath
             _tqRequestPathIndex = pathStep; // Our position in the TQueueRequestPath list
-        }
-
-        public virtual void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
-        {
-            throw new NotImplementedException();
         }
 
         //
@@ -171,6 +154,19 @@ namespace CollectorCore
             _tqRequestPath.SubmitRequest(tReq, 999999); // A rediculously high path index will send the tRq=eq ti the completion queue
         }
 
+
+        // ==================================================================================================
+        //  
+        //  TargetRequest queue management methods
+        //
+        // ==================================================================================================
+        //  
+        //  Enqueue the supplied TargetRequest to the proper TQueue for processing
+        //
+        public virtual void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
+        {
+            throw new NotImplementedException();
+        }
 
         // ==================================================================================================
         //  
@@ -271,12 +267,11 @@ namespace CollectorCore
         //
         //  Constructors
         // 
-        protected TQueueControllerBase(MonitorControl mc, string name, string workerTypeName, string nextQueueName, TQueueControllerSettings tqSettings)
+        protected TQueueControllerBase(MonitorControl mc, string name, string workerTypeName, TQueueControllerSettings tqSettings)
         {
             MC = mc;
             Name = name;
             WorkerTypeName = workerTypeName;
-            NextQueueName = nextQueueName;
             Settings = tqSettings;
         }
 

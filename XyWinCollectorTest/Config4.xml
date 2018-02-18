@@ -35,7 +35,7 @@
       <queue name="Target" controller="PriorityTU" worker="Target" maxThreads="1" throttle="true" />
       <queue name="HealthSQL" controller="FIFO" worker="Target" maxThreads="1"  />
 			<queue name="Persist" controller="FIFO" worker="Persist" maxThreads="1" throttle="false" />
-      <requestPath name="Target" >
+      <requestPath name="Target" defaultPath >
         <step queue="Target" />
         <step queue="Persist" />
       </requestPath>

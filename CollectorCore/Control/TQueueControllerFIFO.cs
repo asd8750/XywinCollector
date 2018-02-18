@@ -11,152 +11,11 @@ namespace CollectorCore
     /// When work is queued for a specific target, a worker object is instantiated.  The worker will take the next TQueue with queued requests 
     /// and process them.
     /// </summary>
-    public class TQueueControllerOld : TQueueControllerBase
+    public class TQueueControllerFIFO : TQueueControllerBase
     {
-        //public string Name { get; protected set; } // Name of this queue controller
-        //public MonitorControl MC { get; set; }
-
-        //public Type WorkerType = null;
-
-        ////
-        ////  Threading and throttling properties
-        ////
-        //public bool StopAllWorkers = false;
-
-        //public DateTime LastWorkerStartTime = DateTime.Parse("2000-01-01"); // When the last worker was started, used for next thread delay
-
-        //public int MaxWorkers { get; protected set; } // Maximum number of worker threads
-        //public int MaxIdleTime { get; protected set; } // Max worker idle time (sec) before stopping the worker thread
-        //public int NextStartDelay { get; protected set; } // Number of seconds to wait before starting another worker thread
-        //public int SlowThreads { get; protected set; } // Number of threads allowed to run slow requests
-        //public bool FastFirst { get; protected set; } // Task dequeue direction 
-        //public bool Throttle { get; protected set; } // If true, check memory pressure beore initiating the next task
-        //public int MaxRequeueCount { get; protected set; } // Maximum number of times a request can be requeued
-
-        //public readonly ConcurrentDictionary<int, TQueueWorkerBase> ActiveWorkerList = new ConcurrentDictionary<int, TQueueWorkerBase>();
-
-        //
-        //  Queues and lists
-        //
-        //public object TQueueControlLock = new object();
-
-        //public readonly ConcurrentDictionary<string, TQueueBase> ExistingTQueues = new ConcurrentDictionary<string, TQueueBase>(StringComparer.CurrentCultureIgnoreCase);
         private readonly ConcurrentQueue<TargetRequest> _requestQueue = new ConcurrentQueue<TargetRequest>();
 
-        //public string NextTQueueName { get; protected set; } // string name of the queue that will received finished work
-        //public TQueueControllerBase NextStageQueue { get; set; }
-
-        ///// <summary>
-        ///// Create a new instance of a TQueueControllerBase derived class
-        ///// </summary>
-        ///// <param name="mc"></param>
-        ///// <param name="name"></param>
-        ///// <param name="maxThreads"></param>
-        ///// <param name="maxIdleTime"></param>
-        ///// <param name="nextStartDelay"></param>
-        ///// <param name="slowThreads"></param>
-        ///// <param name="maxRequeue"></param>
-        ///// <param name="qType"></param>
-        ///// <param name="throttleSpeed"></param>
-        ///// <param name="nextQueueName"></param>
-        ///// <returns></returns>
-        //public static TQueueControllerBase CreateQueueController(MonitorControl mc, string name, int maxThreads,
-        //                                                         int maxIdleTime, int nextStartDelay, int slowThreads, int maxRequeue, string qType, bool throttleSpeed, string nextQueueName = "")
-        //{
-        //    TQueueControllerBase qCntrl = null;
-
-        //    //  If a queue controller has already been created, use it.  Else create a new instance
-        //    //
-        //    if (!mc.DefinedQueueControllers.TryGetValue(name, out qCntrl))
-        //    {
-        //        //  Build the name of the new 
-        //        string tqcName = string.Format("{0}{1}", "CollectorCore.TQueueController", qType);
-        //        Type tQueueControllerType = System.Type.GetType(tqcName);
-        //        if (tQueueControllerType == null)
-        //        {
-        //            tqcName = qType; // Try using just the supplied rolename
-        //            tQueueControllerType = System.Type.GetType(tqcName);
-        //            if (tQueueControllerType == null)
-        //            {
-        //                throw new ApplicationException(string.Format("Cannot find TQueueControllerBase class: {0}",
-        //                    tqcName));
-        //            }
-        //        }
-        //        qCntrl =
-        //            (TQueueControllerBase)
-        //            Activator.CreateInstance(tQueueControllerType,
-        //                new object[]{ });
-        //        qCntrl.MC = mc;
-        //        qCntrl.Name = name;
-        //        mc.DefinedQueueControllers.Add(name, qCntrl);
-        //    }
-        //    else
-        //    {
-        //        if (qCntrl.ShortTypeName() != qType)
-        //            throw new ApplicationException(string.Format("Cannot change TQueueControllerBase type: '{0}' -> '{1}'",
-        //                qCntrl.ShortTypeName(),
-        //                qType));
-        //    }
-
-        //    //  Now initialize the new controller object
-        //    //
-        //    qCntrl.MaxWorkers = (maxThreads < 1) ? 1 : maxThreads; // Save supplied max worker count
-        //    qCntrl.MaxIdleTime = (maxIdleTime < 0) ? 0 : maxIdleTime;
-        //    qCntrl.NextStartDelay = (nextStartDelay < 0) ? 0 : nextStartDelay;
-        //    qCntrl.SlowThreads = (slowThreads < maxThreads) ? slowThreads : maxThreads - 1;
-        //    qCntrl.Throttle = throttleSpeed;
-        //    qCntrl.MaxRequeueCount = maxRequeue;
-
-        //    qCntrl.NextTQueueName = nextQueueName; // Set the next queue step
-
-        //    return qCntrl;
-        //}
-
-
-        //public static TQueueControllerBase GetExistingController(MonitorControl mc, string qName)
-        //{
-        //    if (mc.DefinedQueueControllers.ContainsKey(qName))
-        //        return mc.DefinedQueueControllers[qName]; // Return existing queue controller reference
-        //    return mc.DefinedQueueControllers["[-Standard-]"]; // Return reference to the standard queue definition
-        //}
-
-
-        //
-        //  Request processing implementation specific Methods
-        //
-        //public virtual string ShortTypeName()
-        //{
-        //    if (GetType().Name.Equals("TQueueControllerBase", StringComparison.InvariantCultureIgnoreCase))
-        //        return "[Base]";
-        //    if (GetType().Name.StartsWith("TQueueController", StringComparison.InvariantCultureIgnoreCase))
-        //        return GetType().Name.Replace("TQueueController", "");
-        //    return GetType().Name;
-        //}
-
-        //public virtual TQueueWorkerBase GetNewWorkerInstance()
-        //{
-        //    throw new ApplicationException("TQueueControllerBase:GetNewWorkerInstance not implemented.");
-        //}
-
-        //
-        //  Queued Object Information
-        //
-        //  Return the queued object (Overridden by all derived classes)
-        //
-        //public virtual object GetDestObject(TargetRequest tReq)
-        //{
-        //    throw new ApplicationException("TQueueControllerBase:GetDestObject not implemented.");
-        //}
-
-        //
-        //  Return the string name of the object (Overridden by all derived classes)
-        //
-        //public virtual string GetDestObjectName(TargetRequest tReq)
-        //{
-        //    throw new ApplicationException("TQueueControllerBase:GetDestObjectName not implemented.");
-        //}
-
-
+  
         // ==================================================================================================
         //  
         //  TargetRequest queue management methods
@@ -306,7 +165,8 @@ namespace CollectorCore
         //
         //  Constructors
         // 
-        public TQueueControllerOld(MonitorControl mc) : base (mc)
+        public TQueueControllerFIFO(MonitorControl mc, string name, string workerTypeName, TQueueControllerSettings tqSettings) : 
+            base (mc, name, workerTypeName, tqSettings)
         {
           
         }
