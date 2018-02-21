@@ -272,6 +272,10 @@ namespace CollectorCore
                     }
                 }
 
+
+                //
+                //  =============== Q U E U E S ===============================================================================
+                //
                 ParseQueues(xGlobal);   // Parse the QUEUE configuration
 
 

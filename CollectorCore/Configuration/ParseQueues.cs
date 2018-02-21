@@ -105,7 +105,6 @@ namespace CollectorCore
             //
             //  Parse the requestPath XML that define the queue path requests will follow
             //
-
             if (xGlobal.Element("queues") != null)
             {
                 _mc.DefinedRequestPath =
@@ -113,10 +112,10 @@ namespace CollectorCore
                     xGlobal.Element("queues").Elements("requestPath")
                            .Select
                            (
-                               (rqp, idx) => new{
-                                   Name = GetXmlStrAttr(rqp, "name", string.Format("RQSTP_{0:000}", idx)),
+                               (rqp, ridx) => new{
+                                   Name = GetXmlStrAttr(rqp, "name", string.Format("RQSTP_{0:000}", ridx)),
 
-                                   DefaultPath = GetXmlBoolAttr(rqp, "defaultPath", (idx == 0)),
+                                   DefaultPath = GetXmlBoolAttr(rqp, "defaultPath", (ridx == 0)),
 
                                    Steps = (List<string>) rqp.Elements("step").Select(
                                        (stp) => GetXmlStrAttr(stp, "step", "UnknownStep").ToList())
@@ -124,13 +123,13 @@ namespace CollectorCore
                            ).ToDictionary(k => k.Name,
                                k => new RequestPath(k.Name,
                                    k.DefaultPath,
-                                   k.Steps.Select((st) =>
+                                   k.Steps.Select((stp, sidx) =>
                                                       {
                                                       TQueueControllerBase _tqcb_ = null;
-                                                      _mc.DefinedQueueControllers.TryGetValue(st, out _tqcb_);
+                                                      _mc.DefinedQueueControllers.TryGetValue(stp, out _tqcb_);
                                                       if (_tqcb_ == null)
-                                                          _mc.AddErrorMsg(string.Format("Unknown TQueueController [{0}] in RequestPath [{1}]", st, k.Name));
-                                                      return new KeyValuePair<string, TQueueControllerBase>(st, _tqcb_);
+                                                          _mc.AddErrorMsg(string.Format("Unknown TQueueController [{0}] in RequestPath [{1}]", stp, k.Name));
+                                                      return new KeyValuePair<string, TQueueControllerBase>(stp, _tqcb_);
                                                       }
                                    ).ToList()));
             }
