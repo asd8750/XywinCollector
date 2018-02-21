@@ -43,4 +43,17 @@ namespace CollectorCore
             PathControllers.Add(mc.WorkQueueCompletion); // Pre-populate with the last step, Completion
         }
     }
+
+
+
+    public class RequestPathStep
+    {
+        public TQueueControllerBase TQStepController { get; private set; }
+
+        public int StepIndex { get; private set; }
+
+        public RequestPathStep()
+        { }
+    }
+
 }

@@ -29,13 +29,13 @@ namespace CollectorCore
             //
             //  Single statement macro functions
             //
-            int? GetXmlIntAttr(XElement xEle, string aName, int? defVal) =>
+            int? GetXmlIntAttr(XElement xEle, string aName, int? defVal = null) =>
                 ((xEle.Attribute(aName) != null) ? int.Parse(xEle.Attribute(aName).Value) : defVal);
 
-            bool GetXmlBoolAttr(XElement xEle, string aName, bool defVal) =>
-                ((xEle.Attribute(aName) != null) ? bool.Parse(xEle.Attribute(aName).Value) : defVal);
+            bool GetXmlBoolAttr(XElement xEle, string aName, bool? defVal = null) =>
+                ((xEle.Attribute(aName) != null) ? bool.Parse(xEle.Attribute(aName).Value) : (bool) defVal);
 
-            string GetXmlStrAttr(XElement xEle, string aName, string defVal) =>
+            string GetXmlStrAttr(XElement xEle, string aName, string defVal = null) =>
                 ((xEle.Attribute(aName) != null) ? xEle.Attribute(aName).Value : defVal);
 
             //
@@ -44,27 +44,14 @@ namespace CollectorCore
             XElement xgSetting = xGlobal.Element("settings");
             XElement xQueue = xgSetting.Element("queue");
             _mc.MConfig.DefQCSettings = new TQueueControllerSettings(_mc, // Create the initial queuecontroller settings object
-                maxWorkers: GetXmlIntAttr(xQueue,
-                    "maxThreads",
-                    null),
-                maxIdleTime: GetXmlIntAttr(xQueue,
-                    "maxIdleSeconds",
-                    null),
-                nextStartDelay: GetXmlIntAttr(xQueue,
-                    "startNewDelay",
-                    null),
-                slowThreads: GetXmlIntAttr(xQueue,
-                    "slowThreads",
-                    null),
-                maxRequeueCount: GetXmlIntAttr(xQueue,
-                    "requeue",
-                    null),
-                fastFirst: GetXmlBoolAttr(xQueue,
-                    "fastFirst",
-                    false),
-                isThrottled: GetXmlBoolAttr(xQueue,
-                    "throttle",
-                    false));
+                maxWorkers: GetXmlIntAttr(xQueue, "maxThreads", 1),
+                maxIdleTime: GetXmlIntAttr(xQueue, "maxIdleSeconds", 5),
+                nextStartDelay: GetXmlIntAttr(xQueue, "startNewDelay", 5),
+                slowThreads: GetXmlIntAttr(xQueue, "slowThreads", 0),
+                maxRequeueCount: GetXmlIntAttr(xQueue, "requeue", 0),
+                fastFirst: GetXmlBoolAttr(xQueue, "fastFirst", false),
+                isThrottled: GetXmlBoolAttr(xQueue, "throttle", false)
+            );
 
             //
             //  =============== Q U E U E S ===============================================================================
@@ -97,37 +84,15 @@ namespace CollectorCore
 
                                        workerTypeName: GetXmlStrAttr(sch, "worker", "UnknownWorkerType"),
 
-                                       nextQueueName: GetXmlStrAttr(sch, "nextQueueName", ""),
-
                                        tqSettings: new TQueueControllerSettings(_mc,
-
-                                           maxWorkers: GetXmlIntAttr(sch,
-                                               "maxThreads",
-                                               _mc.MConfig.DefQCSettings.MaxWorkers),
-
-                                           nextStartDelay: GetXmlIntAttr(sch,
-                                               "nextStartDelay",
-                                               _mc.MConfig.DefQCSettings.NextStartDelay),
-
-                                           maxIdleTime: GetXmlIntAttr(sch,
-                                               "maxIdleTime",
-                                               _mc.MConfig.DefQCSettings.MaxIdleTime),
-
-                                           slowThreads: GetXmlIntAttr(sch,
-                                               "slowThreads",
-                                               _mc.MConfig.DefQCSettings.SlowThreads),
-
-                                           maxRequeueCount: GetXmlIntAttr(sch,
-                                               "requeue",
-                                               _mc.MConfig.DefQCSettings.MaxRequeueCount),
-
-                                           fastFirst: GetXmlBoolAttr(sch,
-                                               "fastFirst",
-                                               _mc.MConfig.DefQCSettings.FastFirst),
-
-                                           isThrottled: GetXmlBoolAttr(sch,
-                                               "throttle",
-                                               _mc.MConfig.DefQCSettings.IsThrottled)
+                                           maxWorkers: GetXmlIntAttr(sch, "maxThreads"),
+                                           nextStartDelay: GetXmlIntAttr(sch, "nextStartDelay"),
+                                           maxIdleTime: GetXmlIntAttr(sch, "maxIdleTime"),
+                                           slowThreads: GetXmlIntAttr(sch, "slowThreads"),
+                                           maxRequeueCount: GetXmlIntAttr(sch, "requeue"),
+                                           fastFirst: GetXmlBoolAttr(sch, "fastFirst"),
+                                           isThrottled: GetXmlBoolAttr(sch, "throttle"),
+                                           defOpts: _mc.MConfig.DefQCSettings
                                        )
                                    )
                                }).ToDictionary(
@@ -157,34 +122,18 @@ namespace CollectorCore
                                        (stp) => GetXmlStrAttr(stp, "step", "UnknownStep").ToList())
                                }
                            ).ToDictionary(k => k.Name,
-                               k => new RequestPath( k.Name, k.DefaultPath, k.Steps.Select((st) =>
-                                                       {
-                                                       TQueueControllerBase _tqcb_ = null;
-                                                       _mc.DefinedQueueControllers.TryGetValue(st, out _tqcb_);
-                                                       if (_tqcb_ == null)
-                                                           _mc.AddErrorMsg(string.Format("Unknown TQueueController [{0}] in RequestPath [{1}]", st, k.Name));
-                                                       return new KeyValuePair<string, TQueueControllerBase>(st, _tqcb_);
-                                                       }
-                               ).ToList()));
+                               k => new RequestPath(k.Name,
+                                   k.DefaultPath,
+                                   k.Steps.Select((st) =>
+                                                      {
+                                                      TQueueControllerBase _tqcb_ = null;
+                                                      _mc.DefinedQueueControllers.TryGetValue(st, out _tqcb_);
+                                                      if (_tqcb_ == null)
+                                                          _mc.AddErrorMsg(string.Format("Unknown TQueueController [{0}] in RequestPath [{1}]", st, k.Name));
+                                                      return new KeyValuePair<string, TQueueControllerBase>(st, _tqcb_);
+                                                      }
+                                   ).ToList()));
             }
-
-            //
-            //  Make sure all referenced queues are defined
-            //
-            //foreach (TQueueControllerBase tQc in _mc.DefinedQueueControllers.Values)
-            //{
-            //    if (!(tQc is TQueueControllerCompletion))
-            //    {
-            //        if (string.IsNullOrEmpty(tQc.NextTQueueName))
-            //            throw new ApplicationException(string.Format("No Next Step defined after Queue: {0}",
-            //                tQc.Name));
-            //        if (!_mc.DefinedQueueControllers.ContainsKey(tQc.NextTQueueName))
-            //            throw new ApplicationException(string.Format("Referenced queue '{0}' is not defined",
-            //                tQc.NextTQueueName));
-            //        tQc.NextStageQueue = _mc.DefinedQueueControllers[tQc.NextTQueueName];
-            //        // Setup the actual queue controller reference                                           
-            //    }
-            //}
 
         }
     }

@@ -18,15 +18,16 @@ namespace CollectorCore
         public TQueueControllerSettings(MonitorControl mc, bool? isThrottled = null, bool? fastFirst = null,
                                         int? maxWorkers = null, int? maxIdleTime = null,
                                         int? nextStartDelay = null, int? slowThreads = null,
-                                        int? maxRequeueCount = null)
+                                        int? maxRequeueCount = null,
+                                        TQueueControllerSettings defOpts = null)
         {
-            FastFirst = fastFirst ?? mc.MConfig.DefQCSettings.FastFirst;
-            IsThrottled = isThrottled ?? mc.MConfig.DefQCSettings.IsThrottled;
-            MaxWorkers = (maxWorkers == null) ? mc.MConfig.DefQCSettings.MaxWorkers : ((maxWorkers < 1) ? 1 : (int) maxWorkers);
-            MaxIdleTime = (maxIdleTime == null) ? mc.MConfig.DefQCSettings.MaxIdleTime : ((maxIdleTime < 1) ? 1 : (int) maxIdleTime);
-            NextStartDelay = (nextStartDelay == null) ? mc.MConfig.DefQCSettings.NextStartDelay : ((nextStartDelay < 1) ? 1 : (int) nextStartDelay);
-            SlowThreads = (slowThreads == null) ? mc.MConfig.DefQCSettings.SlowThreads : ((slowThreads < 1) ? 1 : (int) slowThreads);
-            MaxRequeueCount = (maxRequeueCount == null) ? mc.MConfig.DefQCSettings.MaxRequeueCount : ((maxRequeueCount < 1) ? 1 : (int) maxRequeueCount);
+            FastFirst = fastFirst ?? (defOpts?.FastFirst ?? false);
+            IsThrottled = isThrottled ?? (defOpts?.IsThrottled ?? false);
+            MaxWorkers = (maxWorkers != null) ? ((maxWorkers < 1) ? 1 : (int) maxWorkers) : (defOpts?.MaxWorkers ?? 1);
+            MaxIdleTime = (maxIdleTime != null) ? ((maxIdleTime < 1) ? 1 : (int)maxIdleTime) : (defOpts?.MaxIdleTime ?? 5);
+            NextStartDelay = (nextStartDelay != null) ? ((nextStartDelay < 1) ? 1 : (int)nextStartDelay) : (defOpts?.NextStartDelay ?? 5);
+            SlowThreads = (slowThreads != null) ? ((slowThreads < 1) ? 1 : (int) slowThreads) : (defOpts?.SlowThreads ?? 0);
+            MaxRequeueCount = (maxRequeueCount != null) ? ((maxRequeueCount < 1) ? 1 : (int) maxRequeueCount) : (defOpts?.MaxRequeueCount ?? 0);
         }
     }
 
