@@ -32,15 +32,15 @@
     <!-- <repository providerName="SQLServer" server="PBG1SQL01V335\DBA_120_V335" database="FSSqlServerStatusV3" /> -->
 
     <queues>
-      <queue name="Target" controller="PriorityTU" worker="Target" maxWorkers="1" throttle="true" />
-      <queue name="HealthSQL" controller="FIFO" worker="Target" maxWorkers="1"  />
-			<queue name="Persist" controller="FIFO" worker="Persist" maxWorkers="1" throttle="false" />
-      <requestPath name="Target" defaultPath >
-        <step queue="Target" />
-        <step queue="Persist" />
+      <!-- <queue name="Target" controller="PriorityTU" worker="Target" maxWorkers="1" throttle="true" /> -->
+      <!-- <queue name="HealthSQL" controller="FIFO" worker="Target" maxWorkers="1"  /> -->
+      <!-- <queue name="Persist" controller="FIFO" worker="Persist" maxWorkers="1" throttle="false" /> -->
+      <requestPath name="Target" defaultPath="true">
+        <step name="Target" controller="PriorityTU" worker="Target" maxWorkers="1" throttle="true" />
+        <step name="Persist" controller="FIFO" worker="Persist" maxWorkers="1" throttle="false" />
       </requestPath>
       <requestPath name="Health" >
-        <step queue="Health" />
+        <step name="HealthSQL" controller="FIFO" worker="Target" maxWorkers="1" />
       </requestPath>
     </queues>
     

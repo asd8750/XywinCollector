@@ -44,20 +44,14 @@ namespace CollectorCore
         {
             Name = name;
             PathControllers = tqSteps;
-            //PathControllers.Add(mc.WorkQueueCompletion); // Pre-populate with the last step, Completion
+
+            //tqSteps.Add(cmplStep); // Add with the last step, Completion
+            for (int idx=0; idx > tqSteps.Count; idx++)
+            {
+                tqSteps[idx].SetRequestPathStep(this, idx);  // Inform the TQueueControllerBase of its position in the step list
+            }
         }
-    }
 
-
-
-    public class RequestPathStep
-    {
-        public TQueueControllerBase TQStepController { get; private set; }
-
-        public int StepIndex { get; private set; }
-
-        public RequestPathStep(TQueueControllerBase qController)
-        { }
     }
 
 }

@@ -70,8 +70,8 @@ namespace CollectorCore
             //
             if (xGlobal.Element("queues") != null)
             {
-               // Dictionary<string, TQueueRequestPath> tqPaths =
-               _mc.DefinedRequestPath =
+                // Dictionary<string, TQueueRequestPath> tqPaths =
+                _mc.DefinedRequestPath =
                     (Dictionary<string, TQueueRequestPath>)
                     xGlobal.Element("queues").Elements("requestPath")
                            .Select
@@ -91,9 +91,10 @@ namespace CollectorCore
                                                workerTypeName: GetXmlStrAttr(stp, "worker", "UnknownWorkerType"),
                                                tqSettings: new TQueueControllerSettings(
                                                    xQueue: stp,
-                                                   defOpts: ((GetXmlStrAttr(stp, "setting") != null) && (tqSettingList.ContainsKey(GetXmlStrAttr(stp, "setting"))))
-                                                        ? tqSettingList[GetXmlStrAttr(stp, "setting")] 
-                                                        : _mc.MConfig.DefQCSettings
+                                                   defOpts: ((GetXmlStrAttr(stp, "setting") != null) &&
+                                                             (tqSettingList.ContainsKey(GetXmlStrAttr(stp, "setting"))))
+                                                       ? tqSettingList[GetXmlStrAttr(stp, "setting")]
+                                                       : _mc.MConfig.DefQCSettings
                                                )
                                            );
 
@@ -102,10 +103,23 @@ namespace CollectorCore
                                    ).ToList()
                                }
 
-                           ).ToDictionary(k => k.Name,
-                               k => new TQueueRequestPath(
-                                   k.Name,
-                                   k.Steps));
+                           ).ToDictionary(
+                               k => k.Name,
+                               k =>
+                                   {
+                                   // Add a completion queue as the last step for every TQueueRequestPath
+                                   //
+                                   List<TQueueControllerBase> _tqList_ = k.Steps;
+                                   _tqList_.Add(TQueueControllerBase.CreateQueueController(
+                                       mc: _mc,
+                                       name: string.Format("{0}_Cmpl", k.Name),
+                                       controllerTypeName: "FIFO",
+                                       workerTypeName: "Completion",
+                                       tqSettings: (tqSettingList.ContainsKey("Completion")) ? tqSettingList["Completion"] : _mc.MConfig.DefQCSettings));
+                                   return new TQueueRequestPath(k.Name, _tqList_);
+                                   }
+                           );
+
             }
 
         }
@@ -114,7 +128,7 @@ namespace CollectorCore
 
 
     /// <summary>
-    /// The TQueueControllerSettings object holds the settings that control actions of the associated TQueueControllerBase object.
+    /// The TQueueControllerSettings object holds the settings that control
     /// </summary>
     public class TQueueControllerSettings
     {
