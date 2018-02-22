@@ -135,12 +135,15 @@ namespace CollectorCore
                 }
 
                 //
-                //  Manage the number of TQueueWorkerBase threads
+                //  Manage the number of TQueueWorkerBase worker threads
                 //
                 State = SchedulerStates.AdjustThreads;
-                foreach (TQueueControllerBase tqc in _mc.DefinedQueueControllers.Values)
+                foreach (string rqPathName in _mc.DefinedRequestPath.Keys)
                 {
-                    tqc.WorkerStartUp(); // Startup another TQueueWorkerBase thread is the conditions are okay
+                    foreach (TQueueControllerBase tqc in _mc.DefinedRequestPath[rqPathName].PathControllers)
+                    {
+                        tqc.WorkerStartUp(); // Startup another TQueueWorkerBase thread is the conditions are okay               
+                    }
                 }
 
                 //

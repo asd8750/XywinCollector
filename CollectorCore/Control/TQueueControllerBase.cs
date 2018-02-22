@@ -26,25 +26,33 @@ namespace CollectorCore
     {
         //  Informational and configuration properties
         //
-        public MonitorControl MC { get; set; }
+        protected MonitorControl _mc { get; set; }
 
         public string Name { get; protected set; } // Name of this queue controller
-        public string WorkerTypeName { get; protected set; } // Name of TQueueWorker class That will process the queued requests
 
         public TQueueControllerBase NextQueueController { get; set; } // Reference o the next Queue for requests on this queue
         public TQueueControllerSettings Settings = null; // new ConfigMonitor.QueueSettings();
 
-        //  Execution properties
+        //  Properties set by SetRequestPathStep method
         //
-        protected object TQueueControlLock = new object();
-
         private TQueueRequestPath _tqRequestPath = null; // Reference to the TQueueRequestPath list
         private int _tqRequestPathIndex = -1; // 0-based position of this TQueueController in the containing TQueueRequestPath list
+
+        //  TQueueWorker properties
+        //
+        protected Type TQueueWorkerType = null;  // Verified Type of the associated worker class
+
+        //  Execution properties
+        //
+        public object TQueueControlLock = new object();
+
 
         public bool StopAllWorkers = false;
         public DateTime LastWorkerStartTime = DateTime.Parse("2000-01-01"); // When the last worker was started, used for next thread delay
         public readonly ConcurrentDictionary<int, TQueueWorkerBase> ActiveWorkerList = new ConcurrentDictionary<int, TQueueWorkerBase>();
+       
         
+        // ======================================================================================
         //
         //  Static Object Factory
         //
@@ -55,6 +63,21 @@ namespace CollectorCore
                                                                  TQueueControllerSettings tqSettings)
         {
             TQueueControllerBase newController = null;
+
+            //  Determine the full class name of the supplied worker class name supplied
+            //
+            string tqFullWorkerClassName = string.Format("{0}{1}", "CollectorCore.TQueueWorker", workerTypeName); // Assume an abbreviated name
+            Type tQueueWorkerType = System.Type.GetType(tqFullWorkerClassName);
+            if (tQueueWorkerType == null)
+            {
+                tqFullWorkerClassName = workerTypeName; // Try using just the supplied worker name, as is
+                tQueueWorkerType = System.Type.GetType(tqFullWorkerClassName);
+                if (tQueueWorkerType == null)
+                {
+                    throw new ApplicationException(string.Format("Cannot find TQueueWorkerBase derived class: {0}",
+                        tqFullWorkerClassName));
+                }
+            }
 
             //  If a queue controller has already been created, use it.  Else create a new instance
             //
@@ -73,24 +96,18 @@ namespace CollectorCore
             newController =
                 (TQueueControllerBase)
                 Activator.CreateInstance(tQueueControllerType,
-                    new object[]{ mc, name, workerTypeName, tqSettings });
+                    new object[]{ mc, name, tQueueWorkerType, tqSettings });
+
+            //  Log this object creation
+            //
+            mc.AddErrorMsg(string.Format("TQueueControllerBase: Created [{0}] Controller:'{1}' Worker:'{2}'",
+                name,
+                tQueueControllerType.FullName,
+                tQueueWorkerType.FullName));
 
             return newController;
         }
 
-
-        //public static TQueueControllerBase GetExistingController(MonitorControl mc, string qName)
-        //{
-        //    if (mc.DefinedQueueControllers.ContainsKey(qName))
-        //        return mc.DefinedQueueControllers[qName]; // Return existing queue controller reference
-        //    return mc.DefinedQueueControllers["[-Standard-]"]; // Return reference to the standard queue definition
-        //}
-
-
-        public virtual TQueueWorkerBase GetNewWorkerInstance()
-        {
-            throw new ApplicationException("TQueueControllerBase:GetNewWorkerInstance not implemented.");
-        }
 
         // ==================================================================================================
         //  
@@ -133,6 +150,13 @@ namespace CollectorCore
         //  TargetRequest queue management methods
         //
         // ==================================================================================================
+
+        //
+        //  Return the number of items still queued on this controller
+        //
+        public virtual int QCount { get => 0; } 
+
+
         //  
         //  Enqueue the supplied TargetRequest to the proper TQueue for processing
         //
@@ -141,53 +165,19 @@ namespace CollectorCore
             throw new NotImplementedException();
         }
 
-        // ==================================================================================================
-        //  
-        //  TQUEUE queue management methods
-        //
-        // ==================================================================================================
-        //
-        //  Requeue the TQueue back to the ControllerQueue for reprocessing all attached TargetRequests
-        //
-        //public void RequeueTQueueNoLock(TQueueBase destTQueueBase)
-        //{
-        //    if (destTQueueBase.RequestCount > 0)
-        //    {
-        //        if (destTQueueBase.Status == TQueueStatus.Idle)
-        //        {
-        //            if (TQueueNames.Contains(destTQueueBase.Name))
-        //                throw new ApplicationException(
-        //                    string.Format("RequeueTQueueNoLock: TQueueNames already contains '{0}'", destTQueueBase.Name));
-        //            destTQueueBase.Status = TQueueStatus.Queued;
-        //            TQueueNames.Enqueue(destTQueueBase.Name);
-        //        }
-        //    }
-        //    else
-        //    {
-        //        TQueueBase tmpTQueueBase;
-        //        if (!ExistingTQueues.TryRemove(destTQueueBase.Name, out tmpTQueueBase))
-        //            throw new ApplicationException(string.Format(
-        //                "TQueue doesn't exist in ExistingTQueues {0}",
-        //                destTQueueBase.Name));
-        //        destTQueueBase.Dispose();
-        //    }
-        //}
-
-        public virtual void RequeueTQueue(TQueueBase srcTQ)
-        {
-            TargetRequest tReq;
-            while ((tReq = srcTQ.DequeueRequest()) != null)
-            {
-                this.EnqueueRequest(tReq);
-            }
-            srcTQ.Dispose();
-        }
-
 
         //
         //  Get the next TQueue that has TargetRequests ready for processing
         //
         public virtual TQueueBase GetNextTQueue()
+        {
+            throw new NotImplementedException();
+        }
+
+
+        //  Return this TQueue back for later processing
+        //
+        public virtual void RequeueTQueue(TQueueBase srcTQ)
         {
             throw new NotImplementedException();
         }
@@ -203,13 +193,17 @@ namespace CollectorCore
             {
                 //  Are the conditions okay for another thread creation?
                 //
-                if ((ExistingTQueues.Count == 0) || (ActiveWorkerList.Count >= Settings.MaxWorkers) ||
+                if ((this.QCount == 0) || (ActiveWorkerList.Count >= Settings.MaxWorkers) ||
                     ((DateTime.Now - LastWorkerStartTime).TotalSeconds < Settings.NextStartDelay))
                     return false;
 
                 //  Start the new worker and add it to the list
                 //
-                TQueueWorkerBase newQWorker = GetNewWorkerInstance();
+                TQueueWorkerBase newQWorker = 
+                    (TQueueWorkerBase)
+                    Activator.CreateInstance(TQueueWorkerType,
+                        new object[] { _mc, this });  // Instantiate a new worker object
+
                 Thread newQWorkerThread = new Thread(newQWorker.ProcessQueuedWork);
                 newQWorkerThread.IsBackground = true;
                 if (!ActiveWorkerList.TryAdd(newQWorker.GetHashCode(),
@@ -240,11 +234,11 @@ namespace CollectorCore
         //
         //  Constructors
         // 
-        protected TQueueControllerBase(MonitorControl mc, string name, string workerTypeName, TQueueControllerSettings tqSettings)
+        protected TQueueControllerBase(MonitorControl mc, string name, Type workerType, TQueueControllerSettings tqSettings)
         {
-            MC = mc;
+            _mc = mc;
             Name = name;
-            WorkerTypeName = workerTypeName;
+            TQueueWorkerType = workerType;
             Settings = tqSettings;
         }
 

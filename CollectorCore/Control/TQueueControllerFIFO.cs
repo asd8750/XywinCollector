@@ -57,7 +57,7 @@ namespace CollectorCore
         //
         public virtual void RequestCompletion(TargetRequest tReq)
         {
-            MC.WorkQueueCompletion.EnqueueRequest(tReq); // Place this request on the completion queue
+            _mc.WorkQueueCompletion.EnqueueRequest(tReq); // Place this request on the completion queue
         }
 
 

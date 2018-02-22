@@ -48,7 +48,7 @@ namespace CollectorCore
         {
             if (RepControl != null)
                 throw new ApplicationException("PrepareTQueue: connRep SqlConnection should be null");
-            RepControl = RepDbControlBase.CreateRepDbControl(_qController.MC, _qController.MC.MConfig.RepoProviderName);
+            RepControl = RepDbControlBase.CreateRepDbControl(_qController._mc, _qController.MC.MConfig.RepoProviderName);
 
             try
             {

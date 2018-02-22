@@ -13,6 +13,7 @@ namespace CollectorCore
     {
         public Thread MyThread = null; // Reference to this worker's thread entry     
 
+        protected MonitorControl _mc;  // reference to the Monitorcontrol instance
         protected TQueueControllerBase _qController = null; // Reference to the controlling worker pool
         protected TQueueBase CurrentTQueueBase = null;
         public DateTime LastRequestTime = DateTime.Now; // Time when the last request was processed
@@ -35,7 +36,7 @@ namespace CollectorCore
                     {
                         TargetRequest tReq = null;
 
-                        if ((_qController.Throttle) && (_qController.MC.MemLimitReached))
+                        if ((_qController.Settings.IsThrottled) && (_mc.MemLimitReached))
                             break; // Exit the loop if throttling is enabled and mem pressure is high
 
                         //  We have a queue with requests
@@ -62,13 +63,13 @@ namespace CollectorCore
                                 }
                                 else if (((lastReqStatus & TReqReturnStatus.RequeueRequest) ==
                                           TReqReturnStatus.RequeueRequest) &&
-                                         (tReq.RequeueCount < _qController.MaxRequeueCount))
+                                         (tReq.RequeueCount < _qController.Settings.MaxRequeueCount))
                                 {
                                     ++tReq.RequeueCount; // Add to the requeue count
                                     CurrentTQueueBase.EnqueueRequest(tReq); // Requeue this request for another try
                                 }
                                 else
-                                    _qController.RequestCompletion(tReq);
+                                    _qController.SendRequestToCompletion(tReq);
                                 tReq = null;
 
 
@@ -76,7 +77,7 @@ namespace CollectorCore
                                     TReqReturnStatus.StopLoop) // StopLoop - Exit the loop if needed
                                     break;
 
-                                if ((_qController.Throttle) && (_qController.MC.MemLimitReached))
+                                if ((_qController.Settings.IsThrottled) && (_mc.MemLimitReached))
                                     break; // Exit the loop if throttling is enabled and mem pressure is high
 
                                 if (!IsTargetOpen()) break;
@@ -90,7 +91,7 @@ namespace CollectorCore
                         {
                             while ((tReq = CurrentTQueueBase.DequeueRequest()) != null)
                             {
-                                _qController.RequestCompletion(tReq);
+                                _qController.SendRequestToCompletion(tReq);
                                 LastRequestTime = DateTime.Now; // We have processed a request
                             }
                         }
@@ -108,11 +109,11 @@ namespace CollectorCore
 
                     //  when there is no work, sleep for a bit if it hasn't been too long since we did work
                     //
-                    lock (_qController.MC.SleepLock)
+                    lock (_mc.SleepLock)
                     {
-                        if (_qController.MC.MemLimitReached) GC.Collect();
-                        Monitor.Wait(_qController.MC.SleepLock);
-                        if ((DateTime.Now - LastRequestTime).TotalSeconds > _qController.MaxIdleTime)
+                        if (_mc.MemLimitReached) GC.Collect();
+                        Monitor.Wait(_mc.SleepLock);
+                        if ((DateTime.Now - LastRequestTime).TotalSeconds > _qController.Settings.MaxIdleTime)
                             if (_qController.ExistingTQueues.Count == 0)
                                 break; // Stop the worker thread if it is idle too long
                     }
@@ -159,8 +160,9 @@ namespace CollectorCore
 
         //  Constructors
         //
-        public TQueueWorkerBase(TQueueControllerBase tQueueCtl)
+        public TQueueWorkerBase(MonitorControl mc, TQueueControllerBase tQueueCtl)
         {
+            _mc = mc;
             _qController = tQueueCtl;
         }
 
