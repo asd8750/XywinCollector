@@ -7,7 +7,7 @@
     <email smtpServer="10.1.0.50" adminAddress="admin@whatever.com" />
 		<settings>
       <provider name="SQLServer" />
-      <queue maxThreads="6" maxIdleSeconds="30" startNewDelay="5" slowThreads="3" fastFirst="true" throttle="false" />
+      <queue maxWorkers="6" maxIdleSeconds="30" nextStartDelay="5" slowThreads="3" fastFirst="true" throttle="false" />
       <resources  maxMemoryMB="2000" />
 			<target  maxOpenAttempts="3" />
       <stdQueries path="C:\Projects\XyWin\XyWinCollector\DataCollector\MirrorCollector\RepositorySQL.xml" />
@@ -32,9 +32,9 @@
     <!-- <repository providerName="SQLServer" server="PBG1SQL01V335\DBA_120_V335" database="FSSqlServerStatusV3" /> -->
 
     <queues>
-      <queue name="Target" controller="PriorityTU" worker="Target" maxThreads="1" throttle="true" />
-      <queue name="HealthSQL" controller="FIFO" worker="Target" maxThreads="1"  />
-			<queue name="Persist" controller="FIFO" worker="Persist" maxThreads="1" throttle="false" />
+      <queue name="Target" controller="PriorityTU" worker="Target" maxWorkers="1" throttle="true" />
+      <queue name="HealthSQL" controller="FIFO" worker="Target" maxWorkers="1"  />
+			<queue name="Persist" controller="FIFO" worker="Persist" maxWorkers="1" throttle="false" />
       <requestPath name="Target" defaultPath >
         <step queue="Target" />
         <step queue="Persist" />

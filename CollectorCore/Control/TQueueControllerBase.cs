@@ -1,35 +1,10 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Threading;
+using System.Xml.Linq;
 
 namespace CollectorCore
 {
-
-    public class TQueueControllerSettings
-    {
-        public int MaxWorkers { get; set; } // Maximum number of worker threads
-        public int MaxIdleTime { get; set; } // Max worker idle time (sec) before stopping the worker thread
-        public int NextStartDelay { get; set; } // Number of seconds to wait before starting another worker thread
-        public int SlowThreads { get; set; } // Number of threads allowed to run slow requests
-        public bool FastFirst { get; set; } // Task dequeue direction 
-        public bool IsThrottled { get; set; } // If true, check memory pressure beore initiating the next task
-        public int MaxRequeueCount { get; set; } // Maximum number of times a request can be requeued
-
-        public TQueueControllerSettings(MonitorControl mc, bool? isThrottled = null, bool? fastFirst = null,
-                                        int? maxWorkers = null, int? maxIdleTime = null,
-                                        int? nextStartDelay = null, int? slowThreads = null,
-                                        int? maxRequeueCount = null,
-                                        TQueueControllerSettings defOpts = null)
-        {
-            FastFirst = fastFirst ?? (defOpts?.FastFirst ?? false);
-            IsThrottled = isThrottled ?? (defOpts?.IsThrottled ?? false);
-            MaxWorkers = (maxWorkers != null) ? ((maxWorkers < 1) ? 1 : (int) maxWorkers) : (defOpts?.MaxWorkers ?? 1);
-            MaxIdleTime = (maxIdleTime != null) ? ((maxIdleTime < 1) ? 1 : (int)maxIdleTime) : (defOpts?.MaxIdleTime ?? 5);
-            NextStartDelay = (nextStartDelay != null) ? ((nextStartDelay < 1) ? 1 : (int)nextStartDelay) : (defOpts?.NextStartDelay ?? 5);
-            SlowThreads = (slowThreads != null) ? ((slowThreads < 1) ? 1 : (int) slowThreads) : (defOpts?.SlowThreads ?? 0);
-            MaxRequeueCount = (maxRequeueCount != null) ? ((maxRequeueCount < 1) ? 1 : (int) maxRequeueCount) : (defOpts?.MaxRequeueCount ?? 0);
-        }
-    }
 
 
     [Flags]

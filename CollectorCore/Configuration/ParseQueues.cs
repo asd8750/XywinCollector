@@ -6,21 +6,6 @@ using System.Xml.Linq;
 namespace CollectorCore
 {
 
-    public class RequestPath
-    {
-        public string Name;
-        public bool IsDefaultPath = false;
-        public List <KeyValuePair<string, TQueueControllerBase>> RequestSteps = new List<KeyValuePair<string, TQueueControllerBase>>();
-
-        public RequestPath (string name, bool isDefaultPath, List<KeyValuePair<string, TQueueControllerBase>> requestSteps)
-        {
-            Name = name;
-            IsDefaultPath = isDefaultPath;
-            RequestSteps = requestSteps;
-        }
-    }
-
-
     public partial class ParseConfig
     {
 
@@ -29,29 +14,21 @@ namespace CollectorCore
             //
             //  Single statement macro functions
             //
-            int? GetXmlIntAttr(XElement xEle, string aName, int? defVal = null) =>
-                ((xEle.Attribute(aName) != null) ? int.Parse(xEle.Attribute(aName).Value) : defVal);
+            int GetXmlIntAttr(XElement xEle, string aName, int? defVal = null) =>
+                ((xEle.Attribute(aName) != null) ? int.Parse(xEle.Attribute(aName).Value) : (int) defVal);
 
             bool GetXmlBoolAttr(XElement xEle, string aName, bool? defVal = null) =>
                 ((xEle.Attribute(aName) != null) ? bool.Parse(xEle.Attribute(aName).Value) : (bool) defVal);
 
             string GetXmlStrAttr(XElement xEle, string aName, string defVal = null) =>
-                ((xEle.Attribute(aName) != null) ? xEle.Attribute(aName).Value : defVal);
+                ((xEle.Attribute(aName) != null) ? xEle.Attribute(aName).Value : (string) defVal);
 
             //
             //  Global queue setting defaults
             //
             XElement xgSetting = xGlobal.Element("settings");
             XElement xQueue = xgSetting.Element("queue");
-            _mc.MConfig.DefQCSettings = new TQueueControllerSettings(_mc, // Create the initial queuecontroller settings object
-                maxWorkers: GetXmlIntAttr(xQueue, "maxThreads", 1),
-                maxIdleTime: GetXmlIntAttr(xQueue, "maxIdleSeconds", 5),
-                nextStartDelay: GetXmlIntAttr(xQueue, "startNewDelay", 5),
-                slowThreads: GetXmlIntAttr(xQueue, "slowThreads", 0),
-                maxRequeueCount: GetXmlIntAttr(xQueue, "requeue", 0),
-                fastFirst: GetXmlBoolAttr(xQueue, "fastFirst", false),
-                isThrottled: GetXmlBoolAttr(xQueue, "throttle", false)
-            );
+            _mc.MConfig.DefQCSettings = new TQueueControllerSettings(xQueue);
 
             //
             //  =============== Q U E U E S ===============================================================================
@@ -62,53 +39,40 @@ namespace CollectorCore
             //  If the queue already exists, the new values will override the existing values
             //
 
+            Dictionary<string, TQueueControllerSettings> tqSettingList = new Dictionary<string, TQueueControllerSettings>();
+
             if (xGlobal.Element("queues") != null)
             {
-                _mc.DefinedQueueControllers =
-                    (Dictionary<string, TQueueControllerBase>)
-                    xGlobal.Element("queues").Elements("queue")
+                tqSettingList =
+                    (Dictionary<string, TQueueControllerSettings>)
+                    xGlobal.Element("queues").Elements("setting")
                            .Select
                            (
-                               (sch, idx) => new{
-                                   Name = GetXmlStrAttr(sch,
+                               (qset, sidx) => new{
+                                   Name = GetXmlStrAttr(qset,
                                        "name",
-                                       string.Format("SCH_{0:000}", idx)
+                                       string.Format("QSET_{0:000}", sidx)
                                    ),
 
-                                   QCntrlr = TQueueControllerBase.CreateQueueController(
-                                       mc: _mc,
-
-                                       name: GetXmlStrAttr(sch, "name", string.Format("SCH_{0:000}", idx)),
-
-                                       controllerTypeName: GetXmlStrAttr(sch, "controller", "UnknownQControllerType"),
-
-                                       workerTypeName: GetXmlStrAttr(sch, "worker", "UnknownWorkerType"),
-
-                                       tqSettings: new TQueueControllerSettings(_mc,
-                                           maxWorkers: GetXmlIntAttr(sch, "maxThreads"),
-                                           nextStartDelay: GetXmlIntAttr(sch, "nextStartDelay"),
-                                           maxIdleTime: GetXmlIntAttr(sch, "maxIdleTime"),
-                                           slowThreads: GetXmlIntAttr(sch, "slowThreads"),
-                                           maxRequeueCount: GetXmlIntAttr(sch, "requeue"),
-                                           fastFirst: GetXmlBoolAttr(sch, "fastFirst"),
-                                           isThrottled: GetXmlBoolAttr(sch, "throttle"),
-                                           defOpts: _mc.MConfig.DefQCSettings
-                                       )
+                                   QSettings = new TQueueControllerSettings(
+                                       xQueue: qset,
+                                       defOpts: _mc.MConfig.DefQCSettings
                                    )
                                }).ToDictionary(
                                sch => sch.Name,
-                               sch => sch.QCntrlr,
+                               sch => sch.QSettings,
                                StringComparer.CurrentCultureIgnoreCase
                            );
             }
+
 
             //
             //  Parse the requestPath XML that define the queue path requests will follow
             //
             if (xGlobal.Element("queues") != null)
             {
-                _mc.DefinedRequestPath =
-                    (Dictionary<string, RequestPath>)
+                Dictionary<string, TQueueRequestPath> tqPaths =
+                    (Dictionary<string, TQueueRequestPath>)
                     xGlobal.Element("queues").Elements("requestPath")
                            .Select
                            (
@@ -117,24 +81,86 @@ namespace CollectorCore
 
                                    DefaultPath = GetXmlBoolAttr(rqp, "defaultPath", (ridx == 0)),
 
-                                   Steps = (List<string>) rqp.Elements("step").Select(
-                                       (stp) => GetXmlStrAttr(stp, "step", "UnknownStep").ToList())
+                                   Steps = (List<TQueueControllerBase>) rqp.Elements("step").Select(
+                                       (stp, sidx) =>
+                                           {
+                                           TQueueControllerBase _tqcb_ = TQueueControllerBase.CreateQueueController(
+                                               mc: _mc,
+                                               name: GetXmlStrAttr(stp, "name", string.Format("SCH_{0:000}", sidx)),
+                                               controllerTypeName: GetXmlStrAttr(stp, "controller", "UnknownQControllerType"),
+                                               workerTypeName: GetXmlStrAttr(stp, "worker", "UnknownWorkerType"),
+                                               tqSettings: new TQueueControllerSettings(
+                                                   xQueue: stp,
+                                                   defOpts: ((GetXmlStrAttr(stp, "setting") != null) && (tqSettingList.ContainsKey(GetXmlStrAttr(stp, "setting"))))
+                                                        ? tqSettingList[GetXmlStrAttr(stp, "setting")] 
+                                                        : _mc.MConfig.DefQCSettings
+                                               )
+                                           );
+
+                                           return _tqcb_;
+                                           }
+                                   ).ToList()
                                }
+
                            ).ToDictionary(k => k.Name,
-                               k => new RequestPath(k.Name,
-                                   k.DefaultPath,
-                                   k.Steps.Select((stp, sidx) =>
-                                                      {
-                                                      TQueueControllerBase _tqcb_ = null;
-                                                      _mc.DefinedQueueControllers.TryGetValue(stp, out _tqcb_);
-                                                      if (_tqcb_ == null)
-                                                          _mc.AddErrorMsg(string.Format("Unknown TQueueController [{0}] in RequestPath [{1}]", stp, k.Name));
-                                                      return new KeyValuePair<string, TQueueControllerBase>(stp, _tqcb_);
-                                                      }
-                                   ).ToList()));
+                               k => new TQueueRequestPath(
+                                   k.Name,
+                                   k.Steps));
             }
 
         }
+
     }
+
+
+    public class TQueueControllerSettings
+    {
+        public int MaxWorkers { get; private set; } // Maximum number of worker threads
+        public int MaxIdleTime { get; private set; } // Max worker idle time (sec) before stopping the worker thread
+        public int NextStartDelay { get; private set; } // Number of seconds to wait before starting another worker thread
+        public int SlowThreads { get; private set; } // Number of threads allowed to run slow requests
+        public bool FastFirst { get; private set; } // Task dequeue direction 
+        public bool IsThrottled { get; private set; } // If true, check memory pressure beore initiating the next task
+        public int MaxRequeueCount { get; private set; } // Maximum number of times a request can be requeued
+
+        //
+        //  Single statement macro functions
+        //
+        int GetXmlIntAttr(XElement xEle, string aName, int? defVal = null) =>
+            ((xEle.Attribute(aName) != null) ? int.Parse(xEle.Attribute(aName).Value) : (int)defVal);
+
+        bool GetXmlBoolAttr(XElement xEle, string aName, bool? defVal = null) =>
+            ((xEle.Attribute(aName) != null) ? bool.Parse(xEle.Attribute(aName).Value) : (bool)defVal);
+
+        //  Constructor
+        //
+        public TQueueControllerSettings(XElement xQueue,
+                                        TQueueControllerSettings defOpts = null,
+                                        bool? isThrottled = null, bool? fastFirst = null,
+                                        int? maxWorkers = null, int? maxIdleTime = null,
+                                        int? nextStartDelay = null, int? slowThreads = null,
+                                        int? maxRequeueCount = null)
+        {
+            FastFirst = GetXmlBoolAttr(xQueue, "fastFirst", fastFirst ?? (defOpts?.FastFirst ?? false));
+            IsThrottled = GetXmlBoolAttr(xQueue, "throttle", isThrottled ?? (defOpts?.IsThrottled ?? false));
+
+            MaxWorkers = GetXmlIntAttr(xQueue,
+                "maxThreads",
+                (maxWorkers != null) ? ((maxWorkers < 1) ? 1 : (int)maxWorkers) : (defOpts?.MaxWorkers ?? 1));
+            MaxIdleTime = GetXmlIntAttr(xQueue,
+                "maxIdleSeconds",
+                (maxIdleTime != null) ? ((maxIdleTime < 1) ? 1 : (int)maxIdleTime) : (defOpts?.MaxIdleTime ?? 5));
+            NextStartDelay = GetXmlIntAttr(xQueue,
+                "nextStartDelay",
+                (nextStartDelay != null) ? ((nextStartDelay < 1) ? 1 : (int)nextStartDelay) : (defOpts?.NextStartDelay ?? 5));
+            SlowThreads = GetXmlIntAttr(xQueue,
+                "slowThreads",
+                (slowThreads != null) ? ((slowThreads < 1) ? 1 : (int)slowThreads) : (defOpts?.SlowThreads ?? 0));
+            MaxRequeueCount = GetXmlIntAttr(xQueue,
+                "requeue",
+                (maxRequeueCount != null) ? ((maxRequeueCount < 1) ? 1 : (int)maxRequeueCount) : (defOpts?.MaxRequeueCount ?? 0));
+        }
+    }
+
 
 }

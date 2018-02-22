@@ -13,6 +13,8 @@ namespace CollectorCore
     {
         //  List of TQueueControllers used at each step of the request path
         //
+        public string Name { get; private set; }
+
         public List<TQueueControllerBase> PathControllers = new List<TQueueControllerBase>();
 
 
@@ -38,9 +40,11 @@ namespace CollectorCore
         //  
         //  Constructor
         //
-        public TQueueRequestPath(MonitorControl mc, string name)
+        public TQueueRequestPath(string name, List<TQueueControllerBase> tqSteps)
         {
-            PathControllers.Add(mc.WorkQueueCompletion); // Pre-populate with the last step, Completion
+            Name = name;
+            PathControllers = tqSteps;
+            //PathControllers.Add(mc.WorkQueueCompletion); // Pre-populate with the last step, Completion
         }
     }
 
@@ -52,7 +56,7 @@ namespace CollectorCore
 
         public int StepIndex { get; private set; }
 
-        public RequestPathStep()
+        public RequestPathStep(TQueueControllerBase qController)
         { }
     }
 
