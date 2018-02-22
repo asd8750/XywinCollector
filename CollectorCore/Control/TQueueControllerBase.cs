@@ -58,32 +58,22 @@ namespace CollectorCore
 
             //  If a queue controller has already been created, use it.  Else create a new instance
             //
-            if (!mc.DefinedQueueControllers.TryGetValue(name, out newController))
+            string tqFullControllerClassName = string.Format("{0}{1}", "CollectorCore.TQueueController", controllerTypeName);
+            Type tQueueControllerType = System.Type.GetType(tqFullControllerClassName);
+            if (tQueueControllerType == null)
             {
-                //  Build the name of the new 
-                string tqFullControllerClassName = string.Format("{0}{1}", "CollectorCore.TQueueController", controllerTypeName);
-                Type tQueueControllerType = System.Type.GetType(tqFullControllerClassName);
+                tqFullControllerClassName = controllerTypeName; // Try using just the supplied rolename
+                tQueueControllerType = System.Type.GetType(tqFullControllerClassName);
                 if (tQueueControllerType == null)
                 {
-                    tqFullControllerClassName = controllerTypeName; // Try using just the supplied rolename
-                    tQueueControllerType = System.Type.GetType(tqFullControllerClassName);
-                    if (tQueueControllerType == null)
-                    {
-                        throw new ApplicationException(string.Format("Cannot find TQueueControllerBase derived class: {0}",
-                            tqFullControllerClassName));
-                    }
+                    throw new ApplicationException(string.Format("Cannot find TQueueControllerBase derived class: {0}",
+                        tqFullControllerClassName));
                 }
-                newController =
-                    (TQueueControllerBase)
-                    Activator.CreateInstance(tQueueControllerType,
-                        new object[]{ mc, name, workerTypeName, tqSettings });
-                mc.DefinedQueueControllers.Add(name, newController);
             }
-            else
-            {
-                throw new ApplicationException(string.Format("TQueueControllerBase: '{0}' already exists",
-                    name));
-            }
+            newController =
+                (TQueueControllerBase)
+                Activator.CreateInstance(tQueueControllerType,
+                    new object[]{ mc, name, workerTypeName, tqSettings });
 
             return newController;
         }
@@ -110,8 +100,15 @@ namespace CollectorCore
         //  
         public void SetRequestPathStep(TQueueRequestPath tqReqPath, int pathStep)
         {
-            _tqRequestPath = tqReqPath;  // Reference to the containing TQueueRequestPath
-            _tqRequestPathIndex = pathStep; // Our position in the TQueueRequestPath list
+            if (_tqRequestPath == null)
+            {
+                _tqRequestPath = tqReqPath; // Reference to the containing TQueueRequestPath
+                _tqRequestPathIndex = pathStep; // Our position in the TQueueRequestPath list
+            }
+            else
+            {
+                throw new ApplicationException("TQueueControllerBase: SetRequestPathStep already called.");
+            }
         }
 
         //

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.Eventing.Reader;
 using System.Linq;
 using System.Text;
 
@@ -14,9 +15,8 @@ namespace CollectorCore
         //  List of TQueueControllers used at each step of the request path
         //
         public string Name { get; private set; }
-
+        public bool IsDefaultPath { get; private set; }
         public List<TQueueControllerBase> PathControllers = new List<TQueueControllerBase>();
-
 
         //  Add this new TQueueController object to this RequestPath
         //
@@ -26,7 +26,6 @@ namespace CollectorCore
             PathControllers.Insert(ourStepIdx, tqCntrl);
             tqCntrl.SetRequestPathStep(this, ourStepIdx);  // Inform this TQueueControllerBase derived object of its path position
         }
-
 
         //  Pass the submitted TargetRequest to the indicated TQueueController in the RequestPath
         //
@@ -40,12 +39,14 @@ namespace CollectorCore
         //  
         //  Constructor
         //
-        public TQueueRequestPath(string name, List<TQueueControllerBase> tqSteps)
+        public TQueueRequestPath(string name, bool isDefaultPath, List<TQueueControllerBase> tqSteps)
         {
+            bool hasDefaultPath = false;
+
             Name = name;
+            IsDefaultPath = isDefaultPath;
             PathControllers = tqSteps;
 
-            //tqSteps.Add(cmplStep); // Add with the last step, Completion
             for (int idx=0; idx > tqSteps.Count; idx++)
             {
                 tqSteps[idx].SetRequestPathStep(this, idx);  // Inform the TQueueControllerBase of its position in the step list

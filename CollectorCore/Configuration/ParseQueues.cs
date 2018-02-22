@@ -39,10 +39,10 @@ namespace CollectorCore
             //  If the queue already exists, the new values will override the existing values
             //
 
-            Dictionary<string, TQueueControllerSettings> tqSettingList = new Dictionary<string, TQueueControllerSettings>(StringComparer.CurrentCultureIgnoreCase);
+            //Dictionary<string, TQueueControllerSettings> tqSettingList = new Dictionary<string, TQueueControllerSettings>(StringComparer.CurrentCultureIgnoreCase);
             if (xGlobal.Element("queues") != null)
             {
-                tqSettingList =
+                _mc.DefQueueSettingList =
                     (Dictionary<string, TQueueControllerSettings>)
                     xGlobal.Element("queues").Elements("setting")
                            .Select
@@ -92,8 +92,8 @@ namespace CollectorCore
                                                tqSettings: new TQueueControllerSettings(
                                                    xQueue: stp,
                                                    defOpts: ((GetXmlStrAttr(stp, "setting") != null) &&
-                                                             (tqSettingList.ContainsKey(GetXmlStrAttr(stp, "setting"))))
-                                                       ? tqSettingList[GetXmlStrAttr(stp, "setting")]
+                                                             (_mc.DefQueueSettingList.ContainsKey(GetXmlStrAttr(stp, "setting"))))
+                                                       ? _mc.DefQueueSettingList[GetXmlStrAttr(stp, "setting")]
                                                        : _mc.MConfig.DefQCSettings
                                                )
                                            );
@@ -115,8 +115,8 @@ namespace CollectorCore
                                        name: string.Format("{0}_Cmpl", k.Name),
                                        controllerTypeName: "FIFO",
                                        workerTypeName: "Completion",
-                                       tqSettings: (tqSettingList.ContainsKey("Completion")) ? tqSettingList["Completion"] : _mc.MConfig.DefQCSettings));
-                                   return new TQueueRequestPath(k.Name, _tqList_);
+                                       tqSettings: (_mc.DefQueueSettingList.ContainsKey("Completion")) ? _mc.DefQueueSettingList["Completion"] : _mc.MConfig.DefQCSettings));
+                                   return new TQueueRequestPath(k.Name, k.DefaultPath, _tqList_);
                                    }
                            );
 
@@ -132,11 +132,15 @@ namespace CollectorCore
     /// </summary>
     public class TQueueControllerSettings
     {
-        private int _maxIdleTime;
-        private int _maxWorkers;
-        private int _nextStartDelay;
-        private int _slowThreads;
-        private int _maxRequeueCount;
+        private int _maxWorkers = 1;    // The private property initialization values can be changed here if you need a different ones.
+        private int _maxIdleTime = 1;
+        private int _nextStartDelay = 1;
+        private int _slowThreads = 0;
+        private int _maxRequeueCount = 0;
+
+        private bool _fastFirst = false;
+        private bool _isThrottled = false;
+
 
         //  Setting properties.  Some have limit checks to prevent out-of-bound entries from being applied.
         //
@@ -146,16 +150,16 @@ namespace CollectorCore
         public int SlowThreads { get => _slowThreads; private set => _slowThreads = (value < 0) ? 0 : value; } // Number of threads allowed to run slow requests
         public int MaxRequeueCount { get => _maxRequeueCount; private set => _maxRequeueCount = (value < 0) ? 0 : value; } // Maximum number of times a request can be requeued
 
-        public bool FastFirst { get; private set; } // Task dequeue direction 
-        public bool IsThrottled { get; private set; } // If true, check memory pressure beore initiating the next task
+        public bool FastFirst { get => _fastFirst; private set => _fastFirst = value; } // Task dequeue direction 
+        public bool IsThrottled { get => _isThrottled; private set => _isThrottled = value; } // If true, check memory pressure beore initiating the next task
 
         //
         //  Single statement macro functions
         //
-        int GetXmlIntAttr(XElement xEle, string aName, int? defVal = null) =>
+        int? GetXmlIntAttr(XElement xEle, string aName, int? defVal = null) =>
             ((xEle.Attribute(aName) != null) ? int.Parse(xEle.Attribute(aName).Value) : (int)defVal);
 
-        bool GetXmlBoolAttr(XElement xEle, string aName, bool? defVal = null) =>
+        bool? GetXmlBoolAttr(XElement xEle, string aName, bool? defVal = null) =>
             ((xEle.Attribute(aName) != null) ? bool.Parse(xEle.Attribute(aName).Value) : (bool)defVal);
 
         //  Constructor
@@ -170,16 +174,27 @@ namespace CollectorCore
             //  Initial setting values:
             //  1) Parse the provided XElement for the attribute names cooresponding to the setting names
             //  2) If no attribute found, refer to values in the supplied "defOpts" TQueueControllerSettings object
-            //  3) Finally, if "defOpts" was not supplied, use the hardcoded default value.
+            //  3) Finally, if "defOpts" was not supplied, use the hardcoded default instantiation value.
             //
-            FastFirst = GetXmlBoolAttr(xQueue, "fastFirst", (defOpts?.FastFirst ?? false));
-            IsThrottled = GetXmlBoolAttr(xQueue, "throttle", (defOpts?.IsThrottled ?? false));
 
-            MaxWorkers = GetXmlIntAttr(xQueue, "maxThreads", (defOpts?.MaxWorkers ?? 1));
-            MaxIdleTime = GetXmlIntAttr(xQueue, "maxIdleSeconds", (defOpts?.MaxIdleTime ?? 1));
-            NextStartDelay = GetXmlIntAttr(xQueue, "nextStartDelay", (defOpts?.NextStartDelay ?? 1));
-            SlowThreads = GetXmlIntAttr(xQueue, "slowThreads",  (defOpts?.SlowThreads ?? 0));
-            MaxRequeueCount = GetXmlIntAttr(xQueue,  "requeue", (defOpts?.MaxRequeueCount ?? 0));
+            //FastFirst = GetXmlBoolAttr(xQueue, "fastFirst", (defOpts?.FastFirst ?? false));
+            //IsThrottled = GetXmlBoolAttr(xQueue, "throttle", (defOpts?.IsThrottled ?? false));
+
+            //MaxWorkers = GetXmlIntAttr(xQueue, "maxThreads", (defOpts?.MaxWorkers ?? 1));
+            //MaxIdleTime = GetXmlIntAttr(xQueue, "maxIdleSeconds", (defOpts?.MaxIdleTime ?? 1));
+            //NextStartDelay = GetXmlIntAttr(xQueue, "nextStartDelay", (defOpts?.NextStartDelay ?? 1));
+            //SlowThreads = GetXmlIntAttr(xQueue, "slowThreads", (defOpts?.SlowThreads ?? 0));
+            //MaxRequeueCount = GetXmlIntAttr(xQueue, "requeue", (defOpts?.MaxRequeueCount ?? 0));
+
+
+            FastFirst = GetXmlBoolAttr(xQueue, "fastFirst") ?? defOpts?.FastFirst ?? FastFirst;
+            IsThrottled = GetXmlBoolAttr(xQueue, "throttle") ?? defOpts?.IsThrottled ?? IsThrottled;
+
+            MaxWorkers = GetXmlIntAttr(xQueue, "maxThreads") ?? defOpts?.MaxWorkers ?? MaxWorkers;
+            MaxIdleTime = GetXmlIntAttr(xQueue, "maxIdleSeconds") ?? defOpts?.MaxIdleTime ?? MaxIdleTime;
+            MaxRequeueCount = GetXmlIntAttr(xQueue, "requeue") ?? defOpts?.MaxRequeueCount ?? MaxRequeueCount;
+            NextStartDelay = GetXmlIntAttr(xQueue, "nextStartDelay") ?? defOpts?.NextStartDelay ?? NextStartDelay;
+            SlowThreads = GetXmlIntAttr(xQueue, "slowThreads") ?? defOpts?.SlowThreads ?? SlowThreads;
         }
     }
 
