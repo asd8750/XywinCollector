@@ -14,10 +14,12 @@ namespace CollectorCore
         public Thread MyThread = null; // Reference to this worker's thread entry     
 
         protected MonitorControl _mc;  // reference to the Monitorcontrol instance
-        protected TQueueControllerBase _qController = null; // Reference to the controlling worker pool
+        private TQueueControllerBase controller = null; // Reference to the controlling worker pool
         protected TQueueBase CurrentTQueueBase = null;
         public DateTime LastRequestTime = DateTime.Now; // Time when the last request was processed
- 
+
+        public TQueueControllerBase Controller { get => controller; protected set => controller = value; }
+
         //  Queue worker methods
         //
         public void ProcessQueuedWork()
@@ -28,7 +30,7 @@ namespace CollectorCore
             try
             {
                 LastRequestTime = DateTime.Now; // Record our startup time
-                while (_qController.StopAllWorkers == false)
+                while (Controller.StopAllWorkers == false)
                 {
                     //  Look for the next TQueue with waiting requests
                     //
@@ -36,12 +38,12 @@ namespace CollectorCore
                     {
                         TargetRequest tReq = null;
 
-                        if ((_qController.Settings.IsThrottled) && (_mc.MemLimitReached))
+                        if ((Controller.Settings.IsThrottled) && (_mc.MemLimitReached))
                             break; // Exit the loop if throttling is enabled and mem pressure is high
 
                         //  We have a queue with requests
                         //
-                        if ((CurrentTQueueBase = _qController.GetNextTQueue()) == null)
+                        if ((CurrentTQueueBase = Controller.GetNextTQueue()) == null)
                             break; // If no queues found with work, then exit this loop  
 
                         LastRequestTime = DateTime.Now; // Mark this step as work accomplished for timing (idle) purposes
@@ -59,17 +61,17 @@ namespace CollectorCore
 
                                 if (lastReqStatus == TReqReturnStatus.Success)
                                 {
-                                    _qController.SendRequestToNextStage(tReq); // Success - Move to the next state
+                                    Controller.SendRequestToNextStage(tReq); // Success - Move to the next state
                                 }
                                 else if (((lastReqStatus & TReqReturnStatus.RequeueRequest) ==
                                           TReqReturnStatus.RequeueRequest) &&
-                                         (tReq.RequeueCount < _qController.Settings.MaxRequeueCount))
+                                         (tReq.RequeueCount < Controller.Settings.MaxRequeueCount))
                                 {
                                     ++tReq.RequeueCount; // Add to the requeue count
                                     CurrentTQueueBase.EnqueueRequest(tReq); // Requeue this request for another try
                                 }
                                 else
-                                    _qController.SendRequestToCompletion(tReq);
+                                    Controller.SendRequestToCompletion(tReq);
                                 tReq = null;
 
 
@@ -77,7 +79,7 @@ namespace CollectorCore
                                     TReqReturnStatus.StopLoop) // StopLoop - Exit the loop if needed
                                     break;
 
-                                if ((_qController.Settings.IsThrottled) && (_mc.MemLimitReached))
+                                if ((Controller.Settings.IsThrottled) && (_mc.MemLimitReached))
                                     break; // Exit the loop if throttling is enabled and mem pressure is high
 
                                 if (!IsTargetOpen()) break;
@@ -91,7 +93,7 @@ namespace CollectorCore
                         {
                             while ((tReq = CurrentTQueueBase.DequeueRequest()) != null)
                             {
-                                _qController.SendRequestToCompletion(tReq);
+                                Controller.SendRequestToCompletion(tReq);
                                 LastRequestTime = DateTime.Now; // We have processed a request
                             }
                         }
@@ -99,10 +101,10 @@ namespace CollectorCore
                         //  Mark the group idle and then try requeuing the group.  That only works if the queued request count > 0
                         //
                         FinishTQueue(CurrentTQueueBase); // Perform any needed cleanup
-                        lock (_qController.TQueueControlLock)
+                        lock (Controller.TQueueControlLock)
                         {
                             CurrentTQueueBase.Status = TQueueState.Idle; // Mark this group as idle
-                            _qController.RequeueTQueueNoLock(CurrentTQueueBase);
+                            Controller.RequeueTQueue(CurrentTQueueBase);
                         }
                         CurrentTQueueBase = null;
                     }
@@ -113,8 +115,8 @@ namespace CollectorCore
                     {
                         if (_mc.MemLimitReached) GC.Collect();
                         Monitor.Wait(_mc.SleepLock);
-                        if ((DateTime.Now - LastRequestTime).TotalSeconds > _qController.Settings.MaxIdleTime)
-                            if (_qController.ExistingTQueues.Count == 0)
+                        if ((DateTime.Now - LastRequestTime).TotalSeconds > Controller.Settings.MaxIdleTime)
+                            if (Controller.QCount == 0)
                                 break; // Stop the worker thread if it is idle too long
                     }
                 }
@@ -124,19 +126,28 @@ namespace CollectorCore
             {
                 //  Shutdown this thread and cleanup - regardless of what happens
                 //
-                _qController.WorkerShutDown(this);
-                _qController = null;
+                Controller.WorkerShutDown(this);
+                Controller = null;
             }
         }
 
 
         //  Implementation specific methods
         //
+        /// <summary>
+        /// Determine if the target is open and ready for work
+        /// </summary>
+        /// <returns>true if open</returns>
         public virtual bool IsTargetOpen()
         {
             return true;
         }
 
+        /// <summary>
+        /// Perform any operations needed prior to processing requests from the TQueue
+        /// </summary>
+        /// <param name="tQueueBase">Reference to the TQueue</param>
+        /// <returns>Return the Queue status</returns>
         public virtual TReqReturnStatus PrepareTQueue(TQueueBase tQueueBase)
         {
             throw new NotImplementedException();
@@ -163,7 +174,7 @@ namespace CollectorCore
         public TQueueWorkerBase(MonitorControl mc, TQueueControllerBase tQueueCtl)
         {
             _mc = mc;
-            _qController = tQueueCtl;
+            Controller = tQueueCtl;
         }
 
         public TQueueWorkerBase() {}

@@ -1,11 +1,9 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Threading;
-using System.Xml.Linq;
 
 namespace CollectorCore
 {
-
 
     [Flags]
     public enum TReqReturnStatus
@@ -154,13 +152,22 @@ namespace CollectorCore
         //
         //  Return the number of items still queued on this controller
         //
-        public virtual int QCount { get => 0; } 
+        public virtual int QCount { get => 0; }
 
 
         //  
         //  Enqueue the supplied TargetRequest to the proper TQueue for processing
         //
         public virtual void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
+        {
+            throw new NotImplementedException();
+        }
+
+
+        //  
+        //  Enqueue the supplied TargetRequest to the proper TQueue for processing
+        //
+        public virtual TargetRequest DequeueRequest()
         {
             throw new NotImplementedException();
         }

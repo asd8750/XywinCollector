@@ -6,7 +6,7 @@ namespace CollectorCore
     /// <summary>
     /// The TQueueFIFO class is used to order TargetRequests in the order they were submitted.  Simple First-in, First-out.
     /// </summary>
-    public class TQueueFIFO : TQueueBase, IDisposable
+    public class TQueueFIFO_Alt : TQueueBase, IDisposable
     {
  
         private readonly ConcurrentQueue<TargetRequest> _tReqQueue = new ConcurrentQueue<TargetRequest>();
@@ -39,7 +39,7 @@ namespace CollectorCore
         //
         //  Constructors
         //
-        public TQueueFIFO(TQueueControllerBase controller, string queueName) : base (controller, queueName) { }
+        public TQueueFIFO_Alt(TQueueControllerBase controller, string queueName) : base (controller, queueName) { }
 
         public void Dispose()
         {

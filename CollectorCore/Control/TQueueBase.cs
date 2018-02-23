@@ -21,25 +21,18 @@ namespace CollectorCore
     {
         //  TQueue instance information
         //
-        public string QueueName { get; protected set; }
-
+        protected object TQueueLock = new object();   // TQueue lock object
         public TQueueState Status = TQueueState.Idle;
 
         protected TQueueControllerBase Controller;  // Reference to our TQueueController object
-        protected object TQueueLock = new object();   // TQueue lock object
-
-        //public object DestinationObj { get; private set; }   // Destination object for all queued TargetRequests
-
-        //  Queue processing information
-        //
-        private readonly ConcurrentQueue<TargetRequest> _tReqQueue = new ConcurrentQueue<TargetRequest>();
+        //protected TQueueWorkerBase Worker; // Reference to our active worker
 
         //
         //  Properties/Methods -- All should be overridden when customizing a derived class for other objects and
         //                        queuing methodologies
         //
         /// <summary>
-        /// Return the number ofo objects on the queue
+        /// Return the number of objects on the queue
         /// </summary>
         public virtual int RequestCount
         { get { throw new NotImplementedException();} }
@@ -67,10 +60,10 @@ namespace CollectorCore
         //
         //  Constructors
         //
-        public TQueueBase(TQueueControllerBase controller, string queueName)
+        public TQueueBase(TQueueControllerBase controller)
         {
-            QueueName = queueName;
             Controller = controller;
+           // Worker = worker;
         }
 
         public void Dispose()

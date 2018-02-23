@@ -66,7 +66,7 @@
     <Compile Include="Control\TaskRunner.cs" />
     <Compile Include="Control\TaskUnits.cs" />
     <Compile Include="Control\TQueueControllerBase.cs" />
-    <Compile Include="Control\TQueueFIFO.cs" />
+    <Compile Include="Control\TQueueFIFO_Alt.cs" />
     <Compile Include="Control\TQueuePriority.cs" />
     <Compile Include="Control\TQueueBase.cs" />
     <Compile Include="Control\TQueueRequestPath.cs" />
