@@ -60,7 +60,7 @@ namespace CollectorCore
 
         public override bool IsTargetOpen()
         {
-            TargetBase currentTarget = (TargetBase) CurrentTQueueBase.DestinationObj;
+            TargetBase currentTarget = (TargetBase) CurrentTQueue.DestinationObj;
             return currentTarget.IsOpen;
         }
 

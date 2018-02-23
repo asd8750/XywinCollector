@@ -4,28 +4,14 @@ using System.Threading;
 
 namespace CollectorCore
 {
-    public class TQueueControllerCompletion : TQueueControllerBase
-    {
-        private string _qObject = "Completion";
+    //public class TQueueControllerCompletion : TQueueControllerBase
+    //{
+    //    private string _qObject = "Completion";
 
-        public override TQueueWorkerBase GetNewWorkerInstance()
-        {
-            return new TQueueWorkerCompletion(this); // No worker needed
-        }
 
-        //public override object GetDestObject(TargetRequest tReq)
-        //{
-        //    return (string) _qObject;
-        //}
-
-        //public override string GetDestObjectName(TargetRequest tReq)
-        //{
-        //    return _qObject;
-        //}
-
-        public TQueueControllerCompletion(MonitorControl mc, string name, TQueueControllerSettings tqSettings)
-            : base(mc, name, tqSettings) { }
-    }
+    //    public TQueueControllerCompletion(MonitorControl mc, string name, TQueueControllerSettings tqSettings)
+    //        : base(mc, name, tqSettings) { }
+    //}
 
 
     public class TQueueWorkerCompletion : TQueueWorkerBase
@@ -50,7 +36,7 @@ namespace CollectorCore
             return TReqReturnStatus.Success;
         }
 
-        public TQueueWorkerCompletion(TQueueControllerBase tQueueCtl) : base(tQueueCtl) { }
+        public TQueueWorkerCompletion(MonitorControl mc, TQueueControllerBase tQueueCtl) : base(mc, tQueueCtl) { }
     }
 
 }

@@ -4,6 +4,18 @@ using System.Threading;
 namespace CollectorCore
 {
 
+
+    [Flags]
+    public enum TReqReturnStatus
+    {
+        Success = 0x00,
+        Failure = 0x01,
+        StopLoop = 0x02,
+        RequeueRequest = 0x04,
+        DisposeQueuedRequests = 0x08
+    }
+
+
     /// <summary>
     /// The TQueueWorkerBase is instantiated in a separate thread to process TargetRequest objects queued to the specific 
     /// destined "target" object
@@ -15,13 +27,25 @@ namespace CollectorCore
 
         protected MonitorControl _mc;  // reference to the Monitorcontrol instance
         private TQueueControllerBase controller = null; // Reference to the controlling worker pool
-        protected TQueueBase CurrentTQueueBase = null;
+        protected TQueueBase CurrentTQueue = null;
         public DateTime LastRequestTime = DateTime.Now; // Time when the last request was processed
 
         public TQueueControllerBase Controller { get => controller; protected set => controller = value; }
 
-        //  Queue worker methods
-        //
+        bool IsTReqStatus(TReqReturnStatus tReqStatus, TReqReturnStatus flag) => ((tReqStatus & flag) == flag);
+
+
+
+        /// <summary>
+        /// The ProcessQueuedWork method is the core of the TQueueWorker process that takes queued TargetRequest objects and 
+        /// submits them in turn to the associated TQueueWorkerBase derived class to get processed.  Once processed
+        /// the TQueueWorker returns a status along with any exception objects generated during worker processing.
+        /// Depending on the reurned status, the TargetRequest is then passed to the next TQueueController in the 
+        /// TQueueRequestPath directing this tasks requests.  On error, the request is passed directly to the
+        /// last step in the TQueueRequestPath.  (i.e. Completion)
+        /// 
+        /// This method cannot be overridden.
+        /// </summary>
         public void ProcessQueuedWork()
         {
             MyThread = Thread.CurrentThread;
@@ -43,40 +67,38 @@ namespace CollectorCore
 
                         //  We have a queue with requests
                         //
-                        if ((CurrentTQueueBase = Controller.GetNextTQueue()) == null)
+                        if ((CurrentTQueue = Controller.GetNextTQueue()) == null)
                             break; // If no queues found with work, then exit this loop  
 
                         LastRequestTime = DateTime.Now; // Mark this step as work accomplished for timing (idle) purposes
 
-                        lastReqStatus = PrepareTQueue(CurrentTQueueBase);
+                        lastReqStatus = PrepareTQueue(CurrentTQueue);
 
                         //  Process the all queued TargetRequest objects
                         //
-                        if (lastReqStatus == TReqReturnStatus.Success)
+                        if (IsTReqStatus(lastReqStatus, TReqReturnStatus.Success))
                         {
-                            while ((tReq = CurrentTQueueBase.DequeueRequest()) != null)
+                            while ((tReq = CurrentTQueue.DequeueRequest()) != null)
                             {
                                 lastReqStatus = ProcessTargetRequest(tReq);
                                 LastRequestTime = DateTime.Now; // We have processed a request
 
-                                if (lastReqStatus == TReqReturnStatus.Success)
+                                if (IsTReqStatus(lastReqStatus, TReqReturnStatus.Success))
                                 {
                                     Controller.SendRequestToNextStage(tReq); // Success - Move to the next state
                                 }
-                                else if (((lastReqStatus & TReqReturnStatus.RequeueRequest) ==
-                                          TReqReturnStatus.RequeueRequest) &&
+                                else if (IsTReqStatus(lastReqStatus, TReqReturnStatus.RequeueRequest) &&
                                          (tReq.RequeueCount < Controller.Settings.MaxRequeueCount))
                                 {
                                     ++tReq.RequeueCount; // Add to the requeue count
-                                    CurrentTQueueBase.EnqueueRequest(tReq); // Requeue this request for another try
+                                    CurrentTQueue.EnqueueRequest(tReq); // Requeue this request for another try
                                 }
                                 else
                                     Controller.SendRequestToCompletion(tReq);
                                 tReq = null;
 
 
-                                if ((lastReqStatus & TReqReturnStatus.StopLoop) ==
-                                    TReqReturnStatus.StopLoop) // StopLoop - Exit the loop if needed
+                                if (IsTReqStatus(lastReqStatus, TReqReturnStatus.StopLoop)) // StopLoop - Exit the loop if needed
                                     break;
 
                                 if ((Controller.Settings.IsThrottled) && (_mc.MemLimitReached))
@@ -88,10 +110,9 @@ namespace CollectorCore
 
                         // After exiting the request processing loop -- check if all remaining requests should be disposed
                         //
-                        if ((lastReqStatus & TReqReturnStatus.DisposeQueuedRequests) ==
-                            TReqReturnStatus.DisposeQueuedRequests)
+                        if (IsTReqStatus(lastReqStatus, TReqReturnStatus.DisposeQueuedRequests))
                         {
-                            while ((tReq = CurrentTQueueBase.DequeueRequest()) != null)
+                            while ((tReq = CurrentTQueue.DequeueRequest()) != null)
                             {
                                 Controller.SendRequestToCompletion(tReq);
                                 LastRequestTime = DateTime.Now; // We have processed a request
@@ -100,13 +121,17 @@ namespace CollectorCore
 
                         //  Mark the group idle and then try requeuing the group.  That only works if the queued request count > 0
                         //
-                        FinishTQueue(CurrentTQueueBase); // Perform any needed cleanup
+                        FinishTQueue(CurrentTQueue); // Perform any needed cleanup
                         lock (Controller.TQueueControlLock)
                         {
-                            CurrentTQueueBase.Status = TQueueState.Idle; // Mark this group as idle
-                            Controller.RequeueTQueue(CurrentTQueueBase);
+                            CurrentTQueue.Status = TQueueState.Idle; // Mark this group as idle
+                            Controller.RequeueTQueue(CurrentTQueue);
                         }
-                        CurrentTQueueBase = null;
+
+                        //  Clean up and free the finished TQueue
+                        //
+                        CurrentTQueue.Dispose();
+                        CurrentTQueue = null;
                     }
 
                     //  when there is no work, sleep for a bit if it hasn't been too long since we did work
@@ -132,8 +157,44 @@ namespace CollectorCore
         }
 
 
-        //  Implementation specific methods
+        // ===============================================================================================================
+        //  Implementation specific methods  --  Override these methods as needed
+        // ===============================================================================================================
         //
+
+        /// <summary>
+        /// Perform any actions needed to prepare the environment for processing this TargetRequest
+        /// </summary>
+        /// <param name="tReq">Reference to the queued TargetRequest</param>
+        /// <returns>Result status from request processing (Enum TReqReturnStatus)</returns>
+        public virtual TReqReturnStatus PreProcessTargetRequest(TargetRequest tReq)
+        {
+            return TReqReturnStatus.Success;  
+        }
+
+
+        /// <summary>
+        /// Perform any actions needed to process the request described in this TargetRequest
+        /// </summary>
+        /// <param name="tReq">Reference to the queued TargetRequest</param>
+        /// <returns>Result status from request processing (Enum TReqReturnStatus)</returns>
+        public virtual TReqReturnStatus ProcessTargetRequest(TargetRequest tReq)
+        {
+            throw new NotImplementedException();
+        }
+
+
+        /// <summary>
+        /// Perform any actions needed to prepare the environment for processing this TargetRequest
+        /// </summary>
+        /// <param name="tReq">Reference to the queued TargetRequest</param>
+        /// <returns>Result status from request processing (Enum TReqReturnStatus)</returns>
+        public virtual TReqReturnStatus PostProcessTargetRequest(TargetRequest tReq)
+        {
+            return TReqReturnStatus.Success;
+        }
+
+
         /// <summary>
         /// Determine if the target is open and ready for work
         /// </summary>
@@ -142,6 +203,7 @@ namespace CollectorCore
         {
             return true;
         }
+
 
         /// <summary>
         /// Perform any operations needed prior to processing requests from the TQueue
@@ -153,15 +215,12 @@ namespace CollectorCore
             throw new NotImplementedException();
         }
 
-        public virtual TReqReturnStatus ProcessTargetRequest(TargetRequest tReq)
-        {
-            throw new NotImplementedException();
-        }
 
         public virtual void FinishTQueue(TQueueBase tQueueBase)
         {
             throw new NotImplementedException();
         }
+
 
         public virtual void LogRequestException(TargetRequest tReq)
         {
@@ -169,8 +228,9 @@ namespace CollectorCore
         }
 
 
+        // ===============================================================================================================
         //  Constructors
-        //
+        // ===============================================================================================================
         public TQueueWorkerBase(MonitorControl mc, TQueueControllerBase tQueueCtl)
         {
             _mc = mc;

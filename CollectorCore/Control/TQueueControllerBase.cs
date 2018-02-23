@@ -5,17 +5,6 @@ using System.Threading;
 namespace CollectorCore
 {
 
-    [Flags]
-    public enum TReqReturnStatus
-    {
-        Success = 0x00,
-        Failure = 0x01,
-        StopLoop = 0x02,
-        RequeueRequest = 0x04,
-        DisposeQueuedRequests = 0x08
-    }
-
-
     /// <summary>
     /// The TQueueControllerBase holds queued TargetRequests in separate queues.  Each queue is destined for a specific "target" object.  When work is queued for 
     /// a specific target, a worker object is instantiated.  The worker will take the next TQueue with queued requests and process them.

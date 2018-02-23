@@ -47,4 +47,5 @@ namespace CollectorCore
                 throw new ApplicationException("Queues are not empty");
         }
     }
+
 }

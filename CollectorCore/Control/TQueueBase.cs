@@ -68,8 +68,7 @@ namespace CollectorCore
 
         public void Dispose()
         {
-            if (RequestCount > 0)
-                throw new ApplicationException("Queues are not empty");
+            Controller = null;  // Clear our reference to the TQueueController
         }
     }
 }
