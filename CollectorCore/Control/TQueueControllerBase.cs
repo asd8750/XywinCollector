@@ -141,7 +141,7 @@ namespace CollectorCore
         //
         //  Return the number of items still queued on this controller
         //
-        public virtual int QCount { get => 0; }
+        public virtual int QCount => 0;
 
 
         //  

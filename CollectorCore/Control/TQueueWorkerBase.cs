@@ -199,10 +199,10 @@ namespace CollectorCore
         /// Determine if the target is open and ready for work
         /// </summary>
         /// <returns>true if open</returns>
-        public virtual bool IsTargetOpen()
-        {
-            return true;
-        }
+        //public virtual bool IsTargetOpen()
+        //{
+        //    return true;
+        //}
 
 
         /// <summary>

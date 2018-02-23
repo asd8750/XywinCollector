@@ -11,9 +11,9 @@ namespace CollectorCore
     /// When work is queued for a specific target, a worker object is instantiated.  The worker will take the next TQueue with queued requests 
     /// and process them.
     /// </summary>
-    public class TQueueControllerFIFO : TQueueControllerBase
+    public class TQueueControllerFIFO : TQueueControllerBase, IDisposable
     {
-        private readonly ConcurrentQueue<TargetRequest> _requestQueue = new ConcurrentQueue<TargetRequest>();
+        private  ConcurrentQueue<TargetRequest> _requestQueue = new ConcurrentQueue<TargetRequest>();
 
 
         // ==================================================================================================
@@ -21,10 +21,7 @@ namespace CollectorCore
         //  TargetRequest queue management methods
         //
         // ==================================================================================================
-        public override int QCount
-        {
-            get => _requestQueue.Count;
-        }
+        public override int QCount => _requestQueue.Count;
 
         //  
         //  Enqueue the supplied TargetRequest to the proper TQueue for processing
@@ -40,7 +37,7 @@ namespace CollectorCore
         public override TargetRequest DequeueRequest()
         {
             TargetRequest tReq = null;
-            _requestQueue.TryDequeue(out tReq);  // Attempt to dequeue the next request
+            _requestQueue.TryDequeue(out tReq); // Attempt to dequeue the next request
             return tReq;
         }
 
@@ -50,13 +47,6 @@ namespace CollectorCore
         //  TQUEUE queue management methods
         //
         // ==================================================================================================
-        //
-        //  For the FIFO TQueue - We do not need to requeue anything since the TQueue is a direct passthru 
-        //  into the main TQueueController queue
-        //
-        public override void RequeueTQueue(TQueueBase srcTQ) { }
-
-
         //
         //  For the FIFO TQueue - Only return a TQueue if there are items on the TQueueController queue
         //
@@ -69,21 +59,51 @@ namespace CollectorCore
         }
 
         //
+        //  For the FIFO TQueue - We do not need to requeue anything since the TQueue is a direct passthru 
+        //  into the main TQueueController queue
+        //
+        public override void RequeueTQueue(TQueueBase srcTQ) { }
+
+
+        //
         //  Constructors
         // 
         public TQueueControllerFIFO(MonitorControl mc, string name, Type workerType, TQueueControllerSettings tqSettings) :
             base(mc, name, workerType, tqSettings) { }
 
+        public void Dispose()
+        {
+            if (!_requestQueue.IsEmpty)
+                throw new ApplicationException("TQueueControllerFIFO queue not empty at Dispose");
+            _requestQueue = null;
+        }
     }
 
 
     public class TQueueFIFO : TQueueBase
     {
+        //  For the FIFO - Get queue count directly from the TQueueController
+        //
+        public override int RequestCount => Controller.QCount;
+
+        //
+        //  For the FIFO - Dequeue requests directly from the TQueueController
+        //
         public override TargetRequest DequeueRequest()
         {
             return Controller.DequeueRequest(); // In FIFO, the controller holds the only queue
         }
 
+        //  
+        //  For the FIFO - Enqueue the supplied TargetRequest to the Controller queue
+        //
+        public override void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
+        {
+            Controller.EnqueueRequest(tReq, delayTime); // Add this request to the queue
+        }
+
+        //  Constructor
+        //
         public TQueueFIFO(TQueueControllerBase controller) : base(controller) { }
     }
 

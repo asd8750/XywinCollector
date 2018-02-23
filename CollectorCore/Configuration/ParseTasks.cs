@@ -71,7 +71,7 @@ namespace CollectorCore
                                        QueryList = GetXmlAttr(wtsk, "queryGroup", "")
                                            .Split(new char[]{ ',' }).ToList(),
 
-                                       RequestPath = GetSelectedQueue(GetXmlAttr(wtsk, "requestPath", _mc.MConfig.QueueNameDefault)),
+                                       RequestPath = GetXmlAttr(wtsk, "requestPath", ""),
 
                                        TaskWorkList = (wtsk.Elements("work").Select
                                                            (
@@ -99,7 +99,7 @@ namespace CollectorCore
                                                                            ? schedules[wrk.Attribute("schedule").Value]
                                                                            : null,
 
-                                                                   RequestPath = GetSelectedQueue(GetDefValue(wtsk, wrk, "requestPath", _mc.MConfig.QueueNameDefault))
+                                                                   RequestPath = GetDefValue(wtsk, wrk, "requestPath", "")
                                                                })).ToList()
                                    })).ToList();
 

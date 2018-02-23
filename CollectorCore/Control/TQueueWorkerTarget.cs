@@ -6,26 +6,26 @@ using System.Threading;
 
 namespace CollectorCore
 {
-    public class TQueueControllerTarget : TQueueControllerBase
-    {
-        public override TQueueWorkerBase GetNewWorkerInstance()
-        {
-            return new TQueueWorkerTarget(this);    // Create an instance of our specific worker
-        }
+    //public class TQueueControllerTarget : TQueueControllerBase
+    //{
+    //    //public override TQueueWorkerBase GetNewWorkerInstance()
+    //    //{
+    //    //    return new TQueueWorkerTarget(this);    // Create an instance of our specific worker
+    //    //}
 
-        //public override object GetDestObject(TargetRequest tReq)
-        //{
-        //    return (TargetBase) tReq.Target;
-        //}
+    //    //public override object GetDestObject(TargetRequest tReq)
+    //    //{
+    //    //    return (TargetBase) tReq.Target;
+    //    //}
 
-        //public override string GetDestObjectName(TargetRequest tReq)
-        //{
-        //    return tReq.Target.Name;
-        //}
+    //    //public override string GetDestObjectName(TargetRequest tReq)
+    //    //{
+    //    //    return tReq.Target.Name;
+    //    //}
 
-        public TQueueControllerTarget(MonitorControl mc)
-            : base(mc) { }
-    }
+    //    public TQueueControllerTarget(MonitorControl mc)
+    //        : base(mc) { }
+    //}
 
 
     public class TQueueWorkerTarget : TQueueWorkerBase
@@ -40,7 +40,7 @@ namespace CollectorCore
             currentTarget.Open();
             if (!currentTarget.IsOpen)
             {
-                if (currentTarget.OpenFailures < _qController.MC.MConfig.MaxOpenAttempts)
+                if (currentTarget.OpenFailures < _mc.MConfig.MaxOpenAttempts)
                     return TReqReturnStatus.Failure;
                 currentTarget.IsTargetUnreachable = true;
                 return TReqReturnStatus.DisposeQueuedRequests | TReqReturnStatus.Failure;
@@ -96,6 +96,6 @@ namespace CollectorCore
         //
         //  Constructor
         //
-        public TQueueWorkerTarget(TQueueControllerBase tQueueCtl) : base(tQueueCtl) { }
+        public TQueueWorkerTarget(MonitorControl mc, TQueueControllerBase tQueueCtl) : base(mc, tQueueCtl) { }
     }
 }
