@@ -1,48 +1,13 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
-using System.Linq;
-using System.Text;
-using System.Threading;
 
 namespace CollectorCore
-{    //public class TQueueControllerPersist : TQueueControllerBase
-    //{
-    //    //public override TQueueWorkerBase GetNewWorkerInstance()
-    //    //{
-    //    //    return new TQueueWorkerPersist(this); // Create an instance of our specific worker
-    //    //}
-
-    //    //public override object GetDestObject(TargetRequest tReq)
-    //    //{
-    //    //    //return tReq.RequestingContext.ActiveRequestsByQuery[tReq.TargetQuery].TDef;
-    //    //    return tReq.RequestingTU.CnfQry; //TODO: tReq.RequestingTU.ActiveRequestsByQuery[tReq.TargetQuery].TargetQuery;
-    //    //}
-
-    //    //public override string GetDestObjectName(TargetRequest tReq)
-    //    //{
-    //    //    //return tReq.RequestingContext.ActiveRequestsByQuery[tReq.TargetQuery].TDef.FullTableName;
-    //    //    return tReq.RequestingTU.CnfQry.FullTableName; //TODO: tReq.RequestingTU.ActiveRequestsByQuery[tReq.TargetQuery].TargetQuery.FullTableName;
-    //    //}
-
-    //    public TQueueControllerPersist(MonitorControl mc, string name, Type workerType, TQueueControllerSettings tqSettings)
-    //        : base(mc, name, workerType, tqSettings) { }
-    //}
-
-
+{   
 
     public class TQueueWorkerPersist : TQueueWorkerBase, IDisposable
     {
         protected RepDbControlBase RepControl = null;
-
-        public override bool IsTargetOpen()
-        {
-            if (RepControl != null)
-                if (RepControl.DbConn.State == ConnectionState.Open)
-                    return true;
-            return false;
-        }
 
         public override TReqReturnStatus PrepareTQueue(TQueueBase tQueueBase)
         {
@@ -61,6 +26,20 @@ namespace CollectorCore
             }
             return TReqReturnStatus.Failure;
         }
+
+
+        public override void FinishTQueue(TQueueBase tQueueBase)
+        {
+            if (RepControl != null)
+            {
+                if (RepControl.DbConn.State != ConnectionState.Closed)
+                    RepControl.Close();
+
+                RepControl.Dispose();
+                RepControl = null;
+            }
+        }
+
 
         public override TReqReturnStatus ProcessTargetRequest(TargetRequest tReq)
         {
@@ -139,19 +118,6 @@ namespace CollectorCore
                             tReq.CurrentQueryText),
                         ex); // Save this exception
                 return TReqReturnStatus.Failure;
-            }
-        }
-
-
-        public override void FinishTQueue(TQueueBase tQueueBase)
-        {
-            if (RepControl != null)
-            {
-                if (RepControl.DbConn.State != ConnectionState.Closed)
-                    RepControl.Close();
-
-                RepControl.Dispose();
-                RepControl = null;
             }
         }
 

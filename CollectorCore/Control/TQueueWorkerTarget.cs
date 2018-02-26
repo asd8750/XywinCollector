@@ -6,27 +6,6 @@ using System.Threading;
 
 namespace CollectorCore
 {
-    //public class TQueueControllerTarget : TQueueControllerBase
-    //{
-    //    //public override TQueueWorkerBase GetNewWorkerInstance()
-    //    //{
-    //    //    return new TQueueWorkerTarget(this);    // Create an instance of our specific worker
-    //    //}
-
-    //    //public override object GetDestObject(TargetRequest tReq)
-    //    //{
-    //    //    return (TargetBase) tReq.Target;
-    //    //}
-
-    //    //public override string GetDestObjectName(TargetRequest tReq)
-    //    //{
-    //    //    return tReq.Target.Name;
-    //    //}
-
-    //    public TQueueControllerTarget(MonitorControl mc)
-    //        : base(mc) { }
-    //}
-
 
     public class TQueueWorkerTarget : TQueueWorkerBase
     {

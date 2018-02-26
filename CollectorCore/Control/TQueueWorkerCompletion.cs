@@ -4,22 +4,9 @@ using System.Threading;
 
 namespace CollectorCore
 {
-    //public class TQueueControllerCompletion : TQueueControllerBase
-    //{
-    //    private string _qObject = "Completion";
-
-
-    //    public TQueueControllerCompletion(MonitorControl mc, string name, TQueueControllerSettings tqSettings)
-    //        : base(mc, name, tqSettings) { }
-    //}
-
 
     public class TQueueWorkerCompletion : TQueueWorkerBase
     {
-        public override bool IsTargetOpen()
-        {
-            return true;
-        }
 
         public override TReqReturnStatus PrepareTQueue(TQueueBase tQueueBase)
         {
