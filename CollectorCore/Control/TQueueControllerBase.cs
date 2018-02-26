@@ -34,6 +34,7 @@ namespace CollectorCore
     {
         //  Informational and configuration properties
         //
+        protected object tqControllerLock = new object();  // Lock for this controller
         protected MonitorControl _mc { get; set; }
 
         public string Name { get; protected set; } // Name of this queue controller
