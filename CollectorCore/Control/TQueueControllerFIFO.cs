@@ -5,9 +5,7 @@ namespace CollectorCore
 {
 
     /// <summary>
-    /// The TQueueControllerFIFO class holds queued TargetRequests in separate queues.  Each queue is destined for a specific "target" object.  
-    /// When work is queued for a specific target, a worker object is instantiated.  The worker will take the next TQueue with queued requests 
-    /// and process them.
+    /// The TQueueControllerFIFO class holds queued TargetRequests in a single simple first-in, first-out queue.
     /// </summary>
     public class TQueueControllerFIFO : TQueueControllerBase, IDisposable
     {

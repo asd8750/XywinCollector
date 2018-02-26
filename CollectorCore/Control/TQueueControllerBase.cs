@@ -6,8 +6,29 @@ namespace CollectorCore
 {
 
     /// <summary>
-    /// The TQueueControllerBase holds queued TargetRequests in separate queues.  Each queue is destined for a specific "target" object.  When work is queued for 
-    /// a specific target, a worker object is instantiated.  The worker will take the next TQueue with queued requests and process them.
+    /// This system is a queued message processing engine.
+    /// 
+    /// A Task submits work requests (TargetRequests) to be process by a series of steps defined by the TQueueRequestPath class.  
+    /// 
+    /// The TQueueRequestPath is just a list of queues (TQueueControllers).  Each queue will perform some action and then pass the request to the next TQueueController
+    /// in the "RequestPath".  The last TQueueController in every TQueueRequestPath chain is the "Completion" TQueueController.  The TQueueControllerCompletion step 
+    /// will notify the submitting Task that the request has been completed and Dispose the TargetRequest.
+    /// 
+    /// The TQueueController objects hold all the work requests submitted by Tasks in its queue structure.  How the tasks are arranged and processed is controlled 
+    /// by these objects.  The TQueueControllerBase is the parent class that defines the properties and methods that all derived classes are expected to honor.  
+    /// The included derived classes are the FIFO (first-in, first-out) simple queue and the PriorityTU (prioritize requests submitted by earlier Tasks).
+    /// 
+    /// When the TQueueController is ready to process queued requests, it will instantiate a TQueueWorker derived class that has been designated for this
+    /// TQueueController's requests.  The TQueueWorker is started in a separate thread.  The TQueueController can be configured to start up additional threads if 
+    /// the queue still contains more requests after a defined/configured wait period.
+    /// 
+    /// The TQueueWorker obtains one or more queued requests from the TQueueController.  The requests are selected by the TQueueController and placed into a TQueueBase 
+    /// derived class.
+    /// The returned TQueue and its associated requests are processed solely by the requesting TQueueWorker thread.  Once the TQueue is exhausted, the TQueueWorker
+    /// will request another TQueue from the TQueueController.  This continues until all TQueueController queued requests are processed.
+    /// 
+    /// Once a request is processed by the TQueueWorker, it is then passed to the next TQueueController in the current TaskQueueRequestPath. 
+    /// 
     /// </summary>
     public class TQueueControllerBase
     {
@@ -33,12 +54,16 @@ namespace CollectorCore
         //
         public object TQueueControlLock = new object();
 
-
         public bool StopAllWorkers = false;
         public DateTime LastWorkerStartTime = DateTime.Parse("2000-01-01"); // When the last worker was started, used for next thread delay
         public readonly ConcurrentDictionary<int, TQueueWorkerBase> ActiveWorkerList = new ConcurrentDictionary<int, TQueueWorkerBase>();
-       
-        
+
+        //
+        //  Return the number of items still queued on this controller
+        //
+        public virtual int QCount => 0;
+
+
         // ======================================================================================
         //
         //  Static Object Factory
@@ -137,12 +162,6 @@ namespace CollectorCore
         //  TargetRequest queue management methods
         //
         // ==================================================================================================
-
-        //
-        //  Return the number of items still queued on this controller
-        //
-        public virtual int QCount => 0;
-
 
         //  
         //  Enqueue the supplied TargetRequest to the proper TQueue for processing
