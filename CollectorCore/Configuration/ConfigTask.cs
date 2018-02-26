@@ -11,7 +11,7 @@ namespace CollectorCore
         public List<string> QueryList { get; set; } // Name of the QueryGroup
         public string InfoListName { get; set; }
 
-        public string RequestPath { get; set; } // Name of the defined TQueueRequestPath to be used to direct this tasks requests
+        public string RequestPath { get; set; } // Name of the defined TaskRequestPath to be used to direct this tasks requests
 
         public bool Enabled { get; set; }
         public int DebugLevel { get; set; }

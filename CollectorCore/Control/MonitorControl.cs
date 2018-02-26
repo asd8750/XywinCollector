@@ -127,7 +127,7 @@ namespace CollectorCore
         //  Queue structures
         //
         //public Dictionary<string, TQueueControllerBase> DefinedQueueControllers = new Dictionary<string, TQueueControllerBase>();
-        public Dictionary<string, TQueueRequestPath> DefinedRequestPath = new Dictionary<string, TQueueRequestPath>(StringComparer.CurrentCultureIgnoreCase);
+        public Dictionary<string, TaskRequestPath> DefinedRequestPath = new Dictionary<string, TaskRequestPath>(StringComparer.CurrentCultureIgnoreCase);
         public Dictionary<string, TQueueControllerSettings> DefQueueSettingList = new Dictionary<string, TQueueControllerSettings>(StringComparer.CurrentCultureIgnoreCase);
         
         //

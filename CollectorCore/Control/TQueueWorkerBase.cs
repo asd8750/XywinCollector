@@ -43,8 +43,8 @@ namespace CollectorCore
         /// submits them in turn to the associated TQueueWorkerBase derived class to get processed.  Once processed
         /// the TQueueWorker returns a status along with any exception objects generated during worker processing.
         /// Depending on the reurned status, the TargetRequest is then passed to the next TQueueController in the 
-        /// TQueueRequestPath directing this tasks requests.  On error, the request is passed directly to the
-        /// last step in the TQueueRequestPath.  (i.e. Completion)
+        /// TaskRequestPath directing this tasks requests.  On error, the request is passed directly to the
+        /// last step in the TaskRequestPath.  (i.e. Completion)
         /// 
         /// This method cannot be overridden.
         /// </summary>

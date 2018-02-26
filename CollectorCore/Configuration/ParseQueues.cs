@@ -70,9 +70,9 @@ namespace CollectorCore
             //
             if (xGlobal.Element("queues") != null)
             {
-                // Dictionary<string, TQueueRequestPath> tqPaths =
+                // Dictionary<string, TaskRequestPath> tqPaths =
                 _mc.DefinedRequestPath =
-                    (Dictionary<string, TQueueRequestPath>)
+                    (Dictionary<string, TaskRequestPath>)
                     xGlobal.Element("queues").Elements("requestPath")
                            .Select
                            (
@@ -107,7 +107,7 @@ namespace CollectorCore
                                k => k.Name,
                                k =>
                                    {
-                                   // Add a completion queue as the last step for every TQueueRequestPath
+                                   // Add a completion queue as the last step for every TaskRequestPath
                                    //
                                    List<TQueueControllerBase> _tqList_ = k.Steps;
                                    _tqList_.Add(TQueueControllerBase.CreateQueueController(
@@ -116,7 +116,7 @@ namespace CollectorCore
                                        controllerTypeName: "FIFO",
                                        workerTypeName: "Completion",
                                        tqSettings: (_mc.DefQueueSettingList.ContainsKey("Completion")) ? _mc.DefQueueSettingList["Completion"] : _mc.MConfig.DefQCSettings));
-                                   return new TQueueRequestPath(k.Name, k.DefaultPath, _tqList_);
+                                   return new TaskRequestPath(k.Name, k.DefaultPath, _tqList_);
                                    }
                            );
 

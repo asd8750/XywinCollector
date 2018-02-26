@@ -7,10 +7,10 @@ using System.Text;
 namespace CollectorCore
 {
     /// <summary>
-    /// The TQueueRequestPath class holds a list of reference to the TQueueControllerBase derived object that will process 
-    /// submitted TargetRequests in the order of the TQueueRequestPath list.
+    /// The TaskRequestPath class holds a list of reference to the TQueueControllerBase derived object that will process 
+    /// submitted TargetRequests in the order of the TaskRequestPath list.
     /// </summary>
-    public class TQueueRequestPath
+    public class TaskRequestPath
     {
         //  List of TQueueControllers used at each step of the request path
         //
@@ -39,7 +39,7 @@ namespace CollectorCore
         //  
         //  Constructor
         //
-        public TQueueRequestPath(string name, bool isDefaultPath, List<TQueueControllerBase> tqSteps)
+        public TaskRequestPath(string name, bool isDefaultPath, List<TQueueControllerBase> tqSteps)
         {
             bool hasDefaultPath = false;
 

@@ -8,10 +8,10 @@ namespace CollectorCore
     /// <summary>
     /// This system is a queued message processing engine.
     /// 
-    /// A Task submits work requests (TargetRequests) to be process by a series of steps defined by the TQueueRequestPath class.  
+    /// A Task submits work requests (TargetRequests) to be process by a series of steps defined by the TaskRequestPath class.  
     /// 
-    /// The TQueueRequestPath is just a list of queues (TQueueControllers).  Each queue will perform some action and then pass the request to the next TQueueController
-    /// in the "RequestPath".  The last TQueueController in every TQueueRequestPath chain is the "Completion" TQueueController.  The TQueueControllerCompletion step 
+    /// The TaskRequestPath is just a list of queues (TQueueControllers).  Each queue will perform some action and then pass the request to the next TQueueController
+    /// in the "RequestPath".  The last TQueueController in every TaskRequestPath chain is the "Completion" TQueueController.  The TQueueControllerCompletion step 
     /// will notify the submitting Task that the request has been completed and Dispose the TargetRequest.
     /// 
     /// The TQueueController objects hold all the work requests submitted by Tasks in its queue structure.  How the tasks are arranged and processed is controlled 
@@ -27,7 +27,7 @@ namespace CollectorCore
     /// The returned TQueue and its associated requests are processed solely by the requesting TQueueWorker thread.  Once the TQueue is exhausted, the TQueueWorker
     /// will request another TQueue from the TQueueController.  This continues until all TQueueController queued requests are processed.
     /// 
-    /// Once a request is processed by the TQueueWorker, it is then passed to the next TQueueController in the current TaskQueueRequestPath. 
+    /// Once a request is processed by the TQueueWorker, it is then passed to the next TQueueController in the current TaskRequestPath. 
     /// 
     /// </summary>
     public class TQueueControllerBase
@@ -44,8 +44,8 @@ namespace CollectorCore
 
         //  Properties set by SetRequestPathStep method
         //
-        private TQueueRequestPath _tqRequestPath = null; // Reference to the TQueueRequestPath list
-        private int _tqRequestPathIndex = -1; // 0-based position of this TQueueController in the containing TQueueRequestPath list
+        private TaskRequestPath _tqRequestPath = null; // Reference to the TaskRequestPath list
+        private int _tqRequestPathIndex = -1; // 0-based position of this TQueueController in the containing TaskRequestPath list
 
         //  TQueueWorker properties
         //
@@ -128,12 +128,12 @@ namespace CollectorCore
         //  
         // ==================================================================================================
         //  
-        public void SetRequestPathStep(TQueueRequestPath tqReqPath, int pathStep)
+        public void SetRequestPathStep(TaskRequestPath tqReqPath, int pathStep)
         {
             if (_tqRequestPath == null)
             {
-                _tqRequestPath = tqReqPath; // Reference to the containing TQueueRequestPath
-                _tqRequestPathIndex = pathStep; // Our position in the TQueueRequestPath list
+                _tqRequestPath = tqReqPath; // Reference to the containing TaskRequestPath
+                _tqRequestPathIndex = pathStep; // Our position in the TaskRequestPath list
             }
             else
             {
