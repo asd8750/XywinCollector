@@ -4,11 +4,10 @@ using System.Threading;
 
 namespace CollectorCore
 {
-
     /// <summary>
     /// This system is a queued message processing engine.
     /// 
-    /// A Task submits work requests (TargetRequests) to be process by a series of steps defined by the TaskRequestPath class.  
+    /// A Task submits work requests (TargetRequests) to be process via a series of steps defined by the TaskRequestPath class.  
     /// 
     /// The TaskRequestPath is just a list of queues (TQueueControllers).  Each queue will perform some action and then pass the request to the next TQueueController
     /// in the "RequestPath".  The last TQueueController in every TaskRequestPath chain is the "Completion" TQueueController.  The TQueueControllerCompletion step 
