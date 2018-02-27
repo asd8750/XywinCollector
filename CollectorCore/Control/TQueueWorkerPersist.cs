@@ -8,39 +8,10 @@ namespace CollectorCore
     public class TQueueWorkerPersist : TQueueWorkerBase, IDisposable
     {
         protected RepDbControlBase RepControl = null;
-
-        public override TReqReturnStatus PrepareTQueue(TQueueBase tQueueBase)
-        {
-            if (RepControl != null)
-                throw new ApplicationException("PrepareTQueue: connRep SqlConnection should be null");
-            RepControl = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoSettings.ProviderName);
-        
-            try
-            {
-                RepControl.Open();
-                return TReqReturnStatus.Success;
-            }
-            catch (SqlException ex)
-            {
-                //TODO: Log repository open failure
-            }
-            return TReqReturnStatus.Failure;
-        }
-
-
-        public override void FinishTQueue(TQueueBase tQueueBase)
-        {
-            if (RepControl != null)
-            {
-                if (RepControl.DbConn.State != ConnectionState.Closed)
-                    RepControl.Close();
-
-                RepControl.Dispose();
-                RepControl = null;
-            }
-        }
-
-
+         
+        //  The TQueueWorkerPersist class will persist the DataTable that was created when the TargetRequest 
+        //  query was processed against the Target.  The data will be persisted in a database table in the Repository.
+        //
         public override TReqReturnStatus ProcessTargetRequest(TargetRequest tReq)
         {
             //TargetQueryBase trgtQuery;
@@ -121,10 +92,6 @@ namespace CollectorCore
             }
         }
 
-        public override void LogRequestException(TargetRequest tReq)
-        {
-            throw new NotImplementedException();
-        }
 
         //
         //  Constructor

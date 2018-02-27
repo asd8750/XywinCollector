@@ -8,15 +8,9 @@ namespace CollectorCore
     public class TQueueWorkerCompletion : TQueueWorkerBase
     {
 
-        public override TReqReturnStatus PrepareTQueue(TQueueBase tQueueBase)
-        {
-            return TReqReturnStatus.Success;
-        }
-
-        public override void FinishTQueue(TQueueBase tQueueBase) { }
-
-        public override void LogRequestException(TargetRequest tReq) { }
-
+        //  The Completion worker must execute the TargetRequest CompleteRequest method for each queued object.
+        //  This will notify the submitting Task that the request has completed.
+        //
         public override TReqReturnStatus ProcessTargetRequest(TargetRequest tReq)
         {
             tReq.CompleteRequest(); // Perform final TargetQuery completion tasks

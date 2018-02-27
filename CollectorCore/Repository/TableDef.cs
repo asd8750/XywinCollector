@@ -109,9 +109,9 @@ namespace CollectorCore
 
         public static TableDef FetchTableDef(MonitorControl mc, TargetQueryBase trgtQuery)
         {
-            Type derivedType = mc.ModMgr.GetDerivedClassType("TableDef", mc.MConfig.RepoProviderName);
+            Type derivedType = mc.ModMgr.GetDerivedClassType("TableDef", mc.MConfig.RepoSettings.ProviderName);
             if (derivedType == null)
-                throw new ApplicationException(string.Format("Unknown TableDef type -> {0}", mc.MConfig.RepoProviderName));
+                throw new ApplicationException(string.Format("Unknown TableDef type -> {0}", mc.MConfig.RepoSettings.ProviderName));
 
             int newTargetTypeCode = 1;
 

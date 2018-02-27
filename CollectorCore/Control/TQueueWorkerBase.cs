@@ -70,22 +70,12 @@ namespace CollectorCore
                             //  Process the all queued TargetRequest objects
                             //
                             lastReqStatus = TReqReturnStatus.Success; // Preload a success entry for the main loop
-                            //if (IsTReqStatus(lastReqStatus, TReqReturnStatus.Success))
-                            //{
                             while ((!Controller.Settings.IsThrottled || !_mc.MemLimitReached)
                                    && !IsTReqStatus(lastReqStatus, TReqReturnStatus.StopLoop))
                             {
                                 if ((tReq = CurrentTQueue.DequeueRequest()) != null)
                                 {
-                                    //lastReqStatus = PreProcessTargetRequest(tReq);
-                                    //if (lastReqStatus == TReqReturnStatus.Success)
-                                    //{
                                     lastReqStatus = ProcessTargetRequest(tReq);
-                                    //    if (lastReqStatus == TReqReturnStatus.Success)
-                                    //    {
-                                    //        lastReqStatus = PostProcessTargetRequest(tReq);
-                                    //    }
-                                    //}
                                     LastRequestTime = DateTime.Now; // We have processed a request
 
                                     //  Request comppleted -- Now evaluate the results
@@ -109,10 +99,10 @@ namespace CollectorCore
                                             Controller.SendRequestToCompletion(tReq); // Send the failed request to completions now
                                             if (IsTReqStatus(lastReqStatus, TReqReturnStatus.DisposeQueuedRequests))
                                             {
-                                                do
+                                                while ((tReq = CurrentTQueue.DequeueRequest()) != null) // Loop until the TQueue is empty
                                                 {
                                                     Controller.SendRequestToCompletion(tReq);
-                                                } while ((tReq = CurrentTQueue.DequeueRequest()) != null); // Loop until the TQueue is empty
+                                                } 
                                             }
                                             tReq = null;
                                         }
@@ -120,7 +110,6 @@ namespace CollectorCore
                                 }
 
                             }
-                            //}
                         }
 
                         catch (Exception ex)

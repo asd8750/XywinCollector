@@ -139,16 +139,16 @@ namespace CollectorCore
         //
         //  Parse work queue selected
         //
-        private TQueueControllerBase GetSelectedQueue(string wrkQName)
-        {
-            TQueueControllerBase wrkQCtrlr;
-            if (string.IsNullOrEmpty(wrkQName))
-                wrkQName = _mc.MConfig.QueueNameDefault;
-            if (!_mc.DefinedQueueControllers.TryGetValue(wrkQName, out wrkQCtrlr))
-                throw new ApplicationException(string.Format("Unknown queue name '{0}' in tesk config", wrkQName));
+        //private TQueueControllerBase GetSelectedQueue(string wrkQName)
+        //{
+        //    TQueueControllerBase wrkQCtrlr;
+        //    if (string.IsNullOrEmpty(wrkQName))
+        //        wrkQName = _mc.MConfig.QueueNameDefault;
+        //    if (!_mc.DefinedQueueControllers.TryGetValue(wrkQName, out wrkQCtrlr))
+        //        throw new ApplicationException(string.Format("Unknown queue name '{0}' in tesk config", wrkQName));
 
-            return wrkQCtrlr;
-        }
+        //    return wrkQCtrlr;
+        //}
 
 
         //

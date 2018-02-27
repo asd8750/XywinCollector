@@ -102,7 +102,6 @@ namespace CollectorCore
                                            }
                                    ).ToList()
                                }
-
                            ).ToDictionary(
                                k => k.Name,
                                k =>
