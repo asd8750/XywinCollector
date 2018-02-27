@@ -12,39 +12,6 @@ namespace CollectorCore
         protected TargetBase CurrentTarget { get; set; }  // Reference to any open Target
 
 
-        //    public override TReqReturnStatus PrepareTQueue(TQueueBase tQueueBase)
-        //    {
-        //        TargetBase currentTarget = (TargetBase) tQueueBase.DestinationObj;
-
-        //        if (currentTarget.IsOpen)
-        //            throw new ApplicationException("Target is unexpectedly open");
-        //        currentTarget.Open();
-        //        if (!currentTarget.IsOpen)
-        //        {
-        //            if (currentTarget.OpenFailures < _mc.MConfig.MaxOpenAttempts)
-        //                return TReqReturnStatus.Failure;
-        //            currentTarget.IsTargetUnreachable = true;
-        //            return TReqReturnStatus.DisposeQueuedRequests | TReqReturnStatus.Failure;
-        //        }
-
-        //        return TReqReturnStatus.Success;
-        //    }
-
-        //public override void FinishTQueue(TQueueBase tQueueBase)
-        //{
-        //    TargetBase currentTarget = (TargetBase) tQueueBase.DestinationObj;
-        //    if (currentTarget != null)
-        //    {
-        //        currentTarget.Close();
-        //    }
-        //}
-
-        //public override bool IsTargetOpen()
-        //{
-        //    TargetBase currentTarget = (TargetBase) CurrentTQueue.DestinationObj;
-        //    return currentTarget.IsOpen;
-        //}
-
         public override TReqReturnStatus PreProcessTargetRequest(TargetRequest tReq)
         {
             try

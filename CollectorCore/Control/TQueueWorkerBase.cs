@@ -69,57 +69,58 @@ namespace CollectorCore
                         {
                             //  Process the all queued TargetRequest objects
                             //
-                            lastReqStatus = PrepareTQueue(CurrentTQueue);
-                            if (IsTReqStatus(lastReqStatus, TReqReturnStatus.Success))
+                            lastReqStatus = TReqReturnStatus.Success; // Preload a success entry for the main loop
+                            //if (IsTReqStatus(lastReqStatus, TReqReturnStatus.Success))
+                            //{
+                            while ((!Controller.Settings.IsThrottled || !_mc.MemLimitReached)
+                                   && !IsTReqStatus(lastReqStatus, TReqReturnStatus.StopLoop))
                             {
-                                while ((!Controller.Settings.IsThrottled || !_mc.MemLimitReached)
-                                       && !IsTReqStatus(lastReqStatus, TReqReturnStatus.StopLoop))
+                                if ((tReq = CurrentTQueue.DequeueRequest()) != null)
                                 {
-                                    if ((tReq = CurrentTQueue.DequeueRequest()) != null)
-                                    {
-                                        lastReqStatus = PreProcessTargetRequest(tReq);
-                                        if (lastReqStatus == TReqReturnStatus.Success)
-                                        {
-                                            lastReqStatus = ProcessTargetRequest(tReq);
-                                            if (lastReqStatus == TReqReturnStatus.Success)
-                                            {
-                                                lastReqStatus = PostProcessTargetRequest(tReq);
-                                            }
-                                        }
-                                        LastRequestTime = DateTime.Now; // We have processed a request
+                                    //lastReqStatus = PreProcessTargetRequest(tReq);
+                                    //if (lastReqStatus == TReqReturnStatus.Success)
+                                    //{
+                                    lastReqStatus = ProcessTargetRequest(tReq);
+                                    //    if (lastReqStatus == TReqReturnStatus.Success)
+                                    //    {
+                                    //        lastReqStatus = PostProcessTargetRequest(tReq);
+                                    //    }
+                                    //}
+                                    LastRequestTime = DateTime.Now; // We have processed a request
 
-                                        //  Request comppleted -- Now evaluate the results
-                                        //
-                                        if (IsTReqStatus(lastReqStatus, TReqReturnStatus.Success)) 
+                                    //  Request comppleted -- Now evaluate the results
+                                    //
+                                    if (IsTReqStatus(lastReqStatus, TReqReturnStatus.Success))
+                                    {
+                                        Controller.SendRequestToNextStage(tReq); // Success - Move to the next state
+                                        tReq = null;
+                                    }
+                                    else
+                                    {
+                                        if (IsTReqStatus(lastReqStatus, TReqReturnStatus.RequeueRequest) &&
+                                            (tReq.RequeueCount < Controller.Settings.MaxRequeueCount))
                                         {
-                                            Controller.SendRequestToNextStage(tReq); // Success - Move to the next state
+                                            ++tReq.RequeueCount; // Add to the requeue count
+                                            CurrentTQueue.EnqueueRequest(tReq); // Requeue this request for another try
                                             tReq = null;
                                         }
                                         else
                                         {
-                                            if (IsTReqStatus(lastReqStatus, TReqReturnStatus.RequeueRequest) && 
-                                                (tReq.RequeueCount < Controller.Settings.MaxRequeueCount))
-                                            {
-                                                ++tReq.RequeueCount; // Add to the requeue count
-                                                CurrentTQueue.EnqueueRequest(tReq); // Requeue this request for another try
-                                                tReq = null;
-                                            }
-                                            else if (IsTReqStatus(lastReqStatus, TReqReturnStatus.DisposeQueuedRequests))
+                                            Controller.SendRequestToCompletion(tReq); // Send the failed request to completions now
+                                            if (IsTReqStatus(lastReqStatus, TReqReturnStatus.DisposeQueuedRequests))
                                             {
                                                 do
                                                 {
                                                     Controller.SendRequestToCompletion(tReq);
-                                                } while ((tReq = CurrentTQueue.DequeueRequest()) != null);
-                                                tReq = null;
-                                                break;
+                                                } while ((tReq = CurrentTQueue.DequeueRequest()) != null); // Loop until the TQueue is empty
                                             }
-                                            else
-                                                tReq = null;
+                                            tReq = null;
                                         }
                                     }
-
                                 }
+
                             }
+                            //}
                         }
 
                         catch (Exception ex)
@@ -129,24 +130,17 @@ namespace CollectorCore
                             if (tReq != null)
                             {
                                 if (tReq.CaughtException == null) tReq.CaughtException = ex;
-                                Controller.SendRequestToCompletion(tReq);                              
+                                Controller.SendRequestToCompletion(tReq);
                             }
+                            Controller.LogException(ex); // Record this exception
                         }
 
                         finally
                         {
                             //  Mark the group idle and then try requeuing the group.  That only works if the queued request count > 0
                             //
-                            Controller.RequeueTQueue(CurrentTQueue); // Requeue any requests still in the TQueue
-                            FinishTQueue(CurrentTQueue); // Perform any needed TQueue cleanup
-                            lock (Controller.TQueueControlLock)
-                            {
-                                CurrentTQueue.Status = TQueueState.Idle; // Mark this group as idle
-                                Controller.RequeueTQueue(CurrentTQueue); // Requeue any unfinished requests
-                            }
-
-                            CurrentTQueue.Dispose(); //  Clean up and free the finished TQueue
-                            CurrentTQueue = null;
+                            Controller.ReleaseTQueue(CurrentTQueue); // Requeue any requests still in the TQueue
+                            CurrentTQueue = null; // Clear our reference to the copleted TQueue object
                         }
                     }
 
@@ -222,22 +216,7 @@ namespace CollectorCore
         /// </summary>
         /// <param name="tQueueBase">Reference to the TQueue</param>
         /// <returns>Return the Queue status</returns>
-        public virtual TReqReturnStatus PrepareTQueue(TQueueBase tQueueBase)
-        {
-            return TReqReturnStatus.Success;
-        }
 
-        public virtual void FinishTQueue(TQueueBase tQueueBase) { }
-
-
-        /// <summary>
-        /// Log any exception rom this request
-        /// </summary>
-        /// <param name="tReq"></param>
-        public virtual void LogRequestException(TargetRequest tReq)
-        {
-            throw new NotImplementedException();
-        }
 
 
         // ===============================================================================================================

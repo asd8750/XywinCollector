@@ -58,7 +58,8 @@ namespace CollectorCore
         //  For the FIFO TQueue - We do not need to requeue anything since the TQueue is a direct passthru 
         //  into the main TQueueController queue
         //
-        public override void RequeueTQueue(TQueueBase srcTQ) { }
+        public override void ReleaseTQueue(TQueueBase srcTQ, TimeSpan? delayTime = null)
+        { }
 
 
         //

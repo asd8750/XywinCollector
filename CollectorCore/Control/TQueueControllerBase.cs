@@ -192,7 +192,7 @@ namespace CollectorCore
 
         //  Return this TQueue back for later processing
         //
-        public virtual void RequeueTQueue(TQueueBase srcTQ)
+        public virtual void ReleaseTQueue(TQueueBase srcTQ, TimeSpan? delayTime = null)
         {
             throw new NotImplementedException();
         }
@@ -245,6 +245,17 @@ namespace CollectorCore
                     throw new ApplicationException(string.Format("Cannot remove TQWorker: {0}", this.Name));
             }
         }
+
+
+        /// <summary>
+        /// Log any exception rom this request
+        /// </summary>
+        /// <param name="tReq"></param>
+        public virtual void LogException(Exception ex)
+        {
+            throw new NotImplementedException();
+        }
+
 
         //
         //  Constructors
