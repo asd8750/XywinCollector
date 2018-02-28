@@ -119,6 +119,8 @@ namespace CollectorCore
                                    }
                            );
 
+                    if (_mc.DefinedRequestPath.Count > 0)
+                        _mc.DefaultRequestPath = _mc.DefinedRequestPath.
             }
 
         }
@@ -156,10 +158,10 @@ namespace CollectorCore
         //  Single statement macro functions
         //
         int? GetXmlIntAttr(XElement xEle, string aName, int? defVal = null) =>
-            ((xEle.Attribute(aName) != null) ? int.Parse(xEle.Attribute(aName).Value) : (int)defVal);
+            ((xEle.Attribute(aName) != null) ? int.Parse(xEle.Attribute(aName).Value) : (int?)defVal);
 
         bool? GetXmlBoolAttr(XElement xEle, string aName, bool? defVal = null) =>
-            ((xEle.Attribute(aName) != null) ? bool.Parse(xEle.Attribute(aName).Value) : (bool)defVal);
+            ((xEle.Attribute(aName) != null) ? bool.Parse(xEle.Attribute(aName).Value) : (bool?)defVal);
 
         //  Constructor
         //
@@ -189,7 +191,7 @@ namespace CollectorCore
             FastFirst = GetXmlBoolAttr(xQueue, "fastFirst") ?? defOpts?.FastFirst ?? FastFirst;
             IsThrottled = GetXmlBoolAttr(xQueue, "throttle") ?? defOpts?.IsThrottled ?? IsThrottled;
 
-            MaxWorkers = GetXmlIntAttr(xQueue, "maxThreads") ?? defOpts?.MaxWorkers ?? MaxWorkers;
+            MaxWorkers = GetXmlIntAttr(xQueue, "maxWorkers") ?? defOpts?.MaxWorkers ?? MaxWorkers;
             MaxIdleTime = GetXmlIntAttr(xQueue, "maxIdleSeconds") ?? defOpts?.MaxIdleTime ?? MaxIdleTime;
             MaxRequeueCount = GetXmlIntAttr(xQueue, "requeue") ?? defOpts?.MaxRequeueCount ?? MaxRequeueCount;
             NextStartDelay = GetXmlIntAttr(xQueue, "nextStartDelay") ?? defOpts?.NextStartDelay ?? NextStartDelay;

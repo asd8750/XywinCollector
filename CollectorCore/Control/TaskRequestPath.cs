@@ -18,6 +18,31 @@ namespace CollectorCore
         public bool IsDefaultPath { get; private set; }
         public List<TQueueControllerBase> PathControllers = new List<TQueueControllerBase>();
 
+
+        public static TQueueControllerBase GetFirstPathStep(MonitorControl mc, string pathName)
+        {
+            TaskRequestPath defPathStep = null;
+
+            if (!string.IsNullOrEmpty(pathName))
+            {
+                if (mc.DefinedRequestPath.ContainsKey(pathName))
+                    return mc.DefinedRequestPath[pathName][0];
+            }
+
+            return null;
+        }
+
+        public TQueueControllerBase this[int stepNo] 
+        {
+            get
+            {
+                if ((stepNo >= 0) && (stepNo < PathControllers.Count)) return PathControllers[stepNo];
+                return null;
+            }
+        }
+
+
+
         //  Add this new TQueueController object to this RequestPath
         //
         public void AddRequestPathStep(TQueueControllerBase tqCntrl)
@@ -31,7 +56,7 @@ namespace CollectorCore
         //
         public void SubmitRequest(TargetRequest tReq, int nextStepIdx)
         {
-            int nextStep = (nextStepIdx < PathControllers.Count) ? nextStepIdx : (PathControllers.Count -1); 
+            int nextStep = (nextStepIdx < PathControllers.Count) ? (nextStepIdx < 0 ? 0 : nextStepIdx) : (PathControllers.Count -1); 
             PathControllers[nextStep].EnqueueRequest(tReq);
         }
 

@@ -29,7 +29,7 @@ namespace CollectorCore
         public List<TaskPhase> Phases;
         public List<string> QueryList = new List<string>();
         public TaskSchedule Schedule = new TaskSchedule();
-        public TQueueControllerBase WorkQueueCtl;
+        //public TQueueControllerBase WorkQueueCtl;
         public List<ConfigTaskWorkStep> Steps = new List<ConfigTaskWorkStep>(); 
     }
 

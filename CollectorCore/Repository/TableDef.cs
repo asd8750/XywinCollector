@@ -106,7 +106,6 @@ namespace CollectorCore
         //
         //  Static Methods
         //
-
         public static TableDef FetchTableDef(MonitorControl mc, TargetQueryBase trgtQuery)
         {
             Type derivedType = mc.ModMgr.GetDerivedClassType("TableDef", mc.MConfig.RepoSettings.ProviderName);
