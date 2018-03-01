@@ -69,7 +69,7 @@ namespace CollectorCore
         //
         //  For the FIFO TQueue - Only return a TQueue if there are items on the TQueueController queue
         //
-        public TQueueBase GetNextTQueue()
+        public override TQueueBase GetNextTQueue()
         {
             Queue<TargetRequest> tReqList = null;
             lock (tqControllerLock)

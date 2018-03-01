@@ -42,7 +42,7 @@ namespace CollectorCore
             //Dictionary<string, TQueueControllerSettings> tqSettingList = new Dictionary<string, TQueueControllerSettings>(StringComparer.CurrentCultureIgnoreCase);
             if (xGlobal.Element("queues") != null)
             {
-                _mc.DefQueueSettingList =
+                _mc.DefQueueSettingLists =
                     (Dictionary<string, TQueueControllerSettings>)
                     xGlobal.Element("queues").Elements("setting")
                            .Select
@@ -71,7 +71,7 @@ namespace CollectorCore
             if (xGlobal.Element("queues") != null)
             {
                 // Dictionary<string, TaskRequestPath> tqPaths =
-                _mc.DefinedRequestPath =
+                _mc.DefinedRequestPaths =
                     (Dictionary<string, TaskRequestPath>)
                     xGlobal.Element("queues").Elements("requestPath")
                            .Select
@@ -80,6 +80,8 @@ namespace CollectorCore
                                    Name = GetXmlStrAttr(rqp, "name", string.Format("RQSTP_{0:000}", ridx)),
 
                                    DefaultPath = GetXmlBoolAttr(rqp, "defaultPath", (ridx == 0)),
+
+                                   DefOrder = ridx, // Definition order
 
                                    Steps = (List<TQueueControllerBase>) rqp.Elements("step").Select(
                                        (stp, sidx) =>
@@ -92,8 +94,8 @@ namespace CollectorCore
                                                tqSettings: new TQueueControllerSettings(
                                                    xQueue: stp,
                                                    defOpts: ((GetXmlStrAttr(stp, "setting") != null) &&
-                                                             (_mc.DefQueueSettingList.ContainsKey(GetXmlStrAttr(stp, "setting"))))
-                                                       ? _mc.DefQueueSettingList[GetXmlStrAttr(stp, "setting")]
+                                                             (_mc.DefQueueSettingLists.ContainsKey(GetXmlStrAttr(stp, "setting"))))
+                                                       ? _mc.DefQueueSettingLists[GetXmlStrAttr(stp, "setting")]
                                                        : _mc.MConfig.DefQCSettings
                                                )
                                            );
@@ -114,13 +116,23 @@ namespace CollectorCore
                                        name: string.Format("{0}_Cmpl", k.Name),
                                        controllerTypeName: "FIFO",
                                        workerTypeName: "Completion",
-                                       tqSettings: (_mc.DefQueueSettingList.ContainsKey("Completion")) ? _mc.DefQueueSettingList["Completion"] : _mc.MConfig.DefQCSettings));
-                                   return new TaskRequestPath(k.Name, k.DefaultPath, _tqList_);
+                                       tqSettings: (_mc.DefQueueSettingLists.ContainsKey("Completion"))
+                                           ? _mc.DefQueueSettingLists["Completion"]
+                                           : _mc.MConfig.DefQCSettings));
+                                   return new TaskRequestPath(k.Name, k.DefaultPath, k.DefOrder, _tqList_);
                                    }
                            );
 
-                    if (_mc.DefinedRequestPath.Count > 0)
-                        _mc.DefaultRequestPath = _mc.DefinedRequestPath.
+                _mc.DefaultRequestPath = _mc.DefinedRequestPaths
+                                            .Where(rp => (rp.Value.IsDefaultPath && (rp.Value.PathControllers.Count > 0)))
+                                            .OrderByDescending(rp => rp.Value.DefOrder)
+                                            .FirstOrDefault().Value;
+
+                if (_mc.DefaultRequestPath == null)
+                    _mc.DefaultRequestPath = _mc.DefinedRequestPaths
+                                                .Where(rp => (rp.Value.IsDefaultPath && (rp.Value.PathControllers.Count > 0)))
+                                                .OrderBy(rp => rp.Value.DefOrder)
+                                                .FirstOrDefault().Value;
             }
 
         }

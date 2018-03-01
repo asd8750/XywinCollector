@@ -120,9 +120,7 @@ namespace CollectorCore
                                                        TargetRequest tReq = new TargetRequest(this, curTrgt, qryStr, TRun.CaptureDateTime);
                                                        Counts.CountNewRequest();
                                                        //TRun.TDef.WorkQueueCtl.EnqueueRequest(tReq);  // Add this request to the designated worker queue
-                                                       if (!TRun.MC.DefinedRequestPath.ContainsKey(TRun.TDef.CnfTask.RequestPath))
-                                                           throw new ApplicationException(string.Format("Unknown TaskRequestPath name; {0}", TRun.TDef.CnfTask.RequestPath));
-                                                       TRun.MC.DefinedRequestPath[TRun.TDef.CnfTask.RequestPath].SubmitRequest(tReq, 0); // Send to first path step
+                                                       TRun.RequestPath.SubmitRequest(tReq, 0); // Send to first path step
                                                        });
                             }
 

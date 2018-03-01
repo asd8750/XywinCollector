@@ -71,7 +71,7 @@ namespace CollectorCore
                                        QueryList = GetXmlAttr(wtsk, "queryGroup", "")
                                            .Split(new char[]{ ',' }).ToList(),
 
-                                       RequestPath = GetXmlAttr(wtsk, "requestPath", ""),
+                                       RequestPathName = GetXmlAttr(wtsk, "requestPath", _mc.DefaultRequestPath.Name),
 
                                        TaskWorkList = (wtsk.Elements("work").Select
                                                            (
@@ -99,7 +99,7 @@ namespace CollectorCore
                                                                            ? schedules[wrk.Attribute("schedule").Value]
                                                                            : null,
 
-                                                                   RequestPath = GetDefValue(wtsk, wrk, "requestPath", "")
+                                                                   RequestPathName = GetDefValue(wtsk, wrk, "requestPath", _mc.DefaultRequestPath.Name)
                                                                })).ToList()
                                    })).ToList();
 
@@ -134,21 +134,6 @@ namespace CollectorCore
 
             return phasesSelected;
         }
-
-
-        //
-        //  Parse work queue selected
-        //
-        //private TQueueControllerBase GetSelectedQueue(string wrkQName)
-        //{
-        //    TQueueControllerBase wrkQCtrlr;
-        //    if (string.IsNullOrEmpty(wrkQName))
-        //        wrkQName = _mc.MConfig.QueueNameDefault;
-        //    if (!_mc.DefinedQueueControllers.TryGetValue(wrkQName, out wrkQCtrlr))
-        //        throw new ApplicationException(string.Format("Unknown queue name '{0}' in tesk config", wrkQName));
-
-        //    return wrkQCtrlr;
-        //}
 
 
         //

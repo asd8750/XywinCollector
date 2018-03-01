@@ -16,6 +16,7 @@ namespace CollectorCore
         //
         public string Name { get; private set; }
         public bool IsDefaultPath { get; private set; }
+        public int DefOrder { get; private set; }  // Order of definition
         public List<TQueueControllerBase> PathControllers = new List<TQueueControllerBase>();
 
 
@@ -25,8 +26,8 @@ namespace CollectorCore
 
             if (!string.IsNullOrEmpty(pathName))
             {
-                if (mc.DefinedRequestPath.ContainsKey(pathName))
-                    return mc.DefinedRequestPath[pathName][0];
+                if (mc.DefinedRequestPaths.ContainsKey(pathName))
+                    return mc.DefinedRequestPaths[pathName][0];
             }
 
             return null;
@@ -64,17 +65,18 @@ namespace CollectorCore
         //  
         //  Constructor
         //
-        public TaskRequestPath(string name, bool isDefaultPath, List<TQueueControllerBase> tqSteps)
+        public TaskRequestPath(string name, bool isDefaultPath, int defOrder, List<TQueueControllerBase> tqSteps)
         {
             bool hasDefaultPath = false;
 
             Name = name;
             IsDefaultPath = isDefaultPath;
+            DefOrder = defOrder;
             PathControllers = tqSteps;
 
-            for (int idx=0; idx > tqSteps.Count; idx++)
+            for (int idx=0; idx < PathControllers.Count; idx++)
             {
-                tqSteps[idx].SetRequestPathStep(this, idx);  // Inform the TQueueControllerBase of its position in the step list
+                PathControllers[idx].SetRequestPathStep(this, idx);  // Inform the TQueueControllerBase of its position in the step list
             }
         }
 

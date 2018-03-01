@@ -41,6 +41,7 @@ namespace CollectorCore
 
         public MonitorControl MC { get; private set; } // Reference to the MonitorControl structure
         public TaskDefinition TDef; // TaskContext associated with these TaskUnits
+        public TaskRequestPath RequestPath = null;
 
         public DateTime CaptureDateTime { get; private set; } // Date-time of the start of this work task
         public InfoList DefInfoList = null; // the InfoList holding the target list
@@ -140,6 +141,10 @@ namespace CollectorCore
             //  All preparations are done, fire off the TaskRunner
             //   
             RunnerState = TaskRunnerState.Pending; // Ready to Execute
+
+            if (!MC.DefinedRequestPaths.ContainsKey(TDef.CnfTask.RequestPathName))
+                throw new ApplicationException(string.Format("Unknown TaskRequestPath name; {0}", TDef.CnfTask.RequestPathName));
+            RequestPath = MC.DefinedRequestPaths[TDef.CnfTask.RequestPathName];
 
             if (MC.MConfig.MaxSchedulerThreads == 0) //  || true)
                 TaskRunnerRunLoop(); // No extra scheduler threads - run inline

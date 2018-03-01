@@ -128,8 +128,8 @@ namespace CollectorCore
         //
         //public Dictionary<string, TQueueControllerBase> DefinedQueueControllers = new Dictionary<string, TQueueControllerBase>();
         public TaskRequestPath DefaultRequestPath = null;
-        public Dictionary<string, TaskRequestPath> DefinedRequestPath = new Dictionary<string, TaskRequestPath>(StringComparer.CurrentCultureIgnoreCase);
-        public Dictionary<string, TQueueControllerSettings> DefQueueSettingList = new Dictionary<string, TQueueControllerSettings>(StringComparer.CurrentCultureIgnoreCase);
+        public Dictionary<string, TaskRequestPath> DefinedRequestPaths = new Dictionary<string, TaskRequestPath>(StringComparer.CurrentCultureIgnoreCase);
+        public Dictionary<string, TQueueControllerSettings> DefQueueSettingLists = new Dictionary<string, TQueueControllerSettings>(StringComparer.CurrentCultureIgnoreCase);
         
         //
         //  Cache

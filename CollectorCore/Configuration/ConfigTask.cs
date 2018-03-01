@@ -11,12 +11,12 @@ namespace CollectorCore
         public List<string> QueryList { get; set; } // Name of the QueryGroup
         public string InfoListName { get; set; }
 
-        public string RequestPath { get; set; } // Name of the defined TaskRequestPath to be used to direct this tasks requests
+        public string RequestPathName { get; set; } // Name of the defined TaskRequestPath to be used to direct this tasks requests
 
         public bool Enabled { get; set; }
         public int DebugLevel { get; set; }
 
-        public TQueueControllerBase WorkQueueCtl { get; set; }
+        //public TQueueControllerBase WorkQueueCtl { get; set; }
         public List<ConfigTaskWork> TaskWorkList = new List<ConfigTaskWork>();
     }
 
@@ -25,7 +25,7 @@ namespace CollectorCore
         public string Name;
         public bool Enabled = true;
         public string InfoListName;
-        public string RequestPath;
+        public string RequestPathName;
         public List<TaskPhase> Phases;
         public List<string> QueryList = new List<string>();
         public TaskSchedule Schedule = new TaskSchedule();

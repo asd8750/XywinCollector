@@ -155,7 +155,7 @@ namespace CollectorCore
             //  Setup the default info source and work queue
             //
             InfoListName = (!string.IsNullOrEmpty(cfTskWrk.InfoListName)) ? cfTskWrk.InfoListName : cfTsk.InfoListName;
-            WorkQueueCtl = cfTsk.WorkQueueCtl;
+            //WorkQueueCtl = cfTsk.WorkQueueCtl;
 
             // Determine the list of querys for this work task from the supplied QueryGroup name
             //
