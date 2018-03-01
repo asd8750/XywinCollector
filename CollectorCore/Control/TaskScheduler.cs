@@ -140,7 +140,7 @@ namespace CollectorCore
                 State = SchedulerStates.AdjustThreads;
                 foreach (string rqPathName in _mc.DefinedRequestPaths.Keys)
                 {
-                    foreach (TQueueControllerBase tqc in _mc.DefinedRequestPaths[rqPathName].PathControllers)
+                    foreach (TQueueControllerBase tqc in _mc.DefinedRequestPaths[rqPathName].PathControllers.Where(qc => qc.QCount > 0))
                     {
                         tqc.WorkerStartUp(); // Startup another TQueueWorkerBase thread is the conditions are okay               
                     }
@@ -151,11 +151,14 @@ namespace CollectorCore
                 //
                 State = SchedulerStates.Sleeping;
                 if (actions == 0)
+                {
                     lock (_mc.SleepLock)
                     {
                         Monitor.Wait(_mc.SleepLock);
                         Monitor.PulseAll(_mc.SleepLock);
                     }
+                    System.Threading.Thread.Sleep(2000);
+                }
             }
 
 

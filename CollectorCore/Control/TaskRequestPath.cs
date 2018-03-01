@@ -57,8 +57,11 @@ namespace CollectorCore
         //
         public void SubmitRequest(TargetRequest tReq, int nextStepIdx)
         {
-            int nextStep = (nextStepIdx < PathControllers.Count) ? (nextStepIdx < 0 ? 0 : nextStepIdx) : (PathControllers.Count -1); 
-            PathControllers[nextStep].EnqueueRequest(tReq);
+            if (nextStepIdx < 0)
+                throw new ApplicationException("SubmitRequest nextIndex was less than zero");
+            if (nextStepIdx < PathControllers.Count)
+                PathControllers[nextStepIdx].EnqueueRequest(tReq);  // If the nextStepIdx is too high -- Ignore the request
+            //TODO: Is ignoring the best policy?
         }
 
 

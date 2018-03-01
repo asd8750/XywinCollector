@@ -20,7 +20,7 @@ namespace CollectorCore
         //private SortedList<int, SortedDictionary<int, int>> _queueSorter = new SortedList<int, SortedDictionary<int, int>>();  // 
 
         // List of queued TargetRequests by Target
-        private SortedList<int, SortedList<int, Queue<TargetRequest>>> _targetQueue = new SortedList<int, SortedList<int, Queue<TargetRequest>>>();
+        private SortedList<int, SortedList<int, ConcurrentQueue<TargetRequest>>> _targetQueue = new SortedList<int, SortedList<int, ConcurrentQueue<TargetRequest>>>();
 
 
         // ==================================================================================================
@@ -51,9 +51,9 @@ namespace CollectorCore
                 //  Add the request to the target queue
                 //
                 if (!_targetQueue.ContainsKey(runningSeq))
-                    _targetQueue.Add(runningSeq, new SortedList<int, Queue<TargetRequest>>());
+                    _targetQueue.Add(runningSeq, new SortedList<int, ConcurrentQueue<TargetRequest>>());
                 if (!_targetQueue[runningSeq].ContainsKey(targetCode))
-                    _targetQueue[runningSeq].Add(targetCode, new Queue<TargetRequest>());
+                    _targetQueue[runningSeq].Add(targetCode, new ConcurrentQueue<TargetRequest>());
                 _targetQueue[runningSeq][targetCode].Enqueue(tReq);
 
                 ++_requestCount;  // Increment the total queued count
@@ -71,7 +71,7 @@ namespace CollectorCore
         //
         public override TQueueBase GetNextTQueue()
         {
-            Queue<TargetRequest> tReqList = null;
+            ConcurrentQueue<TargetRequest> tReqList = null;
             lock (tqControllerLock)
             {
                 tReqList = _targetQueue.ElementAt(0).Value.ElementAt(0).Value; // Get the next list of TargetRequests for the earliest Task
@@ -117,7 +117,7 @@ namespace CollectorCore
 
     public class TQueuePriorityTU : TQueueBase
     {
-        private Queue<TargetRequest>_workQueue = new Queue<TargetRequest>();
+        private ConcurrentQueue<TargetRequest>_workQueue = new ConcurrentQueue<TargetRequest>();
 
         //  For the FIFO - Get queue count directly from the TQueueController
         //
@@ -128,7 +128,9 @@ namespace CollectorCore
         //
         public override TargetRequest DequeueRequest()
         {
-            return _workQueue.Dequeue(); // In FIFO, the controller holds the only queue
+            TargetRequest tReq = null;
+            _workQueue.TryDequeue(out tReq);
+            return tReq; // In FIFO, the controller holds the only queue
         }
 
         //  
@@ -141,7 +143,7 @@ namespace CollectorCore
 
         //  Constructor
         //
-        public TQueuePriorityTU(TQueueControllerBase controller, Queue<TargetRequest> workQueue) : base(controller)
+        public TQueuePriorityTU(TQueueControllerBase controller, ConcurrentQueue<TargetRequest> workQueue) : base(controller)
         {
             _workQueue = workQueue;  // Save the reference to our work queue
         }

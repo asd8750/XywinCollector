@@ -56,10 +56,12 @@ namespace CollectorCore
         public void CompleteRequest()
         {
             bool wasSuccessful = (this.CaughtException == null); // Set true if query is successful
-            Int64 rowsReturned = this.ResultTable.Rows.Count; // Number of rows returned
+            Int64 rowsReturned = (Int64) (ResultTable?.Rows.Count ?? 0); // Number of rows returned
 
             if (this.CaughtException != null) RepCache.StoreLoggingRequestException(this); // Store any captured exceptions to the logging table
             
+            if (RequestingTU == null)
+                throw new Exception("No RequestingTU found at request completion");
             RequestingTU.Counts.CountRequestCompletion(wasSuccessful, rowsReturned);  // log a request as completed
             RequestingTU.TaskUnitRequestCompleted();
 
