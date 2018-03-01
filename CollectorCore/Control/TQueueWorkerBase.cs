@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics.Eventing.Reader;
 using System.Threading;
 
 namespace CollectorCore
@@ -107,6 +108,10 @@ namespace CollectorCore
                                             tReq = null;
                                         }
                                     }
+                                }
+                                else
+                                {
+                                    break;  // TQueue has no more requests
                                 }
 
                             }

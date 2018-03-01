@@ -36,8 +36,8 @@
       <!-- <queue name="HealthSQL" controller="FIFO" worker="Target" maxWorkers="1"  /> -->
       <!-- <queue name="Persist" controller="FIFO" worker="Persist" maxWorkers="1" throttle="false" /> -->
       <requestPath name="Target" defaultPath="true">
-        <step name="Target" controller="PriorityTU" worker="Target" maxWorkers="1" throttle="true" />
-        <step name="Persist" controller="FIFO" worker="Persist" maxWorkers="1" throttle="false" />
+        <step name="Target" controller="PriorityTU" worker="Target" maxWorkers="20" throttle="true" />
+        <step name="Persist" controller="FIFO" worker="Persist" maxWorkers="2" throttle="false" />
       </requestPath>
       <requestPath name="Health" >
         <step name="HealthSQL" controller="FIFO" worker="Target" maxWorkers="1" />

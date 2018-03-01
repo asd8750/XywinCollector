@@ -12,6 +12,14 @@ namespace CollectorCore
         private TimerCallback _onCallback = null; // Reference to the callback method invoked  
         private Timer _wTimer = null;
 
+
+        /// <summary>
+        /// Create a recurring Windows timer 
+        /// </summary>
+        /// <param name="mc">Reference to </param>
+        /// <param name="onTimer"></param>
+        /// <param name="initDelayMs"></param>
+        /// <param name="intervalMs"></param>
         public WorkTimer(MonitorControl mc, TimerCallback onTimer, int initDelayMs = 0, int intervalMs = 0)
         {
             _onCallback = onTimer;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Threading;
 
 
@@ -150,14 +151,15 @@ namespace CollectorCore
         //
         //  Properties
         //
-        public string RepoConnectionString // Return a connection string
-        {
-            get { return MConfig.RepoSettings.ConnectionString; }
-        }
+        public string RepoConnectionString => MConfig.RepoSettings.ConnectionString;
+
+        private WorkTimer _memCheckerTimer = null;
+        private Int64 _workingSet64 = 0; // Current program working set size
 
         public bool MemLimitReached
         {
-            get { return System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 > MConfig.MaxMemoryLimit; }
+            get { return _workingSet64 > MConfig.MaxMemoryLimit; }  // Check against the value populated by the timer method
+            //get { return System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 > MConfig.MaxMemoryLimit; }
         }
 
 
@@ -270,6 +272,16 @@ namespace CollectorCore
             MConfig = new ConfigMonitor(this); // Instantiate the configuration constants
             Site = "Site";  // Default site name
             Parser = new ParseConfig(this); // Instantiate the XML parser object
+
+            _memCheckerTimer = new WorkTimer(
+                this,          
+                obj => { 
+                    _workingSet64 = System.Diagnostics.Process.GetCurrentProcess().WorkingSet64; 
+                    },
+                10,  // Initial delay (ms)
+                1000  // Delay between checks (ms)
+            );
+
         }
     }
 }

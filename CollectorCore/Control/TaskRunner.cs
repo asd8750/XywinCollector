@@ -178,7 +178,10 @@ namespace CollectorCore
                     {
                         Monitor.PulseAll(TRLock);
                     }
-                    });
+                    },
+                100, // Initial delay before event (ms)
+                100 // Delay between events (ms)
+                );
 
 
             while (TUCompleted < TaskUnitList.Count)

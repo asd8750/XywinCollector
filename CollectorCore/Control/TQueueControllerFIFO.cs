@@ -33,7 +33,9 @@ namespace CollectorCore
         public override TargetRequest DequeueRequest()
         {
             TargetRequest tReq = null;
-            _requestQueue.TryDequeue(out tReq); // Attempt to dequeue the next request
+           // if (_requestQueue.Count > 0)            // Test for empty queue first
+                _requestQueue.TryDequeue(out tReq); // Attempt to dequeue the next request
+      
             return tReq;
         }
 

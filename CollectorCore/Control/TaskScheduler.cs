@@ -55,7 +55,10 @@ namespace CollectorCore
                     {
                         Monitor.PulseAll(_mc.SleepLock);
                     }
-                    }); ;
+                    }, // Event method
+                100, // initial event firing delay (ms)
+                250 // delay between firing events (ms)
+                ); ;
 
             //
             //  Lock down the task list and start processing tasks
@@ -84,7 +87,6 @@ namespace CollectorCore
                             ++actions; // something to do!
                             TaskRunner tRun = new TaskRunner(_mc, tDef);
                             ++ActiveTaskCount;
-                            //tDef.ActiveTasks.AddOrUpdate(tRun.Seq,tRun, (key, value) => value);  // Add to the Active TRunner list for this task
                             tRun.TaskRunnerExecute();
                         }
                     }
