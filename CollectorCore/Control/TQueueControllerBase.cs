@@ -253,7 +253,7 @@ namespace CollectorCore
         /// <param name="tReq"></param>
         public virtual void LogException(Exception ex)
         {
-            throw new NotImplementedException();
+            _mc.LogException(ex);
         }
 
 

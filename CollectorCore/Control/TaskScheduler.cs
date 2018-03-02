@@ -78,7 +78,7 @@ namespace CollectorCore
                     //  Currently, a max of one active TaskRunner can be active per TaskDefinition
                     //  First check if TaskDefinition is idle (No attached TaskRunners)
                     //
-                    if ((DateTime.Now >= tDef.NextStartTime) && tDef.CnfSchedule.IsSchedulable )
+                    if ((DateTime.Now >= tDef.NextStartTime) && tDef.CnfSchedule.IsSchedulable)
                     {
                         //  TODO: Check for tight memory hold
                         //

@@ -79,7 +79,7 @@ namespace CollectorCore
         //private readonly int _loopRefId = 0;
 
         public string InfoListName = string.Empty;
-        public TQueueControllerBase WorkQueueCtl = null; // Reference to destination queue for target requests initiated by this task
+        //public TQueueControllerBase WorkQueueCtl = null; // Reference to destination queue for target requests initiated by this task
 
         //  Specific task configuration information
         //
@@ -94,7 +94,7 @@ namespace CollectorCore
         public ConfigTaskWork CnfTaskWork { get; private set; }
         public TaskSchedule CnfSchedule { get; private set; }
 
-         //  Operational information
+        //  Operational information
         //
         private int _runCount = 0;      // Number of times this TaskDef has been run
         public DateTime StartTime;

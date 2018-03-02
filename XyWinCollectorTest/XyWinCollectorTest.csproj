@@ -105,6 +105,9 @@
     <Content Include="Config2.xml">
       <SubType>Designer</SubType>
     </Content>
+    <Content Include="Config4B.xml">
+      <SubType>Designer</SubType>
+    </Content>
     <Content Include="Config4.xml">
       <SubType>Designer</SubType>
     </Content>

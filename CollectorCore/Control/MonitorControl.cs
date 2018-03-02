@@ -227,9 +227,22 @@ namespace CollectorCore
         {
             lock (_errLock)
             {
-                ErrMsgs.Add(string.Format("{0}  {1}", DateTime.Now, errMsg));
+                string errMsgLine = string.Format("{0}  {1}", DateTime.Now, errMsg);
+                ErrMsgs.Add(errMsgLine);
+                Console.WriteLine(errMsgLine);
             }
             return retStatus;
+        }
+
+        /// <summary>
+        /// Log any exception rom this request
+        /// </summary>
+        /// <param name="tReq"></param>
+        public virtual void LogException(Exception ex)
+        {
+            AddErrorMsg(ex.Message);
+            AddErrorMsg(ex.Source);
+            AddErrorMsg(ex.StackTrace);
         }
 
 

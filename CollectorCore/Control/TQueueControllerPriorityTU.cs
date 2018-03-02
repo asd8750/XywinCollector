@@ -74,10 +74,13 @@ namespace CollectorCore
             ConcurrentQueue<TargetRequest> tReqList = null;
             lock (tqControllerLock)
             {
+                if (_targetQueue.Count <= 0) return null;
                 tReqList = _targetQueue.ElementAt(0).Value.ElementAt(0).Value; // Get the next list of TargetRequests for the earliest Task
                 _targetQueue.ElementAt(0).Value.RemoveAt(0); // Remove the top-most queue from the Task sorted list
                 if (_targetQueue.ElementAt(0).Value.Count == 0) // Any more per target queues left in this Task?
                     _targetQueue.RemoveAt(0); // No, Remove this Task entry
+                if (tReqList != null)
+                    _requestCount -= tReqList.Count;  // Decrement the total controller queued request count
             }
 
             TQueuePriorityTU workTQueue = null;

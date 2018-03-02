@@ -169,7 +169,7 @@ namespace CollectorCore
                 if (OpenFailures >= _maxOpenAttempts)
                 {
                     IsTargetUnreachable = true;
-                    LastException = new ApplicationException(string.Format("{0} \"{1}\" now unreachable",
+                    LastException = new ApplicationException(string.Format("{0} \"{1}\" too many Open failures",
                             GetType().Name,
                             Name),
                         LastException);

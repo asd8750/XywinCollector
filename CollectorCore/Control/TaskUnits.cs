@@ -140,13 +140,13 @@ namespace CollectorCore
 
         public void TaskUnitRequestCompleted()
         {
-            Interlocked.Decrement(ref TRun.ActiveTUCount); // Decrement the active TaskUnit Count
             lock (TULock)
             {
                 if (Counts.IsCompleted)
                 {
                     State = TaskUnitState.Stopping; // Mark this TaskUnit as in final completion state
                     TRun.EnqueueTU(this); // If all requests are completed, queue for final work             
+                    Interlocked.Decrement(ref TRun.ActiveTUCount); // Decrement the active TaskUnit Count
                 }
             }
         }

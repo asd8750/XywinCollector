@@ -1,0 +1,300 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+
+<collector>
+
+	<global>
+		<identification name="config4dev" site="Site" description="Trial configuration A"/>
+    <email smtpServer="10.1.0.50" adminAddress="admin@whatever.com" />
+		<settings>
+      <provider name="SQLServer" />
+      <queue maxWorkers="6" maxIdleSeconds="30" nextStartDelay="5" slowThreads="3" fastFirst="true" throttle="false" />
+      <resources  maxMemoryMB="2000" />
+			<target  maxOpenAttempts="3" />
+      <stdQueries path="C:\Projects\XyWin\XyWinCollector\DataCollector\MirrorCollector\RepositorySQL.xml" />
+      <scheduler maxSchedulerThreads="3" />
+		</settings>
+
+    <providers>
+      <provider name="CollectorCore.SQL" path="CollectorCore.Sql.dll" providerName="SQLServer" enabled="true">
+        <setting name="CommandTimeout" value="600" />
+      </provider>
+      <provider name="CollectorCore.WMI" path="CollectorCore.WMI.dll" providerName="WMI" enabled="true" />
+    </providers>
+
+    <repository providerName="SQLServer" server="(Local)\SQL16" database="FSSV4" >
+      <filter name="targets">
+        <![CDATA[
+          WHERE ([Type] = 2) AND (FailCount < 3) AND (Status <= 1)
+			    ]]>
+      </filter>
+    </repository>/>
+    <!-- <repository providerName="SQLServer" server="PBG1SQL01S514\SQL14" database="FSSqlServerStatusDev3" /> -->
+    <!-- <repository providerName="SQLServer" server="PBG1SQL01V335\DBA_120_V335" database="FSSqlServerStatusV3" /> -->
+
+    <queues>
+      <!-- <queue name="Target" controller="PriorityTU" worker="Target" maxWorkers="1" throttle="true" /> -->
+      <!-- <queue name="HealthSQL" controller="FIFO" worker="Target" maxWorkers="1"  /> -->
+      <!-- <queue name="Persist" controller="FIFO" worker="Persist" maxWorkers="1" throttle="false" /> -->
+      <requestPath name="Target" defaultPath="true">
+        <step name="Target" controller="PriorityTU" worker="Target" maxWorkers="20" throttle="true" />
+        <step name="Persist" controller="FIFO" worker="Persist" maxWorkers="2" throttle="false" />
+      </requestPath>
+      <requestPath name="Health" >
+        <step name="HealthSQL" controller="FIFO" worker="Target" maxWorkers="1" />
+      </requestPath>
+    </queues>
+    
+		
+		<schedules>
+			<schedule name="Every 3min"  repeat="00:03:00"/>
+			<schedule name="Every 10min" repeat="00:10:00" start="00:00:05" end="23:00:00" enabled="true" />
+			<schedule name="Every 15min" repeat="00:15:00" start="00:00:03" end="23:00:00" enabled="true" />
+			<schedule name="Every 20min" repeat="00:20:00" start="00:00:03" end="23:00:00" enabled="true" />
+			<schedule name="Hourly" repeat="01:00:00" />
+			<schedule name="Every2hr" repeat="02:00:00" />
+      <schedule name="Every4hr" repeat="04:00:00" />
+      <schedule name="Every8hr" repeat="08:00:00" />
+      <schedule name="Daily" repeat="1.00:00:00" />
+      <schedule name="SchedBackupInfo" repeat="01:30:00">
+        <window start="00:00:00" end="04:00:00" repeat="02:00:00"/>
+        <window start="04:00:00" end="10:00:00" repeat="01:00:00"/>
+        <window start="10:00:00" end="1.00:00:00" />
+      </schedule>
+		</schedules>
+		
+		<phaseLists>
+			<phaseList name="CCA">
+				<phase name="CollectObservations"/>
+				<phase name="Configure"/>
+				<phase name="Analyze"/>
+			</phaseList>
+		</phaseLists>
+		
+		<infoLists>
+			<infoList name="ActiveInstances"  path="{$infoList:AllInstances8}" />
+			<!--
+      <infoList name="ActiveInstances2" path="{$query:Info.Databases:Name}" />
+			<infoList name="ActiveInstances3" path="{$query:SqlDbInfo:Info.InstanceProperties:ServerName}" />
+      -->
+			<infoList name="ActiveInstances4" path="{$repository:$site:TargetSql:Name}" />
+			<infoList name="ActiveInstances6" path="{$repository:Cache:SqlInstancesRaw:FullInstanceName}" />
+      <infoList name="ActiveInstances7" path="{$repository:Inventory:Targets:Name,ID,FailCount,Type:[Type]=1 AND [FailCount]&lt;3 AND [Status]&lt;=1}" />
+
+      <infoList name="ActiveInstances8" >
+        <![CDATA[
+        SELECT TOP 5 Name,ID,[Type]
+          FROM {$repository:Inventory.Targets}
+          WHERE ([Type] = 2) AND (FailCount < 3) AND (Status <= 1)
+			    ]]>
+      </infoList>
+
+      <infoList name="FailedInstances1" >
+        <![CDATA[
+        SELECT Name,ID,[Type]
+          FROM {$repository:Inventory.Targets}
+          WHERE ([Type] = 2) AND (FailCount >= 3) AND (Status <= 1)
+			    ]]>
+      </infoList>
+
+      <infoList name="ActiveDatabases1">
+        <groupBy>
+          <column name="InstanceName" sort="asc"/>
+        </groupBy>
+        <![CDATA[
+      WITH DBL AS (
+		      SELECT  Db.z_TargetCode, 
+				      MAX(Db.z_CaptureDateTime) AS LastCaptureDateTime
+                FROM {$repository:Site.Info-Databases} Db
+                --  FROM Site.[Info-Databases] Db
+		        GROUP BY Db.z_TargetCode
+		        )
+		SELECT  Trgt.Name AS InstanceName, 
+                Trgt.ID, 
+                Db.name AS DBName
+          FROM {$repository:Inventory.Targets} Trgt
+            INNER JOIN {$repository:Site.Info-Databases} Db
+          --FROM Inventory.Targets Trgt
+          --  INNER JOIN Site.[Info-Databases] Db
+              ON (Trgt.ID = Db.z_TargetCode)
+			INNER JOIN DBL
+			  ON (DBL.z_TargetCode = Db.z_TargetCode) AND (DBL.LastCaptureDateTime = Db.z_CaptureDateTime)
+          WHERE ((Trgt.[Type] = 1) AND (Trgt.FailCount < 3) AND (Status <= 1))
+            AND (( Db.[state] = 0 ) AND ( Db.source_database_id IS NULL ) AND ( Db.user_access = 0 ))
+			    ]]>
+      </infoList>
+
+      <infoList name="ActiveServers1"    path="{$repository:Inventory:Targets:Name:[Type]=2 AND [FailCount]&lt;3}" />
+      <infoList name="ServerCandidates"  path="{$repository:Inventory:ServerCandidates:FQDName}" />     
+      <infoList name="ActiveInstances7B" path="{$repository:Inventory:Targets:Name:[Type]=1 AND [FailCount]&lt;3}" />
+
+      <infoList name="BackupSetInfo" >
+        <columns>
+          <column name="Name" sort="asc" order="1"/>
+        </columns>
+        <![CDATA[
+    WITH    BKDate
+              AS ( SELECT   [z_TargetCode] ,
+                            MAX([backup_start_date]) backup_start_date_max
+                   FROM     [Site].[Info-BackupSet]
+			       GROUP BY [z_TargetCode]
+                 ),
+            BK
+              AS ( SELECT   BK2.[z_TargetCode] ,
+                            BK2.[backup_set_id] ,
+                            BK2.[media_set_id] ,
+                            BK2.[backup_start_date] ,
+                            ROW_NUMBER() OVER ( PARTITION BY BK2.[z_TargetCode] ORDER BY BK2.[backup_set_id] DESC ) AS RowNum
+                            --ROW_NUMBER() OVER ( PARTITION BY [z_TargetCode] ORDER BY [backup_start_date] DESC ) AS RowNum
+                   FROM     [Site].[Info-BackupSet] BK2
+                            INNER JOIN BKDate ON ( BK2.[z_TargetCode] = BKDate.[z_TargetCode] )
+                   WHERE    ( BK2.[backup_start_date] <= DATEADD(DAY, -1, BKDate.[backup_start_date_max]) )
+                 )
+        SELECT  IVT.Name ,
+                IVT.ID ,
+                ISNULL(BK.[backup_set_id], 0) AS [backup_set_id] ,
+                ISNULL(BK.[media_set_id], 0) AS [media_set_id] ,
+                BK.[backup_start_date] ,
+                IVT.DateLastConnected
+        FROM    BK
+                RIGHT JOIN Inventory.Targets IVT ON ( BK.z_TargetCode = IVT.ID )
+        WHERE   ( BK.RowNum = 1 )
+                AND ( IVT.[Type] = 1 )
+                AND ( IVT.FailCount < 3 )
+                AND ( IVT.Status <= 1 )
+        ORDER BY Name;
+        ]]>
+      </infoList>
+
+      <infoList name="BackupSetInfo_V2" >
+        <columns>
+          <column name="Name" sort="asc" order="1"/>
+        </columns>
+        <![CDATA[
+    SELECT  IVT.Name ,
+            IVT.ID ,
+            COALESCE(MAX([backup_set_id]), 0) AS backup_set_id
+    FROM    Inventory.Targets IVT
+            LEFT  OUTER JOIN [Site].[Info-BackupSet] BKS ON ( BKS.z_TargetCode = IVT.ID )
+    WHERE   ( IVT.[Type] = 1 )
+            AND ( IVT.FailCount < 3 ) AND ( IVT.Status <= 1 )
+            AND ( ( BKS.z_CaptureDateTime IS NULL )
+                  OR ( BKS.z_CaptureDateTime < DATEADD(DAY, -31, GETDATE()) )
+                )
+    GROUP BY IVT.Name ,
+            IVT.ID
+    ORDER BY Name;
+        ]]>
+      </infoList>
+
+      <infoList name="BackupSetInfoByID" path="{$InfoList:BackupSetInfo:ID:ID}">
+        <columes>
+          <column name="ID" sort="ASC" />
+        </columes>
+      </infoList>
+
+    </infoLists>
+
+    <queryDefinitions dir="C:\Projects\XyWin\XyWinCollector\DataCollector\MirrorCollector\">
+      <queryDefinition path="DbInfoCollector" name="DbInfo"/>
+      <queryDefinition path="DbInfoBackup" name="DbBackup"/>
+      <queryDefinition path="DbInfoWmiCollector" name="WMI"/>
+      <queryDefinition path="DbInfoDbGrowth" name="DbGrowth"/>
+      <queryDefinition path="ReplCollector" name="SqlRepl"/>
+      <queryDefinition path="MirrorCollector" name="SqlMirror" />
+      <queryDefinition path="LogShipCollector" name="SqlLog"/>
+    </queryDefinitions>
+  
+	</global>
+  
+  <queryGroups>
+    <queryGroup name="DbInfo-Backup" queryDefinition="DbBackup" >
+      <query queryName="Info.BackupSet" />
+      <query queryName="Info.BackupMediaSet" />
+      <query queryName="Info.BackupMediaFamily" />
+      <query queryName="Info.BackupFile" />
+      <query queryName="Info.BackupFileGroup" />
+    </queryGroup>
+    <queryGroup name="DbInfo-Instance" queryDefinition="DbInfo" >
+      <query queryName="Info.InstanceProperties" queryDefinition="DbInfo" />
+      <query queryName="Info.InstancePropertiesReg" />
+      <query queryName="Info.SysServers" />
+      <query queryName="Info.MasterFiles"  order="1"/>
+      <query queryName="Info.Databases" />
+      <query queryName="Info.DatabaseMirroring" />
+      <query queryName="Info.Repl" />
+    </queryGroup>
+    <queryGroup name="DbInfo-AlwaysOn"  queryDefinition="DbInfo" >
+      <query queryName="Info.AvailabilityGroups" />
+      <query queryName="Info.AGDatabasesCluster" />
+      <query queryName="Info.AGReplicaStates" />
+      <query queryName="Info.HadrCluster" />
+      <query queryName="Info.HadrClusterMembers" />
+      <query queryName="Info.HadrReplicaNodes" />
+      <query queryName="Info.HadrDatabaseReplStates" />
+      <query queryName="Info.HadrAGReplStates" />
+    </queryGroup>
+    <queryGroup name="DbInfo-IndexHealth"  queryDefinition="DbInfo" >
+      <query queryName="Info.IndexOperationalStats" />
+      <query queryName="Info.IndexUsageStats" />
+      <query queryName="Info.IndexMissingGroupStats" />
+      <query queryName="Info.IndexMissingDetails" />
+      <query queryName="Info.IndexMissingGroupsColumns" />
+    </queryGroup>
+  </queryGroups>
+ 
+	<tasks  maxConcurrentTasks="1" maxConcurrentTaskUnits="1"  requestPath="SQL">
+
+    <task name="DBBackup"
+			  infoList="ActiveInstances7"
+			  enabled="true" >
+      <work schedule="Every8hr"         phase="Configure" queryGroup="DbInfo-Instance"  enabled="true"/>
+      <work schedule="SchedBackupInfo"  phase="Configure" queryGroup="DbInfo-Backup"  enabled="true" infoList="BackupSetInfo_V2"/>
+      <work schedule="Hourly"           phase="Configure" queryGroup="DbInfo-AlwaysOn"  enabled="true"/>
+      <work schedule="Every4hr"         phase="Configure" queryGroup="DbInfo-IndexHealth"  enabled="false"/>
+    </task> -->
+
+    <task name="DBInfoWmi"
+			  infoList="ActiveServers1"
+        queryGroup="WMI"
+        requestPath="WMI"
+			  enabled="true" >
+      <work schedule="Daily"  phase="Configure" queue="WmiQueue" />
+    </task>
+
+    <task name="DBGrowth"
+			  infoList="ActiveDatabases1"
+        queryGroup="DbGrowth"
+			  enabled="true" >
+      <work schedule="Hourly"  phase="CollectObservations"  />
+    </task>
+
+    <!-- Log shipping -->
+		<task name="LogShip"
+			  queryGroup="SqlLog"
+			  infoList="ActiveInstances7"
+			  enabled="false" >
+			<work schedule="Hourly"  phase="discover" enabled="true" />
+			<work schedule="Every 3min"  phaseList="CCA" />
+		</task>
+
+		<!-- Database mirroring -->
+		<task name="DB Mirror"
+			  queryGroup="SqlMirror"
+			  infoList="ActiveInstances7"
+			  enabled="true" >
+			<work schedule="Hourly"  phase="discover" enabled="true"  />
+			<work schedule="Every 15min"  phaseList="CCA" />
+		</task>
+
+		<!-- Database replication -->
+		<task name="DB Repl"
+			  queryGroup="SqlRepl"
+			  infoList="ActiveInstances7"
+			  enabled="true" >
+			<work schedule="Hourly"  phase="discover" enabled="false" />
+			<work schedule="Every 20min"  phaseList="CCA" />
+		</task>
+
+	</tasks>
+	
+</collector>
