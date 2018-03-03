@@ -17,6 +17,43 @@ namespace CollectorCore
         Running
     }
 
+
+    /// <summary>
+    /// The TargetConnectionBase holds all objects needed for a worker thread to contact the Target and submit queries.
+    /// While the TargetBase class contains Target information of use to the workers, the objects providing the actual
+    /// connection, connection state and query submission are contained in the TargetConnectionBase derived object.
+    /// Each derived TargetBase class must provide a derived class from the TargetConnectionBase.
+    /// </summary>
+    public class TargetConnectionBase : IDisposable
+    {
+        public TargetBase Target { get; private set; } // Reference to the parent Target object
+
+        public virtual bool IsOpen
+        {
+            get => throw new NotImplementedException();
+            protected set => throw new NotImplementedException();
+        }
+
+        public virtual TReqReturnStatus Open()
+        {
+            throw new NotImplementedException();
+        }
+
+        public virtual void Close()
+        {
+            throw new NotImplementedException();
+        }
+
+        public TargetConnectionBase(TargetBase target)
+        {
+            Target = target;
+        }
+
+        public void Dispose() { }
+    }
+
+
+
     public class TargetBase
     {
         //
@@ -95,7 +132,7 @@ namespace CollectorCore
 
         public int Code { get; protected set; } // Target specific code number
         public int TypeCode = 0; // Type code for the specific 
-        public TargetState Status = TargetState.Idle; // Target status
+        //public TargetState Status = TargetState.Idle; // Target status
 
         public Dictionary<string,string> PersistedProperties = new Dictionary<string, string>(); // Persisted target properties -- format per inherited class
 
@@ -117,7 +154,8 @@ namespace CollectorCore
         //
         //  Virtual Properties
         //
-        public virtual bool IsOpen { get; protected set; }
+        //
+        //public virtual bool IsOpen { get; protected set; }
 
 
         // ======================================================================================================
