@@ -34,10 +34,68 @@ namespace CollectorCore
             protected set => throw new NotImplementedException();
         }
 
+
         public virtual TReqReturnStatus Open()
+        {
+            DateTime openStart = DateTime.Now; //  Time last Open attempted
+            DateTime openEnd = DateTime.Parse("1900-01-01");  // Time Last open completed
+
+            Exception LastException = null;  // Last exception captured during an open attempt
+
+
+            try
+            {
+                IsOpen = false;
+                LastException = null;
+                if (!Target.IsTargetUnreachable)
+                    IsOpen = OpenImplSpecific(); // Invoke the derived Target specific open logic
+                else
+                    LastException = new ApplicationException(
+                        string.Format("{0} \"{1}\" unreachable", GetType().Name, Name));
+                if (IsOpen)
+                    OpenFailures = 0; // Open has worked, clear fail count
+            }
+
+            catch (Exception openException)
+            {
+                LastException = openException; // Save the exception
+                OpenFailures++;
+                if (OpenFailures >= _maxOpenAttempts)
+                {
+                    IsTargetUnreachable = true;
+                    LastException = new ApplicationException(
+                        string.Format("{0} \"{1}\" too many Open failures", GetType().Name, Name),
+                        LastException);
+                }
+            }
+
+            finally
+            {
+                openEnd = DateTime.Now;
+                OpenStatusRecord = RepCache.LogTargetOpenStatus(this,
+                    openStart,
+                    openEnd,
+                    (IsOpen) ? 0 : 1,
+                    OpenFailures,
+                    (IsOpen) ? null : LastException);
+                RepCache.SubmitChanges();
+            }
+
+            return (IsOpen)
+                ? TReqReturnStatus.Success
+                : (TReqReturnStatus.Failure |
+                   ((IsTargetUnreachable) ? TReqReturnStatus.DisposeQueuedRequests : 0));
+        }
+
+        /// <summary>
+        /// OpenImplSpecific performs any target implementation specific tasks required when opening this target
+        /// </summary>
+        /// <returns>boolean true value is successful</returns>
+        protected virtual bool OpenImplSpecific()
         {
             throw new NotImplementedException();
         }
+
 
         public virtual void Close()
         {
@@ -67,10 +125,10 @@ namespace CollectorCore
         //
         // ==========================================================================================================
 
-        public static TargetBase GetTarget(MonitorControl mc, TargetQueryBase qry, string targetName, Dictionary<string, string> extraProps = null)
-        {
-            return GetTarget(mc, qry.TargetType, targetName, extraProps);
-        }
+        //public static TargetBase GetTarget(MonitorControl mc, TargetQueryBase qry, string targetName, Dictionary<string, string> extraProps = null)
+        //{
+        //    return GetTarget(mc, qry.TargetType, targetName, extraProps);
+        //}
 
 
         public static TargetBase GetTarget(MonitorControl mc, Type derivedTargetType, string targetName, Dictionary<string, string> extraProps = null)
@@ -132,18 +190,15 @@ namespace CollectorCore
 
         public int Code { get; protected set; } // Target specific code number
         public int TypeCode = 0; // Type code for the specific 
-        //public TargetState Status = TargetState.Idle; // Target status
+
+        public bool IsTargetUnreachable = false;  // Set false if future opens are to be avoided
+        public int OpenFailures { get; protected set; }  // Count of consecutive Open failures
+        public Exception LastException = null; // Last exception caught during an open attempt
 
         public Dictionary<string,string> PersistedProperties = new Dictionary<string, string>(); // Persisted target properties -- format per inherited class
 
-        protected Inventory_Target myTarget = null;
+        protected Inventory_Target InventoryTarget = null;  // Reference to the repository Inventory.Target record
 
-        //  Target Status
-        //
-        public int OpenFailures { get; protected set; }
-
-        public bool IsTargetUnreachable = false;
-        public Exception LastException = null;
 
         //  Private properties
         //
@@ -168,12 +223,12 @@ namespace CollectorCore
         /// OpenImplSpecific performs any target implementation specific tasks required when opening this target
         /// </summary>
         /// <returns>boolean true value is successful</returns>
-        protected virtual bool OpenImplSpecific()
-        {
-            throw new NotImplementedException();
-        }
+        //protected virtual bool OpenImplSpecific()
+        //{
+        //    throw new NotImplementedException();
+        //}
 
-        public virtual void Close() { }
+        //public virtual void Close() { }
 
         public virtual void SubmitQuery(TargetRequest tReq)
         {
@@ -181,56 +236,54 @@ namespace CollectorCore
         }
 
 
-        public virtual TReqReturnStatus Open()
-        {
-            DateTime openStart = DateTime.Now;
-            DateTime openEnd = DateTime.Parse("1900-01-01");
+        //public virtual TReqReturnStatus Open()
+        //{
+        //    DateTime openStart = DateTime.Now;
+        //    DateTime openEnd = DateTime.Parse("1900-01-01");
 
-            try
-            {
-                IsOpen = false;
-                LastException = null;
-                if (!IsTargetUnreachable)
-                    IsOpen = OpenImplSpecific(); // Invoke the derived Target specific open logic
-                else
-                    LastException = new ApplicationException(string.Format("{0} \"{1}\" unreachable",
-                        GetType().Name,
-                        Name));
-                if (IsOpen)
-                    OpenFailures = 0; // Open has worked, clear fail count
-            }
+        //    try
+        //    {
+        //        IsOpen = false;
+        //        LastException = null;
+        //        if (!IsTargetUnreachable)
+        //            IsOpen = OpenImplSpecific(); // Invoke the derived Target specific open logic
+        //        else
+        //            LastException = new ApplicationException(
+        //                string.Format("{0} \"{1}\" unreachable", GetType().Name, Name));
+        //        if (IsOpen)
+        //            OpenFailures = 0; // Open has worked, clear fail count
+        //    }
 
-            catch (Exception openException)
-            {
-                LastException = openException; // Save the exception
-                OpenFailures++;
-                if (OpenFailures >= _maxOpenAttempts)
-                {
-                    IsTargetUnreachable = true;
-                    LastException = new ApplicationException(string.Format("{0} \"{1}\" too many Open failures",
-                            GetType().Name,
-                            Name),
-                        LastException);
-                }
-            }
+        //    catch (Exception openException)
+        //    {
+        //        LastException = openException; // Save the exception
+        //        OpenFailures++;
+        //        if (OpenFailures >= _maxOpenAttempts)
+        //        {
+        //            IsTargetUnreachable = true;
+        //            LastException = new ApplicationException(
+        //                string.Format("{0} \"{1}\" too many Open failures", GetType().Name, Name),
+        //                LastException);
+        //        }
+        //    }
 
-            finally
-            {
-                openEnd = DateTime.Now;
-                OpenStatusRecord = RepCache.LogTargetOpenStatus(this,
-                    openStart,
-                    openEnd,
-                    (IsOpen) ? 0 : 1,
-                    OpenFailures,
-                    (IsOpen) ? null : LastException);
-                RepCache.SubmitChanges();
-            }
+        //    finally
+        //    {
+        //        openEnd = DateTime.Now;
+        //        OpenStatusRecord = RepCache.LogTargetOpenStatus(this,
+        //            openStart,
+        //            openEnd,
+        //            (IsOpen) ? 0 : 1,
+        //            OpenFailures,
+        //            (IsOpen) ? null : LastException);
+        //        RepCache.SubmitChanges();
+        //    }
 
-            return (IsOpen)
-                ? TReqReturnStatus.Success
-                : (TReqReturnStatus.Failure |
-                   ((IsTargetUnreachable) ? TReqReturnStatus.DisposeQueuedRequests : 0));
-        }
+        //    return (IsOpen)
+        //        ? TReqReturnStatus.Success
+        //        : (TReqReturnStatus.Failure |
+        //           ((IsTargetUnreachable) ? TReqReturnStatus.DisposeQueuedRequests : 0));
+        //}
 
 
         public virtual TReqReturnStatus ExecuteTargetRequest(TargetRequest tReq)
@@ -245,24 +298,24 @@ namespace CollectorCore
         //
         // ==========================================================================================================
         protected TargetBase(MonitorControl mc, string targetName, int targetTypeCode, Dictionary<string, string> extraProps, object invObj)
-            : this()
+        //    : this()
         {
             Name = targetName;  // Save the target full name
             TypeCode = targetTypeCode;
 
-            myTarget = invObj as Inventory_Target; // Save the reference to the associated data row from [Inventory].[Target] table
+            InventoryTarget = invObj as Inventory_Target; // Save the reference to the associated data row from [Inventory].[Target] table
  
-            if (myTarget == null)
+            if (InventoryTarget == null)
                 throw new ApplicationException("Null Inventory_Target reference");
 
-            Code = myTarget.ID; // Target code unique to this target
+            Code = InventoryTarget.ID; // Target code unique to this target
 
-            //  Decode the JSON information in PersistedProperties, if present,  into a Dictionary
+            //  Decode the JSON information in PersistedProperties, if present, into a Dictionary
             //
-            if (!string.IsNullOrEmpty(myTarget.ExtendedProperties))
+            if (!string.IsNullOrEmpty(InventoryTarget.ExtendedProperties))
             {
                 List<List<string>> exPropsB = new List<List<string>>();
-                MemoryStream msB = new MemoryStream(Encoding.UTF8.GetBytes(myTarget.ExtendedProperties));
+                MemoryStream msB = new MemoryStream(Encoding.UTF8.GetBytes(InventoryTarget.ExtendedProperties));
                 DataContractJsonSerializer jSerB = new DataContractJsonSerializer(exPropsB.GetType());
                 exPropsB = jSerB.ReadObject(msB) as List<List<string>>;
                 msB.Close();
@@ -276,10 +329,10 @@ namespace CollectorCore
             //
         }
 
-        protected TargetBase()
-        {
-            IsOpen = false;          
-        }
+        //protected TargetBase()
+        //{
+        //    IsOpen = false;          
+        //}
 
     }
 }
