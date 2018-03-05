@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Data;
 using System.Data.SqlClient;
 
 namespace CollectorCore
@@ -12,6 +11,7 @@ namespace CollectorCore
         //  The TQueueWorkerPersist class will persist the DataTable that was created when the TargetRequest 
         //  query was processed against the Target.  The data will be persisted in a database table in the Repository.
         //
+
         public override TReqReturnStatus ProcessTargetRequest(TargetRequest tReq)
         {
             //TargetQueryBase trgtQuery;

@@ -37,7 +37,12 @@ namespace CollectorCore
         //
         public ResultSignature ResultSignature = null; // Result signature of all returned tables
         public DataTable ResultTable = null;
-        public IDataReader ReqDataRdr = null;
+        public Int64 RowsReturned = 0; // Number of data 
+        public bool WasSuccessful = false; // True if the query perormed successfully
+
+        public Exception CaughtException = null;  // Most recent exception caught by Target
+
+        //public IDataReader ReqDataRdr = null;
 
         //  Query performance information
         //
@@ -46,7 +51,6 @@ namespace CollectorCore
         public DateTime TimeEnd;
 
         public object SingleResult = -1;
-        public Exception CaughtException = null;  // Most recent exception caught by Target
         public int RequeueCount = 0; // Incremented each time the request is requeued
 
 

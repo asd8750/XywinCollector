@@ -101,8 +101,9 @@ namespace CollectorCore.WMI
         }
 
 
-        public ResultSignature GenerateResultSignature(ManagementObjectCollection wmiResults)
+        public new ResultSignature GenerateResultSignature(ManagementObjectCollection wmiResults)
         {
+
             ResultSignature qrySig = new ResultSignature();
 
             //  Step 1 - Determine the query result signature
@@ -514,6 +515,8 @@ namespace CollectorCore.WMI
                 {
                     tReq.ResultSignature = myTarget.GenerateResultSignature(qryResults);
                     tReq.ResultTable = myTarget.LoadTable(tReq, qryResults);
+                    tReq.RowsReturned = tReq.ResultTable.Rows.Count;
+                    tReq.WasSuccessful = true;
                     return TReqReturnStatus.Success;
                 }
             }
@@ -522,7 +525,8 @@ namespace CollectorCore.WMI
                 IsOpen = false;
                 LastException = tReq.CaughtException = new ApplicationException(string.Format("TargetWMI Exception: {0} - {1}", myTarget.Name, tReq.QSrcText), ex);
                 tReq.CaughtException = ex;
-
+                tReq.WasSuccessful = false;
+              
                 return TReqReturnStatus.Failure;
             }
         }

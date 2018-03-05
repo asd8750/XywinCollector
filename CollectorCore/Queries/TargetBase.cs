@@ -157,7 +157,7 @@ namespace CollectorCore
             throw new NotImplementedException();
         }
 
-        public virtual ResultSignature GenerateResultSignature(SqlDataReader rdrSig, DataTable schTab)
+        public virtual ResultSignature GenerateResultSignature(TargetRequest tReq, object srcObj)
         {
             throw new NotImplementedException();
         }

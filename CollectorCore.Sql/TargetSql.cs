@@ -27,6 +27,8 @@ namespace CollectorCore.Sql
 
         public ResultSignature GenerateResultSignature(SqlDataReader rdrSig, DataTable schTab)
         {
+       
+
             ResultSignature newSig = null;
 
             if (schTab == null) return null; // Schema table is null if no table was fetched
@@ -48,7 +50,7 @@ namespace CollectorCore.Sql
                     scale: 0,
                     ordinal: 0);
 
-                //  Now handle the exceptions to the rule
+                //  Now handle the exceptions where extra information is needed or existing information needs modification
                 //
                 switch (sCol.SrcDataType.ToLower())
                 {
@@ -162,6 +164,9 @@ namespace CollectorCore.Sql
 
 
 
+    /// <summary>
+    /// TargetConnectionSQL handles interaction with the data source.  
+    /// </summary>
     public class TargetConnectionSQL : TargetConnectionBase
     {
         private TargetSql myTarget; // Reference to our proper TargetBase derived object
@@ -177,16 +182,6 @@ namespace CollectorCore.Sql
 
         public override bool IsOpen => _dbConn?.State == ConnectionState.Open;
 
-
-        public override void Close()
-        {
-            if (IsOpen)
-            {
-                _dbConn.Close();
-                _dbConn.Dispose();
-            }
-            base.Close();
-        }
 
         protected override bool OpenImplSpecific()
         {
@@ -207,6 +202,17 @@ namespace CollectorCore.Sql
         }
 
 
+        public override void Close()
+        {
+            if (IsOpen)
+            {
+                _dbConn.Close();
+                _dbConn.Dispose();
+            }
+            base.Close();
+        }
+
+
         /// <summary>
         /// Submit the TargetRequest to the TargetSql - Used by the TQueueWorker
         /// </summary>
@@ -214,6 +220,8 @@ namespace CollectorCore.Sql
         /// <returns>Return a TReqReturnStatus result</returns>
         public override TReqReturnStatus ExecuteTargetRequest(TargetRequest tReq)
         {
+            tReq.WasSuccessful = true;
+            tReq.RowsReturned = 0;
             using (SqlCommand cmdDB = new SqlCommand(tReq.QSrcText, _dbConn))
             {
                 try
@@ -233,6 +241,7 @@ namespace CollectorCore.Sql
                                     schDt);
                                 dt.Load(drDB);
                                 tReq.ResultTable = dt;
+                                tReq.RowsReturned = dt.Rows.Count;  // Record the number of data rows returned
                             }
                             while (!drDB.IsClosed && drDB.NextResult())
                                 ; // Make sure we ignore any remaining result sets
@@ -243,6 +252,7 @@ namespace CollectorCore.Sql
                 }
                 catch (Exception ex)
                 {
+                    tReq.WasSuccessful = false;
                     tReq.CaughtException = new ApplicationException(string.Format("TargetSql: {0} - {1}", myTarget.Name, tReq.QSrcText), ex);
                     return TReqReturnStatus.Failure;
                 }
