@@ -15,46 +15,15 @@ namespace CollectorCore.WMI
 {
     public sealed class TargetWMI : TargetBase
     {
-        public ManagementScope wmiScope = null;
-
-        private ALCredential Credential;
-        //public override bool IsOpen { get; protected set; }
-
-        //
-        //  Methods
-        //
-        protected override bool OpenImplSpecific()
-        {
-            if (Credential == null)
-                Credential = new ALCredential(ALCredentialType.ADPassThrough); // Ensure a valid credential
-            wmiScope = BuildWMIConnection(Name, Credential); // Get a WMI connection object
-            // Now issue a trial query to verify connection
-            //
-            using (ManagementObjectCollection qryResults = QueryWMI(wmiScope,
-                "select * from Win32_CurrentTime"))
-            {
-                foreach (ManagementObject mo in qryResults)
-                    ;
-            }
-            return true;
-        }
-
-
-        public override void Close()
-        {
-            wmiScope = null;
-            IsOpen = false;
-        }
-
 
         //  Build a WMI ManagementScope object for connection to a remote server
         //
-        public static ManagementScope BuildWMIConnection(string serverName, ALCredential cred)
+        public ManagementScope BuildWMIConnection(string serverName, ALCredential cred)
         {
-            return BuildWMIConnection(serverName, cred, @"root\cimv2");             // use default resource, \root\cimv2
+            return BuildWMIConnection(serverName, cred, @"root\cimv2"); // use default resource, \root\cimv2
         }
 
-        public static ManagementScope BuildWMIConnection(string serverName, ALCredential cred, string wmiResource)
+        public ManagementScope BuildWMIConnection(string serverName, ALCredential cred, string wmiResource)
         {
             //  Prepare the object's values
             //        
@@ -74,19 +43,9 @@ namespace CollectorCore.WMI
             return new ManagementScope(string.Format(@"\\{0}\{1}", serverName, wmiResource), connOpt);
         }
 
-        //  Submit a query to WMI scope
-        //
-        //public static ManagementObjectCollection QueryWMI(ManagementScope scope, string queryStmt, int timeout = 60)                   //Submit a query to WMI and wait for the results
-        //{
-        //    //  Query the server physical info
-        //    //ObjectQuery query = new ObjectQuery(queryStmt);
-        //    //ManagementObjectSearcher searcher = new ManagementObjectSearcher(scope, query);
-        //    //return searcher.Get();
-        //    return TimedQueryWMI(scope, queryStmt, timeout*1000);
-        //}
 
 
-        public static ManagementObjectCollection QueryWMI(ManagementScope scope, string queryStmt, int timeout = 60)
+        public ManagementObjectCollection QueryWMI(ManagementScope scope, string queryStmt, int timeout = 60)
         {
             ManagementObjectCollection collToGo = null;
             ManagementObjectSearcher searcher = null;
@@ -97,23 +56,23 @@ namespace CollectorCore.WMI
 
             // Try to open the connection, if anything goes wrong, capture the exception to pass back to the main thread
             //
-            Thread t = new Thread(delegate ()
-            {
-                try
-                {
-                    collToGo = searcher.Get();
-                    int nRec = collToGo.Count;
-                }
-                catch (Exception ex)
-                {
-                    threadEx = ex;                  // Save the exception
-                }
-            });
+            Thread t = new Thread(delegate()
+                                      {
+                                      try
+                                      {
+                                          collToGo = searcher.Get();
+                                          int nRec = collToGo.Count;
+                                      }
+                                      catch (Exception ex)
+                                      {
+                                          threadEx = ex; // Save the exception
+                                      }
+                                      });
 
 
             // We'll use a Stopwatch here for simplicity. A comparison to a stored DateTime.Now value could also be used        
             Stopwatch sw = new Stopwatch();
-            sw.Start();                                 // Start the timer
+            sw.Start(); // Start the timer
 
             // Make sure it's marked as a background thread so it'll get cleaned up automatically
             t.IsBackground = true;
@@ -134,7 +93,7 @@ namespace CollectorCore.WMI
 
             // If we didn't connect successfully, throw an exception 
             if (threadEx != null)
-                throw threadEx;                     // rethrow this error
+                throw threadEx; // rethrow this error
             if (collToGo == null)
                 throw new ApplicationException("WMI TimedQueryWMI timed out while trying to connect.");
 
@@ -142,33 +101,7 @@ namespace CollectorCore.WMI
         }
 
 
-
-        public override TReqReturnStatus ExecuteTargetRequest(TargetRequest tReq)
-        {
-            try
-            {
-                LastException = null;
-                using (ManagementObjectCollection qryResults = ALWmi.QueryWMI(wmiScope,
-                    tReq.QSrcText))
-                {
-                    tReq.ResultSignature = GenerateResultSignature(qryResults);
-                    tReq.ResultTable = LoadTable(tReq,
-                        qryResults);
-                    return TReqReturnStatus.Success;
-                }
-            }
-            catch (Exception ex)
-            {
-                IsOpen = false;
-                LastException = tReq.CaughtException = new ApplicationException(string.Format("TargetWMI Exception: {0} - {1}", Name, tReq.QSrcText), ex);
-                tReq.CaughtException = ex;
-
-                return TReqReturnStatus.Failure;
-            }
-        }
-
-
-        private ResultSignature GenerateResultSignature(ManagementObjectCollection wmiResults)
+        public ResultSignature GenerateResultSignature(ManagementObjectCollection wmiResults)
         {
             ResultSignature qrySig = new ResultSignature();
 
@@ -186,28 +119,28 @@ namespace CollectorCore.WMI
                         int posEqual = refValue.IndexOf('=');
                         if ((posColon < 0) || (posColon > posEqual))
                             cName = refValue.Substring(0,
-                                                       posEqual);
+                                posEqual);
                         else
                             cName = refValue.Substring(posColon + 1,
-                                                       posEqual - posColon - 1);
+                                posEqual - posColon - 1);
                     }
                     ResultSignatureCol newCol = new ResultSignatureCol(name: cName, // Column name
-                                                                       label: cName, // Alternate label if system column
-                                                                       srcDataSpec: string.Format("{0}{1}",
-                                                                                                  pd.Type.ToString(),
-                                                                                                  (pd.IsArray) ? "[]" : ""), // Source data spec
-                                                                       persistDataSpec: "",
-                                                                       srcDataType: "", 
-                                                                       clrTypeName: "", 
-                                                                       ordinal: 0, // Ordinal - leave zero, AddColumn will setit
-                                                                       maxLength: 0, 
-                                                                       precision: 0, 
-                                                                       scale: 0, 
-                                                                       isArray: pd.IsArray); // IsArray?
+                        label: cName, // Alternate label if system column
+                        srcDataSpec: string.Format("{0}{1}",
+                            pd.Type.ToString(),
+                            (pd.IsArray) ? "[]" : ""), // Source data spec
+                        persistDataSpec: "",
+                        srcDataType: "",
+                        clrTypeName: "",
+                        ordinal: 0, // Ordinal - leave zero, AddColumn will setit
+                        maxLength: 0,
+                        precision: 0,
+                        scale: 0,
+                        isArray: pd.IsArray); // IsArray?
 
                     newCol.SrcDataType = newCol.SrcDataSpec;
-                    newCol.PersistDataSpec = GetWmiPersistSpec(newCol);
-                    newCol.ClrDataType = GetWmiClrType(newCol);
+                    newCol.PersistDataSpec = GetPersistSpec(newCol);
+                    newCol.ClrDataType = GetClrType(newCol);
 
                     qrySig.AddColumn(newCol);
                 }
@@ -217,7 +150,7 @@ namespace CollectorCore.WMI
             return qrySig;
         }
 
-        private DataTable LoadTable(TargetRequest tReq, ManagementObjectCollection wmiResults)
+        public DataTable LoadTable(TargetRequest tReq, ManagementObjectCollection wmiResults)
         {
             //  Create the output DataTable
             //
@@ -227,7 +160,7 @@ namespace CollectorCore.WMI
                 if (Type.GetType(rCol.ClrDataType) != null)
                 {
                     qryTab.Columns.Add(rCol.Name,
-                                       Type.GetType(rCol.ClrDataType));
+                        Type.GetType(rCol.ClrDataType));
                     if (rCol.ClrDataType == "String")
                         qryTab.Columns[rCol.Name].MaxLength = 1;
                 }
@@ -250,22 +183,20 @@ namespace CollectorCore.WMI
                         if ((posColon < 0) || (posColon > posEqual))
                         {
                             cName = refValue.Substring(0,
-                                                       posEqual);
+                                posEqual);
                         }
                         else
                         {
                             cName = refValue.Substring(posColon + 1,
-                                                       posEqual - posColon - 1);
+                                posEqual - posColon - 1);
                         }
                         refValue = refValue.Substring(posEqual + 1);
 
-                        refValue = refValue.Replace("\\\\",
-                                                    "\\");
-                        while (refValue.Substring(0,
-                                                  1) == "\"")
+                        refValue = refValue.Replace("\\\\", "\\");
+                        while (refValue.Substring(0, 1) == "\"")
                         {
                             refValue = refValue.Substring(1,
-                                                          refValue.Length - 2);
+                                refValue.Length - 2);
                             cValue = refValue;
                         }
                     }
@@ -283,10 +214,10 @@ namespace CollectorCore.WMI
                                 {
                                     XmlSerializerNamespaces namespaceSerializer = new XmlSerializerNamespaces();
                                     namespaceSerializer.Add("",
-                                                            "");
+                                        "");
                                     x.Serialize(xmlWriter,
-                                                cValue,
-                                                namespaceSerializer);
+                                        cValue,
+                                        namespaceSerializer);
                                 }
                             dr[cName] = sbXml.ToString();
                         }
@@ -360,11 +291,11 @@ namespace CollectorCore.WMI
 
                                 default:
                                     throw new ApplicationException(string.Format("Unhandled WMI ClrType: {0}",
-                                                                                 tReq.ResultSignature[cName].ClrDataType));
+                                        tReq.ResultSignature[cName].ClrDataType));
                             }
                     }
 
-                }   
+                }
                 qryTab.Rows.Add(dr);
             }
 
@@ -374,7 +305,7 @@ namespace CollectorCore.WMI
             {
                 if (rCol.PersistDataSpec == "VARCHAR(1)")
                     rCol.PersistDataSpec = string.Format("VARCHAR({0})",
-                                                         rCol.MaxLength);
+                        rCol.MaxLength);
             }
 
             return qryTab;
@@ -383,7 +314,7 @@ namespace CollectorCore.WMI
         //  
         //  WMI decode helper methods
         //
-        public string GetWmiPersistSpec(ResultSignatureCol rCol)
+        public override string GetPersistSpec(ResultSignatureCol rCol)
         {
             if (rCol.IsArray)
                 return "XML";
@@ -448,14 +379,14 @@ namespace CollectorCore.WMI
 
                 default:
                     throw new ApplicationException(string.Format("Unhandled WMI SQLType: {0}",
-                                                                 rCol.SrcDataType));
+                        rCol.SrcDataType));
             }
         }
 
 
-        public string GetWmiClrType(ResultSignatureCol rCol)
+        public override string GetClrType(ResultSignatureCol rCol)
         {
-            
+
             if (rCol.IsArray)
                 return "System.String";
 
@@ -511,10 +442,15 @@ namespace CollectorCore.WMI
 
                 default:
                     throw new ApplicationException(string.Format("Unhandled CimType: {0}",
-                                                                 rCol.SrcDataType));
+                        rCol.SrcDataType));
             }
         }
 
+
+        public override TargetConnectionBase CreateTargetConnection()
+        {
+            return new TargetConnectionWMI(this);
+        }
 
         //  Constructors
         //
@@ -525,7 +461,79 @@ namespace CollectorCore.WMI
             //    Credential = new ALCredential(ALCredentialType.ADPassThrough);
         }
 
-        public TargetWMI() 
-        { }
     }
+
+
+
+
+
+    public class TargetConnectionWMI : TargetConnectionBase
+    {
+        private ALCredential Credential;
+        private TargetWMI myTarget = null;
+
+        public ManagementScope wmiScope = null;
+
+
+
+        //
+        //  Methods
+        //
+        protected override bool OpenImplSpecific()
+        {
+            if (Credential == null)
+                Credential = new ALCredential(ALCredentialType.ADPassThrough); // Ensure a valid credential
+            wmiScope = myTarget.BuildWMIConnection(myTarget.Name, Credential); // Get a WMI connection object
+            // Now issue a trial query to verify connection
+            //
+            using (ManagementObjectCollection qryResults = myTarget.QueryWMI(wmiScope,
+                "select * from Win32_CurrentTime"))
+            {
+                foreach (ManagementObject mo in qryResults)
+                    ;
+            }
+            return true;
+        }
+
+
+        public override void Close()
+        {
+            wmiScope = null;
+            IsOpen = false;
+        }
+
+
+
+        public override TReqReturnStatus ExecuteTargetRequest(TargetRequest tReq)
+        {
+            try
+            {
+                LastException = null;
+                using (ManagementObjectCollection qryResults = ALWmi.QueryWMI(wmiScope,
+                    tReq.QSrcText))
+                {
+                    tReq.ResultSignature = myTarget.GenerateResultSignature(qryResults);
+                    tReq.ResultTable = myTarget.LoadTable(tReq, qryResults);
+                    return TReqReturnStatus.Success;
+                }
+            }
+            catch (Exception ex)
+            {
+                IsOpen = false;
+                LastException = tReq.CaughtException = new ApplicationException(string.Format("TargetWMI Exception: {0} - {1}", myTarget.Name, tReq.QSrcText), ex);
+                tReq.CaughtException = ex;
+
+                return TReqReturnStatus.Failure;
+            }
+        }
+
+
+        public TargetConnectionWMI(TargetBase target) : base(target)
+        {
+            myTarget = (TargetWMI) target;
+        }
+    }
+
+
+
 }

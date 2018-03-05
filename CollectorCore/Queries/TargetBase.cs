@@ -1,6 +1,7 @@
 ﻿using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
 using System.IO;
 using System.Linq;
 
@@ -104,6 +105,10 @@ namespace CollectorCore
         //  TargetBase -- Methods
         //
         // ======================================================================================================
+        public virtual TargetConnectionBase CreateTargetConnection()
+        {
+            throw new NotImplementedException();    
+        }
 
 
         public void UpdateStatus(TargetConnectionBase tcb, DateTime openStart, DateTime openEnd)
@@ -119,6 +124,46 @@ namespace CollectorCore
                 RepCache.SubmitChanges();
             }
         }
+
+
+        // ======================================================================================================
+        //
+        //  TargetBase -- Data Translation Methods
+        //
+        // ======================================================================================================
+
+        /// <summary>
+        /// Return a string with the Repository datatype specification of the specified target data column
+        /// </summary>
+        /// <param name="rCol">Reference to the ResultSigntureCol of the data table</param>
+        /// <returns>string containing text data type specification</returns>
+        public virtual string GetPersistSpec(ResultSignatureCol rCol)
+        {
+            throw new NotImplementedException();
+        }
+
+        /// <summary>
+        /// Rturn a string with the name of the CLR datatype that corresponds and will hold the data from the target data table column
+        /// </summary>
+        /// <param name="rCol">Reference to the ResultSigntureCol of the data table</param>
+        /// <returns>String with the .Net CLR datatype that will internally hold the source data column</returns>
+        public virtual string GetClrType(ResultSignatureCol rCol)
+        {
+            throw new NotImplementedException();
+        }
+
+        public virtual DataTable LoadTable(TargetRequest tReq)
+        {
+            throw new NotImplementedException();
+        }
+
+        public virtual ResultSignature GenerateResultSignature(SqlDataReader rdrSig, DataTable schTab)
+        {
+            throw new NotImplementedException();
+        }
+
+
+
 
         // ==========================================================================================================
         //

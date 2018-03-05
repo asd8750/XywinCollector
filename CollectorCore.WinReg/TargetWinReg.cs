@@ -8,28 +8,41 @@ namespace CollectorCore.WinReg
 {
     public sealed class TargetWinReg : TargetBase
     {
-       // public SqlInstance Instance { get; private set; }
-
-        public readonly List<string> DatabaseList = new List<string>(); 
-
 
         //
         //  Methods
         //
-
-        public override void Close() { }
-
+        public override TargetConnectionBase CreateTargetConnection()
+        {
+            return (new TargetConnectionWinReg(this)) as TargetConnectionBase;
+        }
 
         //  Constructors
         //
         public TargetWinReg(MonitorControl mc, string targetName, int targetTypeCode, Dictionary<string, string> extraProps, object invObj)
-            : base(mc, targetName, targetTypeCode, extraProps, invObj)
+            : base(mc, targetName, targetTypeCode, extraProps, invObj) { }
+    }
+
+    public class TargetConnectionWinReg : TargetConnectionBase
+    {
+        private TargetWinReg myTarget = null;
+
+        protected override bool OpenImplSpecific()
         {
-            //if (credential == null)
-            //    Credential = new ALCredential(ALCredentialType.ADPassThrough);
+            return true;
         }
 
-        public TargetWinReg() 
-        { }
+        public override void Close() { }
+
+
+        //
+        //  Constructors
+        //
+        public TargetConnectionWinReg(TargetBase target) : base(target)
+        {
+            myTarget = (TargetWinReg) target;
+        }
     }
+
+
 }

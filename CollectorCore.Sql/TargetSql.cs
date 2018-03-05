@@ -19,92 +19,13 @@ namespace CollectorCore.Sql
         public int ConnectionTimeout = 30; // Connection attempt timeout in seconds
         public string InitialDB = ""; // Initial database o be opened
 
-        //private ALCredential Credential { get; set; } // Target credentials
 
-        private SqlConnection _dbConn = null;
-        private string _connString = null;
-
-        public override bool IsOpen
+        public override TargetConnectionBase CreateTargetConnection()
         {
-            get { return _dbConn?.State == ConnectionState.Open; }
+            return new TargetConnectionSQL(this);  // Instantiate the proper TargetConnectionBase derived object
         }
 
-        //
-        //  Methods
-        //
-        protected override bool OpenImplSpecific()
-        {
-
-            int timeOut = (OpenFailures + 1) * 5;
-
-            _connString = string.Format("server={0}{1}; database={2}; Trusted_Connection=True; Integrated Security=SSPI; Connection Timeout={3}",
-                Name,
-                (PortNumber > 0) ? ("," + PortNumber.ToString()) : "",
-                InitialDB,
-                ConnectionTimeout
-            );
-
-            _dbConn = new SqlConnection(_connString);
-            _dbConn.Open();
-            return true;
-        }
-
-        public override void Close()
-        {
-            if (IsOpen)
-            {
-                _dbConn.Close();
-                _dbConn.Dispose();
-            }
-            base.Close();
-        }
-
-
-        /// <summary>
-        /// Submit the TargetRequest to the TargetSql - Used by the TQueueWorker
-        /// </summary>
-        /// <param name="tReq">Reference to the TargetRequest object</param>
-        /// <returns>Return a TReqReturnStatus result</returns>
-        public override TReqReturnStatus ExecuteTargetRequest(TargetRequest tReq)
-        {
-            using (SqlCommand cmdDB = new SqlCommand(tReq.QSrcText, _dbConn))
-            {
-                try
-                {
-                    //RepCache.ExecuteTargetRequestNoLock(tReq,
-                    //    cmdDB);
-                    //TODO: cmdDB.CommandTimeout = tReq.RequestingTU.MC.MConfig.SqlCommandTimeout;  // Set the query timeout period
-                    tReq.CurrentQueryText = cmdDB.CommandText;
-                    using (SqlDataReader drDB = cmdDB.ExecuteReader())
-                    {
-                        var dt = new DataTable("Table");
-                        using (DataTable schDt = drDB.GetSchemaTable())
-                        {
-                            if (schDt != null) // if the schema table is not null, then we have a data table
-                            {
-                                tReq.ResultSignature = GenerateResultSignature(drDB,
-                                    schDt);
-                                dt.Load(drDB);
-                                tReq.ResultTable = dt;
-                            }
-                            while (!drDB.IsClosed && drDB.NextResult())
-                                ; // Make sure we ignore any remaining result sets
-                        }
-                    }
-
-                    return TReqReturnStatus.Success; // Return a good status
-                }
-                catch (Exception ex)
-                {
-                    tReq.CaughtException = new ApplicationException(string.Format("TargetSql: {0} - {1}", Name, tReq.QSrcText), ex);
-                    return TReqReturnStatus.Failure;
-                }
-            }
-        }
-
-
-
-        private ResultSignature GenerateResultSignature(SqlDataReader rdrSig, DataTable schTab)
+        public ResultSignature GenerateResultSignature(SqlDataReader rdrSig, DataTable schTab)
         {
             ResultSignature newSig = null;
 
@@ -237,7 +158,103 @@ namespace CollectorCore.Sql
             PortNumber = (PersistedProperties.ContainsKey("Port")) ? int.Parse(PersistedProperties["Port"]) : 0; // Surface any persisted port number
             InitialDB = (PersistedProperties.ContainsKey("DB")) ? PersistedProperties["DB"] : "master";
         }
+    }
 
-        protected TargetSql() { }
+
+
+    public class TargetConnectionSQL : TargetConnectionBase
+    {
+        private TargetSql myTarget; // Reference to our proper TargetBase derived object
+
+        //private ALCredential Credential { get; set; } // Target credentials
+
+        private SqlConnection _dbConn = null;
+        private string _connString = null;
+
+        //
+        //  Methods
+        //
+
+        public override bool IsOpen => _dbConn?.State == ConnectionState.Open;
+
+
+        public override void Close()
+        {
+            if (IsOpen)
+            {
+                _dbConn.Close();
+                _dbConn.Dispose();
+            }
+            base.Close();
+        }
+
+        protected override bool OpenImplSpecific()
+        {
+            int timeOut = (Target.OpenFailures + 1) * 5;   // Calculate the length of the connection timeout limit
+
+            int portNumber = myTarget.PortNumber;
+
+            _connString = string.Format("server={0}{1}; database={2}; Trusted_Connection=True; Integrated Security=SSPI; Connection Timeout={3}",
+                Target.Name,
+                (myTarget.PortNumber > 0) ? ("," + myTarget.PortNumber.ToString()) : "",
+                myTarget.InitialDB,
+                myTarget.ConnectionTimeout
+            );
+
+            _dbConn = new SqlConnection(_connString);
+            _dbConn.Open();
+            return true;
+        }
+
+
+        /// <summary>
+        /// Submit the TargetRequest to the TargetSql - Used by the TQueueWorker
+        /// </summary>
+        /// <param name="tReq">Reference to the TargetRequest object</param>
+        /// <returns>Return a TReqReturnStatus result</returns>
+        public override TReqReturnStatus ExecuteTargetRequest(TargetRequest tReq)
+        {
+            using (SqlCommand cmdDB = new SqlCommand(tReq.QSrcText, _dbConn))
+            {
+                try
+                {
+                    //RepCache.ExecuteTargetRequestNoLock(tReq,
+                    //    cmdDB);
+                    //TODO: cmdDB.CommandTimeout = tReq.RequestingTU.MC.MConfig.SqlCommandTimeout;  // Set the query timeout period
+                    tReq.CurrentQueryText = cmdDB.CommandText;
+                    using (SqlDataReader drDB = cmdDB.ExecuteReader())
+                    {
+                        var dt = new DataTable("Table");
+                        using (DataTable schDt = drDB.GetSchemaTable())
+                        {
+                            if (schDt != null) // if the schema table is not null, then we have a data table
+                            {
+                                tReq.ResultSignature = myTarget.GenerateResultSignature(drDB,
+                                    schDt);
+                                dt.Load(drDB);
+                                tReq.ResultTable = dt;
+                            }
+                            while (!drDB.IsClosed && drDB.NextResult())
+                                ; // Make sure we ignore any remaining result sets
+                        }
+                    }
+
+                    return TReqReturnStatus.Success; // Return a good status
+                }
+                catch (Exception ex)
+                {
+                    tReq.CaughtException = new ApplicationException(string.Format("TargetSql: {0} - {1}", myTarget.Name, tReq.QSrcText), ex);
+                    return TReqReturnStatus.Failure;
+                }
+            }
+        }
+
+        //
+        //  Constructor
+        //
+        public TargetConnectionSQL(TargetSql target) : base(target)
+        {
+            myTarget = target;  // Save reference to properly typed TargetBase derived object
+        }
     }
 }

@@ -81,10 +81,10 @@ namespace CollectorCore
             return trgt;
         }
 
-        public virtual void SubmitRequest(TargetRequest tReq, TargetBase trgt = null)
-        {
-            tReq.Target.SubmitQuery(tReq);
-        }
+        //public virtual void SubmitRequest(TargetRequest tReq, TargetBase trgt = null)
+        //{
+        //    tReq.Target.SubmitQuery(tReq);
+        //}
 
 
         // ===================================================================================

@@ -109,6 +109,9 @@ namespace CollectorCore
         }
 
 
+        //
+        //  Constructors
+        //
         public TargetConnectionBase(TargetBase target)
         {
             Target = target;
