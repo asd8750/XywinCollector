@@ -150,6 +150,7 @@ namespace CollectorCore
                 _mc.ModMgr = new ModuleManager(_mc,
                     new List<string>{
                         "TargetBase",
+                        "TargetConnectionBase",
                         "TableDef",
                         "TargetQueryBase",
                         "RepDbControlBase",

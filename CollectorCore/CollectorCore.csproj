@@ -81,6 +81,7 @@
     <Compile Include="Control\TUCounters.cs" />
     <Compile Include="Lists\DVRGroupList.cs" />
     <Compile Include="Lists\InfoList.cs" />
+    <Compile Include="Queries\TargetConnectionBase.cs" />
     <Compile Include="Repository\RepDbControlBase.cs" />
     <Compile Include="TextPatterns\PatternRoot.cs" />
     <Compile Include="TextPatterns\PatternDirectives.cs" />
