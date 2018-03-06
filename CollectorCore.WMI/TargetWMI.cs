@@ -208,7 +208,7 @@ namespace CollectorCore.WMI
                         if (tReq.ResultSignature[cName].IsArray)
                         {
                             StringBuilder sbXml = new StringBuilder();
-                            XmlSerializer x = new XmlSerializer(Type.GetType(cValue.GetType().FullName));
+                            XmlSerializer x = new XmlSerializer(Type.GetType(cValue.GetType().FullName));                            
 
                             using (TextWriter twXml = new StringWriter(sbXml))
                                 using (var xmlWriter = XmlWriter.Create(twXml))
@@ -480,6 +480,9 @@ namespace CollectorCore.WMI
         //
         //  Methods
         //
+        public override bool IsOpen { get; protected set; }
+
+
         protected override bool OpenImplSpecific()
         {
             if (Credential == null)

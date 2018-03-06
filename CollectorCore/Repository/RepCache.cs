@@ -58,9 +58,10 @@ namespace CollectorCore
             {
                 statusList = (from tst in _rdCtx.vw_CurrentTaskStatus
                     where
-                        ((tst.Container == container) && (tst.TaskName == taskName) &&
-                         /* (tst.WorkName == workName) && */
-                         ((tst.StartTime <= tst.EndTime) /*|| (tst.EndTime == new DateTime(1900, 1, 1)) */))
+                        ((tst.Container == container) && (tst.TaskName == taskName) 
+                        && ((tst.StartTime <= tst.EndTime) /*|| (tst.EndTime == new DateTime(1900, 1, 1)) */)
+                        && (tst.Status == 0)
+                         )
                     select tst).ToList();
             }
             return statusList;

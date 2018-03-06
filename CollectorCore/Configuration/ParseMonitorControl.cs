@@ -534,8 +534,7 @@ namespace CollectorCore
                         {
                             //  Setup the initial schedule times
                             //
-                            List<vw_CurrentTaskStatus> tskst = RepCache.LoadCurrentStatus(_mc.MConfig.Name,
-                                tskDef.Name);
+                            List<vw_CurrentTaskStatus> tskst = RepCache.LoadCurrentStatus(_mc.MConfig.Name, tskDef.Name);
 
                             if (tskst.Count() == 1)
                             {

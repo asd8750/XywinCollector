@@ -246,7 +246,7 @@
 
     <task name="DBBackup"
 			  infoList="ActiveInstances7"
-			  enabled="true" >
+			  enabled="false" >
       <work schedule="Every8hr"         phase="Configure" queryGroup="DbInfo-Instance"  enabled="true"/>
       <work schedule="SchedBackupInfo"  phase="Configure" queryGroup="DbInfo-Backup"  enabled="true" infoList="BackupSetInfo_V2"/>
       <work schedule="Hourly"           phase="Configure" queryGroup="DbInfo-AlwaysOn"  enabled="true"/>
@@ -256,7 +256,6 @@
     <task name="DBInfoWmi"
 			  infoList="ActiveServers1"
         queryGroup="WMI"
-        requestPath="WMI"
 			  enabled="true" >
       <work schedule="Daily"  phase="Configure" queue="WmiQueue" />
     </task>
@@ -264,7 +263,7 @@
     <task name="DBGrowth"
 			  infoList="ActiveDatabases1"
         queryGroup="DbGrowth"
-			  enabled="true" >
+			  enabled="false" >
       <work schedule="Hourly"  phase="CollectObservations"  />
     </task>
 
@@ -281,7 +280,7 @@
 		<task name="DB Mirror"
 			  queryGroup="SqlMirror"
 			  infoList="ActiveInstances7"
-			  enabled="true" >
+			  enabled="false" >
 			<work schedule="Hourly"  phase="discover" enabled="true"  />
 			<work schedule="Every 15min"  phaseList="CCA" />
 		</task>
@@ -290,7 +289,7 @@
 		<task name="DB Repl"
 			  queryGroup="SqlRepl"
 			  infoList="ActiveInstances7"
-			  enabled="true" >
+			  enabled="false" >
 			<work schedule="Hourly"  phase="discover" enabled="false" />
 			<work schedule="Every 20min"  phaseList="CCA" />
 		</task>

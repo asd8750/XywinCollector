@@ -54,13 +54,11 @@ namespace CollectorCore
                     ? newName
                     : GetXmlAttr(cqDef.QDefXml, "name", Path.GetFileNameWithoutExtension(path));
 
+
             //  
             //  Parse the header and setup the default values for the queries following
             //
             string defEnabled = GetXmlAttr(cqDef.QDefXml, "enabled", _mc.MConfig.DefQueryEnabled.ToString());
-            string defPhase = GetXmlAttr(cqDef.QDefXml, "phase", _mc.MConfig.DefQueryPhase.ToString());
-            string defProviderName = GetXmlAttr(cqDef.QDefXml, "provider", _mc.MConfig.DefProviderName);
-            string defScope = GetXmlAttr(cqDef.QDefXml, "scope", _mc.MConfig.DefQueryScope.ToString());
 
             //
             //  Parse the <queries> XML configuration stateent
@@ -68,6 +66,15 @@ namespace CollectorCore
             XElement xQueries = cqDef.QDefXml.Element("queries");          // Get the XML collection of "query" elements
             if (xQueries == null) return cqDef;
 
+            //  
+            //  Parse the "queries" default values for the queries following
+            //
+            string defPhase = GetXmlAttr(xQueries, "phase", _mc.MConfig.DefQueryPhase.ToString());
+            string defProviderName = GetXmlAttr(xQueries, "provider", _mc.MConfig.DefProviderName);
+            string defScope = GetXmlAttr(xQueries, "scope", _mc.MConfig.DefQueryScope.ToString());
+
+            //  Now parse the individual "query" statements
+            //
             cqDef.CnfQrys = xQueries.Elements("query").Select((xqry, xqIdx) => new ConfigQuery(){
                 //
                 //  Attributes specific to this query -- Cannot be overridden
@@ -78,7 +85,7 @@ namespace CollectorCore
                     "description",
                     ""),
 
-                ProviderName = GetXmlAttr(xqry, "provider", defProviderName),
+                ProviderName = GetXmlAttr(xqry, "provider", GetXmlAttr(xQueries, "provider",defProviderName)),
 
                 SysColumns =
                     (xqry.Element("columns") == null)
