@@ -31,7 +31,7 @@ namespace CollectorCore
         public virtual TReqReturnStatus Open()
         {
             DateTime openStart = DateTime.Now; //  Time last Open attempted
-            DateTime openEnd = DateTime.Parse("1900-01-01");  // Time Last open completed
+            DateTime openEnd = DateTime.Parse("1900-01-01"); // Time Last open completed
 
             try
             {
@@ -41,14 +41,14 @@ namespace CollectorCore
                     IsOpen = OpenImplSpecific(); // Invoke the derived Target specific open logic
                 else
                     LastException = new ApplicationException(
-                        string.Format("{0} \"{1}\" unreachable", GetType().Name, Target.Name));
+                        string.Format("{0} \"{1}\" Skipped: Target is set unreachable", GetType().Name, Target.Name));
                 if (IsOpen)
                 {
                     lock (Target.TargetLock)
                     {
                         Target.OpenFailures = 0; // Open has worked, clear fail count
-                        Target.IsTargetUnreachable = false;  // We reached it
-                    }                    
+                        Target.IsTargetUnreachable = false; // We reached it
+                    }
                 }
             }
 
@@ -62,7 +62,7 @@ namespace CollectorCore
                     {
                         Target.IsTargetUnreachable = true;
                         LastException = new ApplicationException(
-                            string.Format("{0} \"{1}\" too many Open failures", GetType().Name, Target.Name),
+                            string.Format("{0} \"{1}\" Skipped: Too many Open failures -- Now set unreachable", GetType().Name, Target.Name),
                             LastException);
                     }
                 }
@@ -76,8 +76,7 @@ namespace CollectorCore
 
             return (IsOpen)
                 ? TReqReturnStatus.Success
-                : (TReqReturnStatus.Failure |
-                   ((Target.IsTargetUnreachable) ? TReqReturnStatus.DisposeQueuedRequests : 0));
+                : (TReqReturnStatus.Failure | ((Target.IsTargetUnreachable) ? TReqReturnStatus.DisposeQueuedRequests : 0));
         }
 
 

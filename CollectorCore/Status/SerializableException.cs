@@ -23,6 +23,7 @@ namespace CollectorCore
         #region Private Members
         private KeyValuePair<object, object>[] _DataCollection; //This is the reason this class exists. Turning an IDictionary into a serializable object
         private string _HelpLink = string.Empty;
+        private string _Name = string.Empty;
         private SerializableException _InnerException;
         private string _Message = string.Empty;
         private string _Source = string.Empty;
@@ -43,6 +44,7 @@ namespace CollectorCore
 
         #region Properties
         public string HelpLink { get { return _HelpLink; } set { _HelpLink = value; } }
+        public string Name { get { return _Name; } set { _Name = value; } }
         public string Message { get { return _Message; } set { _Message = value; } }
         public string Source { get { return _Source; } set { _Source = value; } }
         public string StackTrace { get { return _StackTrace; } set { _StackTrace = value; } }
@@ -62,6 +64,7 @@ namespace CollectorCore
             if (currentException != null )
             {
                 _HelpLink = currentException.HelpLink ?? string.Empty;
+                _Name = currentException.GetType().FullName ?? String.Empty;
                 _Message = currentException.Message ?? string.Empty;
                 _Source = currentException.Source ?? string.Empty;
                 _StackTrace = currentException.StackTrace ?? string.Empty;
