@@ -143,7 +143,7 @@ namespace CollectorCore
         }
 
         /// <summary>
-        /// Rturn a string with the name of the CLR datatype that corresponds and will hold the data from the target data table column
+        /// Return a string with the name of the CLR datatype that corresponds and will hold the data from the target data table column
         /// </summary>
         /// <param name="rCol">Reference to the ResultSigntureCol of the data table</param>
         /// <returns>String with the .Net CLR datatype that will internally hold the source data column</returns>

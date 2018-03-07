@@ -8,7 +8,7 @@ namespace CollectorCore.Repository
 {
     public class TargetQueryRepository : TargetQuerySql
     {
-        public override Type TargetType => typeof(TargetSql);  // Requires a TargetSql to connect to the destination
+        protected override Type TargetType => typeof(TargetSql);  // Requires a TargetSql to connect to the destination
 
 
         //public override void SubmitQuery(TaskUnit tuBase, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)

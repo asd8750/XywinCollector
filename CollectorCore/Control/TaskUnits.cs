@@ -107,7 +107,10 @@ namespace CollectorCore
                 {
                     foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
                     {
-                        TargetBase curTrgt = TargetBase.GetTarget(TRun.MC, curQry.TargetType, (string)trgtGrpRows[0][0]);
+
+                        //TargetBase curTrgt = TargetBase.GetTarget(TRun.MC, curQry.TargetType, (string)trgtGrpRows[0][0]);  // Request the Target object
+                        TargetBase curTrgt = curQry.GetTarget((string)trgtGrpRows[0][0]);  // Request the Target object
+                        // first column assumed to be the Target name
                         if (curTrgt != null)
                         {
                             Counts.CountNewTargets();

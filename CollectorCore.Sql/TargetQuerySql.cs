@@ -12,7 +12,7 @@ namespace CollectorCore.Sql
     {
         //  Properties
         //
-        public override Type TargetType => typeof(TargetSql);
+        protected override Type TargetType => typeof(TargetSql);
 
 
         //  Methods
@@ -23,10 +23,10 @@ namespace CollectorCore.Sql
         //    base.SubmitQuery(tuBase, trgt, captureTime, trgtGrpRows);
         //}
 
-        public override TargetBase GetTarget(List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
-        {
-            return base.GetTarget(trgtGrpRows, colNames);
-        }
+        //public override TargetBase GetTarget(List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
+        //{
+        //    return base.GetTarget(trgtGrpRows, colNames);
+        //}
 
 
         //

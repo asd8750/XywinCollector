@@ -35,9 +35,9 @@ namespace CollectorCore
 
         public ConfigQuery CnfQuery { get; private set; }
 
-        public virtual Type TargetType
+        protected virtual Type TargetType
         {
-            get { return typeof(TargetBase); } // Return the type of TargetBase variant that is associated with this TargetQuery
+            get { throw new NotImplementedException(); } // Return the type of TargetBase variant that is associated with this TargetQuery
         }
 
         // ================================================================================================================
@@ -75,9 +75,15 @@ namespace CollectorCore
         //
         // ================================================================================================================
 
-        public virtual TargetBase GetTarget(List<DvrGroupRow> trgtGrpRows, string[] colNames = null)
+        /// <summary>
+        /// Obtain the TargetBase derived object that correspnds to the targetName given and of the type
+        /// requires by this TargetQueryBase derived class.
+        /// </summary>
+        /// <param name="targetName">string with the full target name</param>
+        /// <returns>Reference to the obtained Target object</returns>
+        public virtual TargetBase GetTarget(string targetName)
         {
-            TargetBase trgt = TargetBase.GetTarget(MC, TargetType, (string)trgtGrpRows[0][0]);
+            TargetBase trgt = TargetBase.GetTarget(MC, TargetType, targetName);
             return trgt;
         }
 
