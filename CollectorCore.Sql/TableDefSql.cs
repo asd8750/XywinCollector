@@ -15,7 +15,8 @@ namespace CollectorCore.Sql
         }
 
 
-        public override void CreateRepositoryTable(RepDbControlBase connRep, TargetRequest tReq)
+        //public override void CreateRepositoryTable(RepDbControlBase connRep, TargetRequest tReq)
+        public override void CreateRepositoryTable(RepDbControlBase connRep, ConfigQuery cnfQry, ResultSignature tabSig)
         {
             try
             {

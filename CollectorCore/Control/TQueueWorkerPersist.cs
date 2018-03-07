@@ -14,23 +14,20 @@ namespace CollectorCore
 
         public override TReqReturnStatus ProcessTargetRequest(TargetRequest tReq)
         {
-            //TargetQueryBase trgtQuery;
-
             try
             {
                 //  Test for results that have returned rows
                 //
                 if ((tReq.ResultTable != null) && (tReq.ResultTable.Rows.Count > 0))
                 {
-                    //trgtQuery = tReq.TargetQuery;
-                    tReq.CurrentQueryText = "";
 
                     //  Perform some validation checks on the result object
                     //
                     if (tReq.ResultSignature == null)
-                        throw new ApplicationException(
-                            "No result signatures for this TargetRequest");
+                        throw new ApplicationException("No result signatures for this TargetRequest");
 
+                    //
+                    //  Fetch the repository TableDef 
 
                     //TODO:
                     /*

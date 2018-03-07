@@ -222,7 +222,7 @@ namespace CollectorCore
                 //  Construct the persistence table names
                 //
                 pQ.QryDefinition = cqDef; // Save a reference to the parent QueryDefinition
-                pQ.SchemaName = GetSchemaName(pQ.PersistScope);
+                pQ.SchemaName = GetSchemaName(pQ.PersistScope, pQ.Phase);
                 pQ.TableName = ((string.IsNullOrEmpty(cqDef.Name)) ? pQ.Name : string.Format("{0}-{1}", cqDef.Name, pQ.Name)).Replace('.', '-');
 
                 //  Instantiate the TableDef associated with this query
@@ -256,7 +256,7 @@ namespace CollectorCore
         }
 
 
-        private string GetSchemaName(TargetQueryPersistScope persistScope, string baseSchemaName = null)
+        private string GetSchemaName(TargetQueryPersistScope persistScope, TaskPhase taskPhase)
         {
             string returnedSchemaName = "Undefined";
 
@@ -270,9 +270,14 @@ namespace CollectorCore
                     returnedSchemaName = _mc.Site;
                     break;
 
-                case TargetQueryPersistScope.Unknown:
-                    returnedSchemaName = baseSchemaName;
+                case TargetQueryPersistScope.Task:
+                    returnedSchemaName = string.Format("{0}_Task", _mc.Site);
                     break;
+
+                case TargetQueryPersistScope.Phase:
+                    returnedSchemaName = string.Format("{0}_PH_{1}", _mc.Site, taskPhase.ToString());
+                    break;
+
             }
             return (returnedSchemaName != null) ? returnedSchemaName.Replace('.', '-') : null;
         }

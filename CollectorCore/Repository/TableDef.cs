@@ -454,7 +454,7 @@ namespace CollectorCore
         //
         //  Table / Index Manipulation Methods
         //
-        public virtual void CreateRepositoryTable(RepDbControlBase connRep, TargetRequest tReq)
+        public virtual void CreateRepositoryTable(RepDbControlBase connRep, ConfigQuery cnfQry, ResultSignature tabSig)
         {
             throw new ApplicationException("Not implemented");
         }
