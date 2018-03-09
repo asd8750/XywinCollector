@@ -101,9 +101,21 @@ namespace CollectorCore.WMI
         }
 
 
-        public new ResultSignature GenerateResultSignature(ManagementObjectCollection wmiResults)
+        //public new ResultSignature GenerateResultSignature(ManagementObjectCollection wmiResults)
+        protected override ResultSignature GenerateResultSignature(List<object> customArgs)
         {
+            //  Validate and prepare the customized arguments
+            //
+            if (customArgs.Count != 1)
+                throw new ArgumentException("Wrong number of arguments submitted to TargetWMI:GenerateResultSignature");
 
+            ManagementObjectCollection wmiResults = customArgs[0] as ManagementObjectCollection;
+
+            if (wmiResults == null)
+                throw new ArgumentException("Arguments cannot be null");
+
+            //  Now start creating the ResultSignature object
+            //
             ResultSignature qrySig = new ResultSignature();
 
             //  Step 1 - Determine the query result signature
@@ -448,13 +460,13 @@ namespace CollectorCore.WMI
         }
 
 
+        //  Constructors
+        //
         public override TargetConnectionBase CreateTargetConnection()
         {
             return new TargetConnectionWMI(this);
         }
 
-        //  Constructors
-        //
         public TargetWMI(MonitorControl mc, string targetName, int targetTypeCode, Dictionary<string, string> extraProps, object invObj)
             : base(mc, targetName, targetTypeCode, extraProps, invObj)
         {
@@ -466,15 +478,15 @@ namespace CollectorCore.WMI
 
 
 
-
-
+    /// <summary>
+    /// TargetConnectionWMI implements the code needed for WMI query excecution
+    /// </summary>
     public class TargetConnectionWMI : TargetConnectionBase
     {
         private ALCredential Credential;
         private TargetWMI myTarget = null;
 
         public ManagementScope wmiScope = null;
-
 
 
         //
@@ -535,6 +547,10 @@ namespace CollectorCore.WMI
         }
 
 
+        /// <summary>
+        /// Constructor for TargetConnectionWMI
+        /// </summary>
+        /// <param name="target"></param>
         public TargetConnectionWMI(TargetBase target) : base(target)
         {
             myTarget = (TargetWMI) target;

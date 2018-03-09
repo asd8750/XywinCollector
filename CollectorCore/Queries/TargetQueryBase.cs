@@ -3,21 +3,7 @@ using System.Collections.Generic;
 
 namespace CollectorCore
 {
-    // ================================================================================================================
-    //
-    //  Enumerations
-    //
-    // ================================================================================================================
 
-    public enum TargetQueryPersistScope
-    {
-        Unknown = 0,
-        Phase = 5, // Temporary - Visible only during this task phase
-        Task = 4, // Temporary - Visible only to this task
-
-        Site = 2, // Permanent - Visible to only this site
-        Global = 1 // Permanent - Visible to all sites
-    }
 
 
     public class TargetQueryBase

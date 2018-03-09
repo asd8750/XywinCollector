@@ -8,7 +8,7 @@ using System.Text;
 namespace CollectorCore
 {
 
-    public partial class TableDef
+    public partial class TableDef2
     {
         //  Public Properties
         //

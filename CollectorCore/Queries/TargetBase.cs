@@ -157,7 +157,7 @@ namespace CollectorCore
             throw new NotImplementedException();
         }
 
-        public virtual ResultSignature GenerateResultSignature(TargetRequest tReq, object srcObj)
+        protected virtual ResultSignature GenerateResultSignature(List<object> customArgs)
         {
             throw new NotImplementedException();
         }

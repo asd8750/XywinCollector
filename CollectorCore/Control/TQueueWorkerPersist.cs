@@ -20,7 +20,6 @@ namespace CollectorCore
                 //
                 if ((tReq.ResultTable != null) && (tReq.ResultTable.Rows.Count > 0))
                 {
-
                     //  Perform some validation checks on the result object
                     //
                     if (tReq.ResultSignature == null)

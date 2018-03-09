@@ -19,7 +19,7 @@ namespace CollectorCore
         public bool DefQueryEnabled = true; // If true, query will be scheduled for execution
         public int DefQueryOrder = 0; // Default order grouping for this query
 
-        public TargetQueryPersistScope DefQueryScope = TargetQueryPersistScope.Site;
+        public TableDefPersistScope DefQueryScope = TableDefPersistScope.Site;
         public TaskPhase DefQueryPhase = TaskPhase.CollectObservations;
         //public string DefQueryTablePrefix = "";
         //public string DefQueryTableList = "";

@@ -10,6 +10,21 @@ using CollectorCore.Repository;
 
 namespace CollectorCore
 {
+    /// <summary>
+    /// Enumeration of standard column ordinals
+    /// </summary>
+    public enum SysColumns
+    {
+        CaptureDateTime = -1,
+        TimeNow = -2,
+        TargetCode = -3,
+        TargetName = -4
+    }
+
+
+    /// <summary>
+    /// Contains the datatype signature of a result and/or repository data table.
+    /// </summary>
     public class ResultSignature
     {
         //  Private data fields
@@ -31,6 +46,38 @@ namespace CollectorCore
             get { return Columns.Find(p => string.Compare(name, p.Label, StringComparison.CurrentCultureIgnoreCase) == 0); }
         }
 
+
+        // ========================================================================================================
+        //
+        //  Public Static Constructs
+        //
+        // ========================================================================================================
+        //
+        //  List of pre-defined system columns that can appear in a table
+        //
+        public static readonly Dictionary<string, ResultSignatureCol> StdSysCols = new Dictionary
+            <string, ResultSignatureCol>(StringComparer.CurrentCultureIgnoreCase){
+                {
+                    "#CaptureDateTime", new ResultSignatureCol(name: "z_CaptureDateTime", label: "#CaptureDateTime",
+                        srcDataSpec: "datetime", persistDataSpec: "datetime", srcDataType: "datetime", clrTypeName: "DateTime",
+                        ordinal: (int) SysColumns.CaptureDateTime, maxLength: 0)
+                },
+                {
+                    "#timeNow", new ResultSignatureCol(name: "z_timeNow", label: "#timeNow",
+                        srcDataSpec: "datetime", persistDataSpec: "datetime", srcDataType: "datetime", clrTypeName: "DateTime",
+                        ordinal: (int) SysColumns.TimeNow, maxLength: 0)
+                },
+                {
+                    "#TargetCode", new ResultSignatureCol("z_TargetCode", "#TargetCode",
+                        "int", "int", "int", "int",
+                        ordinal: (int) SysColumns.TargetCode, maxLength: 0)
+                },
+                {
+                    "#TargetName", new ResultSignatureCol("z_TargetName", "#TargetName",
+                        "varchar(256)", "varchar(256)", "varchar", "string",
+                        ordinal: (int) SysColumns.TargetName, maxLength: 256)
+                }
+            };
 
         // ========================================================================================================
         //
@@ -95,119 +142,7 @@ namespace CollectorCore
             return newResult;
         }
 
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <returns></returns>
-        //public int FindMatchingResultSignature()
-        //{
-        //    //  Search for an existing result signature in the repository.  Column order is not relevant.
-        //    //
-        //    StringBuilder sbFinsSql = new StringBuilder();
-        //    sbFinsSql.AppendLine(
-        //                         "SELECT qr.ID, COUNT(qrcc.ID) " +
-        //                         "  FROM dbo.QueryResult qr " +
-        //                         "      INNER JOIN ( " +
-        //                         "              SELECT qrc.ID, qrc.QueryResultID, qrc.ColumnName " +
-        //                         "                  FROM dbo.QueryResultCol qrc " +
-        //                         "                      WHERE ( ");
-
-        //    for (var idx = 0; idx < Columns.Count; idx++)
-        //    {
-        //        sbFinsSql.AppendFormat(
-        //                               "{0}(qrc.ColumnName='{1}' AND qrc.PersistDataSpec='{2}') \n",
-        //                               (idx > 0) ? " OR " : "",
-        //                               Columns[idx].Name,
-        //                               Columns[idx].PersistDataSpec);
-        //    }
-
-        //    sbFinsSql.AppendFormat(
-        //                           "                          ) \n" +
-        //                           "              ) qrcc \n" +
-        //                           "          ON (qr.ID = qrcc.QueryResultID) \n" +
-        //                           "  WHERE qr.ColumnCount={0} \n" +
-        //                           " \n" +
-        //                           "  GROUP BY qr.ID \n" +
-        //                           "  HAVING (COUNT(qrcc.ID)={0}) \n",
-        //                           Columns.Count);
-
-        //    //  Execute the constructed command and see if anything was found
-        //    //
-        //    DataTable sigTab = RepCache.SubmitSqlTableQuery(sbFinsSql.ToString());
-
-        //    int sigCnt = (sigTab != null) ? sigTab.Rows.Count : 0;
-        //    switch (sigCnt)
-        //    {
-        //        case 0:
-        //            return 0;
-
-        //        case 1:
-        //            int sigId = (int) sigTab.Rows[0]["ID"]; // Get the fetched signature ID
-        //            if (Persisted)
-        //            {
-        //                if (ID != sigId)
-        //                    throw new ApplicationException("FindMatchingResultSignature: Cannot set non-zero ID on existing object to a different value");
-        //            }
-        //            else
-        //            {
-        //                ID = sigId;
-        //            }
-        //            return ID; // Capture the matching signature ID number
-
-        //        default:
-        //            throw new ApplicationException("More than one persisted signature found");
-        //    }
-        //}
-
-
-        /// <summary>
-        /// Save the current SQL result signature information into the repository database.
-        /// </summary>
-        //public int SaveSignature()
-        //{
-        //    //  Create and save the QueryResult record
-        //    //
-        //    QueryResult newResult = new QueryResult {ColumnCount = Columns.Count, DateUpdated = DateTime.Now};
-        //    RepCache.InsertOnSubmit(newResult,
-        //                            true);
-
-        //    //  Now store the associated QueryResultCol records
-        //    //
-        //    int newOrdinal = 0;
-        //    foreach (ResultSignatureCol sCol in Columns)
-        //    {
-        //        QueryResultCol newCol = new QueryResultCol
-        //            {
-        //                ColumnName = sCol.Name,
-        //                ColumnLabel = sCol.Label,
-        //                SrcDataType = sCol.SrcDataType,
-        //                SrcDataSpec = sCol.SrcDataSpec,
-        //                PersistDataSpec = sCol.PersistDataSpec,
-        //                CLRDataType = sCol.ClrDataType,
-        //                MaxLength = sCol.MaxLength,
-        //                Scale = (short)sCol.Scale,
-        //                Ordinal = (sCol.Ordinal < 0) ? sCol.Ordinal : newOrdinal++,
-        //                QueryResultID = newResult.ID,
-        //                QueryResult = newResult
-        //            };
-        //        try
-        //        {
-        //            RepCache.InsertOnSubmit(newCol, true);
-        //        }
-        //        catch (Exception ex)
-        //        {
-        //            Exception tex = ex;
-        //            List<QueryResultCol> allColls = RepCache.LoadQueryResultCols(-1);
-        //        }
-        //    }
-
-        //    ID = newResult.ID; // Set the ID to declare this signature persisted
-        //    RepCache.SubmitChanges();
-
-        //    return ID; // Return the new ResultID
-        //}
-
+     
 
         public ResultSignatureCol AddColumn(ResultSignatureCol newCol)
         {

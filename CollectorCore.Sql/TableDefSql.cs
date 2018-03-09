@@ -4,6 +4,7 @@ using System.Text;
 
 namespace CollectorCore.Sql
 {
+
     public class TableDefSql : TableDef
     {
         protected override ResultSignature GetTableResultSignature(RepDbControlBase connRep)

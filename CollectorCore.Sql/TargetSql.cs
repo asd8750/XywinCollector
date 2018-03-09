@@ -25,10 +25,22 @@ namespace CollectorCore.Sql
             return new TargetConnectionSQL(this);  // Instantiate the proper TargetConnectionBase derived object
         }
 
-        public ResultSignature GenerateResultSignature(SqlDataReader rdrSig, DataTable schTab)
+        //public ResultSignature GenerateResultSignature(SqlDataReader rdrSig, DataTable schTab)
+        protected override ResultSignature GenerateResultSignature(List<object> customArgs)
         {
-       
+            //  Validate and prepare the customized arguments
+            //
+            if (customArgs.Count != 2)
+                throw new ArgumentException("Wrong number of arguments submitted to TargetSql:GenerateResultSignature");
 
+            SqlDataReader qrySig = customArgs[0] as SqlDataReader;
+            DataTable schTab = customArgs[1] as DataTable;
+
+            if ((qrySig == null) || (schTab == null))
+                throw new ArgumentException("Arguments cannot be null");
+
+            //  Now start creating the ResultSignature object
+            //
             ResultSignature newSig = null;
 
             if (schTab == null) return null; // Schema table is null if no table was fetched
@@ -39,12 +51,12 @@ namespace CollectorCore.Sql
                 // Build the SQL definition
                 //
                 ResultSignatureCol sCol = new ResultSignatureCol(
-                    name: rdrSig.GetName(iCol),
-                    label: rdrSig.GetName(iCol),
-                    srcDataSpec: rdrSig.GetDataTypeName(iCol),
-                    persistDataSpec: rdrSig.GetDataTypeName(iCol),
-                    srcDataType: rdrSig.GetDataTypeName(iCol),
-                    clrTypeName: rdrSig.GetFieldType(iCol).Name,
+                    name: qrySig.GetName(iCol),
+                    label: qrySig.GetName(iCol),
+                    srcDataSpec: qrySig.GetDataTypeName(iCol),
+                    persistDataSpec: qrySig.GetDataTypeName(iCol),
+                    srcDataType: qrySig.GetDataTypeName(iCol),
+                    clrTypeName: qrySig.GetFieldType(iCol).Name,
                     maxLength: (schTab != null) ? (int) schTab.Rows[iCol]["ColumnSize"] : 0,
                     precision: 0,
                     scale: 0,
@@ -144,7 +156,6 @@ namespace CollectorCore.Sql
                 }
                 newSig.AddColumn(sCol);
             }
-
             return newSig; // Return the unpersisted ResultSignature
         }
 
@@ -164,6 +175,7 @@ namespace CollectorCore.Sql
 
 
 
+    // =====================================================================================================
     /// <summary>
     /// TargetConnectionSQL handles interaction with the data source.  
     /// </summary>
@@ -237,8 +249,7 @@ namespace CollectorCore.Sql
                         {
                             if (schDt != null) // if the schema table is not null, then we have a data table
                             {
-                                tReq.ResultSignature = myTarget.GenerateResultSignature(drDB,
-                                    schDt);
+                                tReq.ResultSignature = myTarget.GenerateResultSignature(new List<object>(){drDB, schDt});
                                 dt.Load(drDB);
                                 tReq.ResultTable = dt;
                                 tReq.RowsReturned = dt.Rows.Count;  // Record the number of data rows returned

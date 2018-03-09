@@ -6,107 +6,87 @@ using System.Text;
 namespace CollectorCore
 {
 
-    public enum SysColumns
+    // ================================================================================================================
+    //
+    //  Enumerations
+    //
+    // ================================================================================================================
+
+    public enum TableDefStatus
     {
-        CaptureDateTime = -1,
-        TimeNow = -2,
-        TargetCode = -3,
-        TargetName = -4
+        Initialized = 1,
+        NotPersisted,
+        Open,
+        Closed,
+        Finished
     }
 
+
+    public enum TableDefPersistScope
+    {
+        Unknown = 0, // Unknown - Load as error
+
+        Staging = 10, // Staging - Visible while data is bulk loading during the TaskUnit execution
+        Phase = 5, // Temporary - Visible only during this task phase
+        Task = 4, // Temporary - Visible only to this task
+
+        Site = 2, // Permanent - Visible to only this site
+        Global = 1 // Permanent - Visible to all sites
+    }
+
+
+
+    /// <summary>
+    /// 
+    /// </summary>
     public partial class TableDef
     {
-        //  List of pre-defined system columns that can appear in a table
-        //
-        public static readonly Dictionary<string, ResultSignatureCol> StdSysCols = new Dictionary
-            <string, ResultSignatureCol>(StringComparer.CurrentCultureIgnoreCase){
-                {
-                    "#CaptureDateTime", new ResultSignatureCol(name: "z_CaptureDateTime", label: "#CaptureDateTime",
-                        srcDataSpec: "datetime", persistDataSpec: "datetime", srcDataType: "datetime", clrTypeName: "DateTime",
-                        ordinal: (int) SysColumns.CaptureDateTime, maxLength: 0)
-                },
-                {
-                    "#timeNow", new ResultSignatureCol(name: "z_timeNow", label: "#timeNow",
-                        srcDataSpec: "datetime", persistDataSpec: "datetime", srcDataType: "datetime", clrTypeName: "DateTime",
-                        ordinal: (int) SysColumns.TimeNow, maxLength: 0)
-                },
-                {
-                    "#TargetCode", new ResultSignatureCol("z_TargetCode", "#TargetCode",
-                        "int", "int", "int", "int",
-                        ordinal: (int) SysColumns.TargetCode, maxLength: 0)
-                },
-                {
-                    "#TargetName", new ResultSignatureCol("z_TargetName", "#TargetName",
-                        "varchar(256)", "varchar(256)", "varchar", "string",
-                        ordinal: (int) SysColumns.TargetName, maxLength: 256)
-                }
-            };
-
-
-        //
-        //  Instance private data
-        //
-        private ResultSignature _mTblSig = new ResultSignature(); // Reference to the table data signature
-
-
-        //
-        //  Index properties
-        //
-        public int IndexCount
-        { get { return BaseCnfQuery.Indexes.Count; } }
-
-        public ConfigQueryIndex TableIndex(int iIndex)
-        {
-            return BaseCnfQuery.Indexes[iIndex];
-        }
-
-        public ConfigQueryIndex TableIndex(string iName)
-        {
-            int iIndex =
-                BaseCnfQuery.Indexes.Select((item, idx) => new { Item = item, Index = idx })
-                    .First(x => String.Compare(x.Item.Name, iName, StringComparison.OrdinalIgnoreCase) == 0)
-                    .Index;
-            return TableIndex(iIndex);
-        }
-
         //
         //  Public Methods and Fields
         //
-        //public TargetQueryBase BaseTargetQuery { get; private set; }
-        public ConfigQuery BaseCnfQuery { get; private set; }
+        public string TableName { get; private set; }
+        public string SchemaName { get; private set; }
 
-        public ResultSignature TableSig
-        {
-            get { return _mTblSig; }
-            private set { _mTblSig = value; }
-        }
+        public TableDefStatus Status = TableDefStatus.Initialized; // start in Initialized state
 
-        public TargetQueryPersistScope PersistScope
-        {
-            get { return BaseCnfQuery.PersistScope; }
-        }
+        public ConfigQuery BaseCnfQuery { get; private set; } // 
 
-        public string Description
-        {
-            get { return BaseCnfQuery.Description; }
-        }
+        public ResultSignature TableSig { get; private set; } // Data column signature of this table
+
+
+        //public TargetQueryPersistScope PersistScope => BaseCnfQuery.PersistScope; // Reflect the table persistance from the ConfigQuery
+
+        //public string Description => BaseCnfQuery.Description; //
 
         public bool TableVerified { get; protected set; } // True if repository checked for table presence
         public bool TableExists { get; protected set; }   // True if the repository contains this table
-
-        public string TableName { get; private set; }
-        public string SchemaName { get; private set; }
 
         public string FullTableName
         {
             get { return string.Format("[{0}].[{1}]", SchemaName, TableName); }
         }
 
+        //
+        //  Index properties
+        //
+        public int IndexCount => BaseCnfQuery.Indexes.Count;
+
+        public ConfigQueryIndex TableIndex(int iIndex) => BaseCnfQuery.Indexes[iIndex];
+
+        public ConfigQueryIndex TableIndex(string iName)
+        {
+            int iIndex =
+                BaseCnfQuery.Indexes.Select((item, idx) => new { Item = item, Index = idx })
+                            .First(x => String.Compare(x.Item.Name, iName, StringComparison.OrdinalIgnoreCase) == 0)
+                            .Index;
+            return TableIndex(iIndex);
+        }
+
 
         //
         //  Static Methods
         //
-        public static TableDef FetchTableDef(MonitorControl mc, TargetQueryBase trgtQuery)
+        public static TableDef GetTableDef(MonitorControl mc, TargetQueryBase trgtQuery)
         {
             Type derivedType = mc.ModMgr.GetDerivedClassType("TableDef", mc.MConfig.RepoSettings.ProviderName);
             if (derivedType == null)
@@ -126,8 +106,9 @@ namespace CollectorCore
                                 newTargetTypeCode,
                                 null
                             }); // Instantiate the QueryBase derived object
+                    // public TableDef(MonitorControl mc, TargetRequest tReq, TableDefStatus? persistType = null)
 
-                    return newTableDef;
+                        return newTableDef;
                     });
             return tDef;
         }
@@ -161,7 +142,7 @@ namespace CollectorCore
                 TableSig = new ResultSignature();
                 if ((BaseCnfQuery.SysColumns != null) && (BaseCnfQuery.SysColumns.Count > 0))
                 {
-                    List<ResultSignatureCol> tsCols = (from sCol in StdSysCols.Values
+                    List<ResultSignatureCol> tsCols = (from sCol in ResultSignature.StdSysCols.Values
                                                        join qCol in BaseCnfQuery.SysColumns on sCol.Label equals qCol.SysCol.Label
                                                        select sCol).ToList();
                     foreach (ResultSignatureCol tsCol in tsCols)
@@ -301,38 +282,38 @@ namespace CollectorCore
         }
 
 
-        public ResultSignature GenerateExistingTableSignature(RepDbControlBase connRep)
-        {
-            //TargetRequest tReq = new TargetRequest();
-            //tReq.QSrcText = string.Format("SELECT * FROM {0} WHERE 1=0",
-            //    FullTableName);
-            //RepCache.ExecuteTargetRequest(tReq);
-            //ResultSignature newSig = tReq.ResultSignature;
-            ResultSignature newSig = GetTableResultSignature(connRep);
-            foreach (ResultSignatureCol rCol in newSig.Columns)
-            {
-                ResultSignatureCol sysCol = StdSysCols.Select(p => p.Value).SingleOrDefault(p => p.Name == rCol.Name);
-                if (sysCol != null)
-                {
-                    rCol.Label = sysCol.Label;
-                    rCol.Ordinal = sysCol.Ordinal;
-                }
-            }
+        //public ResultSignature GenerateExistingTableSignature(RepDbControlBase connRep)
+        //{
+        //    //TargetRequest tReq = new TargetRequest();
+        //    //tReq.QSrcText = string.Format("SELECT * FROM {0} WHERE 1=0",
+        //    //    FullTableName);
+        //    //RepCache.ExecuteTargetRequest(tReq);
+        //    //ResultSignature newSig = tReq.ResultSignature;
+        //    ResultSignature newSig = GetTableResultSignature(connRep);
+        //    foreach (ResultSignatureCol rCol in newSig.Columns)
+        //    {
+        //        ResultSignatureCol sysCol = ResultSignature.StdSysCols.Select(p => p.Value).SingleOrDefault(p => p.Name == rCol.Name);
+        //        if (sysCol != null)
+        //        {
+        //            rCol.Label = sysCol.Label;
+        //            rCol.Ordinal = sysCol.Ordinal;
+        //        }
+        //    }
 
-            // Correct Ordinal to stay zero-based
-            //
-            int newOrdinal = 0;
-            foreach (ResultSignatureCol rCol in newSig.Columns.Where(p => p.Ordinal >= 0).OrderBy(p => p.Ordinal))
-            {
-                rCol.Ordinal = newOrdinal++;
-            }
+        //    // Correct Ordinal to stay zero-based
+        //    //
+        //    int newOrdinal = 0;
+        //    foreach (ResultSignatureCol rCol in newSig.Columns.Where(p => p.Ordinal >= 0).OrderBy(p => p.Ordinal))
+        //    {
+        //        rCol.Ordinal = newOrdinal++;
+        //    }
 
-            //tReq.CloseRequest(); // Close out this object
-            return newSig;
-        }
+        //    //tReq.CloseRequest(); // Close out this object
+        //    return newSig;
+        //}
 
-        protected virtual ResultSignature GetTableResultSignature(RepDbControlBase connRep)
-        { throw new ApplicationException("Not Implemented");}
+        //protected virtual ResultSignature GetTableResultSignature(RepDbControlBase connRep)
+        //{ throw new ApplicationException("Not Implemented");}
 
 
         //public void PrepareNewTableDef(TargetQueryBase trgtQuery)
@@ -472,11 +453,11 @@ namespace CollectorCore
         //    TableExists = false;    // Table does exist
         //}
 
-        public TableDef(ConfigQuery cnfQry)
+        public TableDef(MonitorControl mc, TargetRequest tReq, TableDefStatus? persistType = null)
         {
-            BaseCnfQuery = cnfQry;
-            SchemaName = cnfQry.SchemaName;
-            TableName = cnfQry.TableName;
+            BaseCnfQuery = tReq.RequestingTU.CnfQry;
+            SchemaName = BaseCnfQuery.SchemaName;
+            TableName = BaseCnfQuery.TableName;
             TableVerified = false;   // Table existence has been checked 
             TableExists = false;    // Table does exist
         }

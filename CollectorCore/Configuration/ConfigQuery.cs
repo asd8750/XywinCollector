@@ -38,7 +38,7 @@ namespace CollectorCore
         public bool Enabled = true; // If true, this query is eligible for 
         public int Order; // Query execution ordering group number
         public TaskPhase Phase;
-        public TargetQueryPersistScope PersistScope; // Data visibility scope
+        public TableDefPersistScope PersistScope; // Data visibility scope
 
         public TextSubstitution CompiledPattern = null; // Compiled text query pattern structure
 

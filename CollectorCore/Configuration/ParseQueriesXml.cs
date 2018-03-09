@@ -160,10 +160,10 @@ namespace CollectorCore
                         : _mc.MConfig.DefQueryOrder),
 
                 PersistScope =
-                    (TargetQueryPersistScope)
+                    (TableDefPersistScope)
                         Enum.Parse
                             (
-                                typeof (TargetQueryPersistScope),
+                                typeof (TableDefPersistScope),
                                 GetXmlAttr(xqry, "scope", defScope),
                                 true),
 
@@ -256,25 +256,25 @@ namespace CollectorCore
         }
 
 
-        private string GetSchemaName(TargetQueryPersistScope persistScope, TaskPhase taskPhase)
+        private string GetSchemaName(TableDefPersistScope persistScope, TaskPhase taskPhase)
         {
             string returnedSchemaName = "Undefined";
 
             switch (persistScope)
             {
-                case TargetQueryPersistScope.Global:
+                case TableDefPersistScope.Global:
                     returnedSchemaName = "Global";
                     break;
 
-                case TargetQueryPersistScope.Site:
+                case TableDefPersistScope.Site:
                     returnedSchemaName = _mc.Site;
                     break;
 
-                case TargetQueryPersistScope.Task:
+                case TableDefPersistScope.Task:
                     returnedSchemaName = string.Format("{0}_Task", _mc.Site);
                     break;
 
-                case TargetQueryPersistScope.Phase:
+                case TableDefPersistScope.Phase:
                     returnedSchemaName = string.Format("{0}_PH_{1}", _mc.Site, taskPhase.ToString());
                     break;
 
