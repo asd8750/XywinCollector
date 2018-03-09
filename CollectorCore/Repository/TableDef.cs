@@ -83,18 +83,22 @@ namespace CollectorCore
         }
 
 
+        // =========================================================================================
         //
         //  Static Methods
         //
-        public static TableDef GetTableDef(MonitorControl mc, TargetQueryBase trgtQuery)
+        // =========================================================================================
+        public static TableDef GetTableDef(MonitorControl mc, string tableName, TableDefPersistScope persistType)
         {
+            //  Select the proper repository TableDef derived class
+            //
             Type derivedType = mc.ModMgr.GetDerivedClassType("TableDef", mc.MConfig.RepoSettings.ProviderName);
             if (derivedType == null)
                 throw new ApplicationException(string.Format("Unknown TableDef type -> {0}", mc.MConfig.RepoSettings.ProviderName));
 
-            int newTargetTypeCode = 1;
-
-            TableDef tDef = (TableDef) mc.GetCachedObject("TableDef",
+            //  Instantiate a new TableDef object if one is not already in the object cache
+            //
+            TableDef tDef = (TableDef) mc.GetCachedObject("Repository",  // was "TableDef"
                 trgtQuery.CnfQuery.FullTableName,
                 () =>
                     {
@@ -113,6 +117,83 @@ namespace CollectorCore
             return tDef;
         }
 
+
+        /// <summary>
+        /// Return the proper schema name for this table
+        /// </summary>
+        /// <param name="tUnit">(Optional) Reference to the current TaskUnit</param>
+        /// <param name="persistType">(Optional) TableDefPersistScope value</param>
+        /// <returns></returns>
+        public static string GetTableSchema(TaskUnit tUnit = null, TableDefPersistScope? persistType = null)
+        {
+            string schemaName = ""; // Returned schema name
+
+            if ((persistType == null) && (tUnit == null))
+                throw new ApplicationException("Null arguments supplied to GetTableSchema"); // Validate the arguments
+
+            // persistType = persistType ?? tUnit.CnfQry.PersistScope; // Get the query's specified persist scope
+
+            switch (persistType ?? tUnit.CnfQry.PersistScope)  // Use supplied persistScope over query configured value
+            {
+                case TableDefPersistScope.Global:
+                    schemaName = "Global";
+                    break;
+
+                case TableDefPersistScope.Site:
+                case TableDefPersistScope.Staging:
+                case TableDefPersistScope.Task:
+                case TableDefPersistScope.Phase:
+                    if (tUnit == null)
+                        throw new ApplicationException("Need tUnit argument to derive the Site name");
+                    schemaName = tUnit.TRun.MC.Site;  // Get the site name
+                    break;
+
+                default:
+                    throw new ApplicationException("Unknown TableDefPersistScope given");
+            }
+
+            return schemaName;
+        }
+
+
+        public static string GetTableName(TaskUnit tUnit = null, TableDefPersistScope? persistType = null)
+        {
+            string tableName = "";
+            if ((persistType == null) && (tUnit == null))
+                throw new ApplicationException("Null arguments supplied to GetTableSchema"); // Validate the arguments
+
+            TableDefPersistScope pType = persistType ?? tUnit.CnfQry.PersistScope; // Get the query's specified persist scope
+
+            switch (pType) // Use supplied persistScope over query configured value
+            {
+                case TableDefPersistScope.Global:
+                case TableDefPersistScope.Site:
+                    tableName = tUnit.CnfQry.TableName;
+                    break;
+
+                case TableDefPersistScope.Staging:
+                case TableDefPersistScope.Task:
+                case TableDefPersistScope.Phase:
+                    tableName = string.Format("{0}_{1}_{2}",
+                        pType.ToString(),
+                        tUnit.TRun.Seq,
+                        tUnit.CnfQry.TableName);
+                    break;
+
+                default:
+                    throw new ApplicationException("Unknown TableDefPersistScope given");
+            }
+
+            return tableName;
+        }
+
+
+
+        // =========================================================================================
+        //
+        //  Instance Methods
+        //
+        // =========================================================================================
 
         /// <summary>
         /// PreparePersistTable is invoked prior to the first persiste request.  The repository is checked for an existing table.
