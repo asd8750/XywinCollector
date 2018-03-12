@@ -66,7 +66,7 @@ namespace CollectorCore.Sql
                 //    pkIndex = TableIndex(pkIndexName); // And its constituent columns
                 //}
 
-                foreach (ConfigQueryIndex cfi in BaseCnfQuery.Indexes)
+                foreach (ConfigQueryIndex cfi in CnfQuery.Indexes)
                 {
                     sbCmd.Clear();
                     if (cfi.IsPrimaryKey)

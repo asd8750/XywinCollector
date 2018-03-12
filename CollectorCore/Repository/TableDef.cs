@@ -11,12 +11,11 @@ namespace CollectorCore
     //  Enumerations
     //
     // ================================================================================================================
-
     public enum TableDefStatus
     {
-        Initialized = 1,
+        Initialized = 0,
         NotPersisted,
-        Open,
+        Persisted,
         Closed,
         Finished
     }
@@ -35,53 +34,11 @@ namespace CollectorCore
     }
 
 
-
     /// <summary>
     /// 
     /// </summary>
     public partial class TableDef
     {
-        //
-        //  Public Methods and Fields
-        //
-        public string TableName { get; private set; }
-        public string SchemaName { get; private set; }
-
-        public TableDefStatus Status = TableDefStatus.Initialized; // start in Initialized state
-
-        public ConfigQuery BaseCnfQuery { get; private set; } // 
-
-        public ResultSignature TableSig { get; private set; } // Data column signature of this table
-
-
-        //public TargetQueryPersistScope PersistScope => BaseCnfQuery.PersistScope; // Reflect the table persistance from the ConfigQuery
-
-        //public string Description => BaseCnfQuery.Description; //
-
-        public bool TableVerified { get; protected set; } // True if repository checked for table presence
-        public bool TableExists { get; protected set; }   // True if the repository contains this table
-
-        public string FullTableName
-        {
-            get { return string.Format("[{0}].[{1}]", SchemaName, TableName); }
-        }
-
-        //
-        //  Index properties
-        //
-        public int IndexCount => BaseCnfQuery.Indexes.Count;
-
-        public ConfigQueryIndex TableIndex(int iIndex) => BaseCnfQuery.Indexes[iIndex];
-
-        public ConfigQueryIndex TableIndex(string iName)
-        {
-            int iIndex =
-                BaseCnfQuery.Indexes.Select((item, idx) => new { Item = item, Index = idx })
-                            .First(x => String.Compare(x.Item.Name, iName, StringComparison.OrdinalIgnoreCase) == 0)
-                            .Index;
-            return TableIndex(iIndex);
-        }
-
 
         // =========================================================================================
         //
@@ -90,17 +47,56 @@ namespace CollectorCore
         // =========================================================================================
         public static TableDef GetTableDef(TaskUnit tUnit, TableDefPersistScope? persistType = null)
         {
-            MonitorControl mc = null;
+            //  Validate the parameters
+            //
+            if (tUnit == null)
+                throw new ApplicationException("Null tUnit supplied to GetTableDef"); // Validate the arguments
+
+            MonitorControl mc = tUnit.TRun.MC;
             string schemaName = ""; // Returned schema name
             string tableName = ""; // Returned table nameVi
 
-            if (tUnit == null)
-                throw new ApplicationException("Null tUnit supplied to GetTableDef"); // Validate the arguments
+            //  Select the proper repository TableDef derived class
+            //
+            Type derivedType = mc.ModMgr.GetDerivedClassType("TableDef", mc.MConfig.RepoSettings.ProviderName);
+            if (derivedType == null)
+                throw new ApplicationException(string.Format("Unknown TableDef type -> {0}", mc.MConfig.RepoSettings.ProviderName));
 
             //  Determine the repository table name
             //
             TableDefPersistScope pType = persistType ?? tUnit.CnfQry.PersistScope; // Get the query's specified persist scope
-            switch (pType)  // Use supplied persistScope over query configured value
+            string[] nameParts = TableNameParts(tUnit, pType);
+
+            //  Instantiate a new TableDef object if one is not already in the object cache
+            //
+            TableDef tDef = (TableDef) mc.GetCachedObject("Repository",  // was "TableDef"
+                nameParts[2],  // Full table name
+                () =>
+                    {
+                    TableDef newTableDef =
+                        (TableDef) Activator.CreateInstance(derivedType,
+                            new object[]{
+                                tUnit.CnfQry,
+                                nameParts[0], // schemaName,
+                                nameParts[1], // tableName,
+                                pType,
+                                tUnit
+                            }); // Instantiate the QueryBase derived object
+
+                        return newTableDef;
+                    });
+            return tDef;
+        }
+
+
+
+        public static string[] TableNameParts(TaskUnit tUnit, TableDefPersistScope? persistType = null)
+        {
+            string schemaName = ""; // Returned schema name
+            string tableName = ""; // Returned table nameVi
+
+            TableDefPersistScope pType = persistType ?? tUnit.CnfQry.PersistScope; // Get the query's specified persist scope
+            switch (pType) // Use supplied persistScope over query configured value
             {
                 case TableDefPersistScope.Global:
                     schemaName = "Global";
@@ -108,14 +104,14 @@ namespace CollectorCore
                     break;
 
                 case TableDefPersistScope.Site:
-                    schemaName = tUnit.TRun.MC.Site;  // Get the site name
+                    schemaName = tUnit.TRun.MC.Site; // Get the site name
                     tableName = tUnit.CnfQry.TableName;
                     break;
 
                 case TableDefPersistScope.Staging:
                 case TableDefPersistScope.Task:
                 case TableDefPersistScope.Phase:
-                    schemaName = tUnit.TRun.MC.Site;  // Get the site name
+                    schemaName = tUnit.TRun.MC.Site; // Get the site name
                     tableName = string.Format("{0}@{1}_{2}",
                         tUnit.CnfQry.TableName,
                         pType.ToString(),
@@ -126,102 +122,53 @@ namespace CollectorCore
                     throw new ApplicationException("Unknown TableDefPersistScope given");
             }
 
-            //  Select the proper repository TableDef derived class
-            //
-            Type derivedType = mc.ModMgr.GetDerivedClassType("TableDef", mc.MConfig.RepoSettings.ProviderName);
-            if (derivedType == null)
-                throw new ApplicationException(string.Format("Unknown TableDef type -> {0}", mc.MConfig.RepoSettings.ProviderName));
-
-            //  Instantiate a new TableDef object if one is not already in the object cache
-            //
-            TableDef tDef = (TableDef) mc.GetCachedObject("Repository",  // was "TableDef"
-                tUnit.TDStep.TCnfQuery.FullTableName,
-                () =>
-                    {
-                    TableDef newTableDef =
-                        (TableDef) Activator.CreateInstance(derivedType,
-                            new object[]{
-                                mc,
-                                trgtQuery.CnfQuery.FullTableName,
-                                newTargetTypeCode,
-                                null
-                            }); // Instantiate the QueryBase derived object
-                    // public TableDef(MonitorControl mc, TargetRequest tReq, TableDefStatus? persistType = null)
-
-                        return newTableDef;
-                    });
-            return tDef;
+            return new string[]{
+                schemaName,
+                tableName,
+                string.Format("[{0}].[{1}]", schemaName, tableName)
+            }; // Return a list of table name parts
         }
 
 
-        /// <summary>
-        /// Return the proper schema name for this table
-        /// </summary>
-        /// <param name="tUnit">(Optional) Reference to the current TaskUnit</param>
-        /// <param name="persistType">(Optional) TableDefPersistScope value</param>
-        /// <returns></returns>
-        //public static string GetTableSchema(TaskUnit tUnit = null, TableDefPersistScope? persistType = null)
-        //{
-        //    string schemaName = ""; // Returned schema name
+        // =========================================================================================
+        //
+        //  Instance Properties
+        //
+        // =========================================================================================
 
-        //    if ((persistType == null) && (tUnit == null))
-        //        throw new ApplicationException("Null arguments supplied to GetTableSchema"); // Validate the arguments
+        //
+        //  Name and status
+        public string TableName { get; private set; }
+        public string SchemaName { get; private set; }
+        public string FullTableName => string.Format("[{0}].[{1}]", SchemaName, TableName);
+        public TableDefPersistScope PersistType = TableDefPersistScope.Unknown;
 
-        //    // persistType = persistType ?? tUnit.CnfQry.PersistScope; // Get the query's specified persist scope
+        public TableDefStatus Status = TableDefStatus.Initialized; // start in Initialized state
 
-        //    switch (persistType ?? tUnit.CnfQry.PersistScope)  // Use supplied persistScope over query configured value
-        //    {
-        //        case TableDefPersistScope.Global:
-        //            schemaName = "Global";
-        //            break;
+        public bool TableVerified { get; protected set; } // True if repository checked for table presence
+        public bool TableExists { get; protected set; }   // True if the repository contains this table
 
-        //        case TableDefPersistScope.Site:
-        //        case TableDefPersistScope.Staging:
-        //        case TableDefPersistScope.Task:
-        //        case TableDefPersistScope.Phase:
-        //            if (tUnit == null)
-        //                throw new ApplicationException("Need tUnit argument to derive the Site name");
-        //            schemaName = tUnit.TRun.MC.Site;  // Get the site name
-        //            break;
-
-        //        default:
-        //            throw new ApplicationException("Unknown TableDefPersistScope given");
-        //    }
-
-        //    return schemaName;
-        //}
+        public TaskUnit TUnit;
+        public ConfigQuery CnfQuery { get; private set; } // 
+        public ResultSignature TableSig { get; private set; } // Data column signature of this table
 
 
-        //public static string GetTableName(TaskUnit tUnit = null, TableDefPersistScope? persistType = null)
-        //{
-        //    string tableName = "";
-        //    if ((persistType == null) && (tUnit == null))
-        //        throw new ApplicationException("Null arguments supplied to GetTableSchema"); // Validate the arguments
+        //
+        //  Index properties
+        //
+        public int IndexCount => CnfQuery.Indexes.Count;
 
-        //    TableDefPersistScope pType = persistType ?? tUnit.CnfQry.PersistScope; // Get the query's specified persist scope
+        public ConfigQueryIndex TableIndex(int iIndex) => CnfQuery.Indexes[iIndex];
 
-        //    switch (pType) // Use supplied persistScope over query configured value
-        //    {
-        //        case TableDefPersistScope.Global:
-        //        case TableDefPersistScope.Site:
-        //            tableName = tUnit.CnfQry.TableName;
-        //            break;
-
-        //        case TableDefPersistScope.Staging:
-        //        case TableDefPersistScope.Task:
-        //        case TableDefPersistScope.Phase:
-        //            tableName = string.Format("{0}_{1}_{2}",
-        //                pType.ToString(),
-        //                tUnit.TRun.Seq,
-        //                tUnit.CnfQry.TableName);
-        //            break;
-
-        //        default:
-        //            throw new ApplicationException("Unknown TableDefPersistScope given");
-        //    }
-
-        //    return tableName;
-        //}
+        public ConfigQueryIndex TableIndex(string iName)
+        {
+            int iIndex =
+                CnfQuery.Indexes
+                        .Select((item, idx) => new{ Item = item, Index = idx })
+                        .First(x => String.Compare(x.Item.Name, iName, StringComparison.OrdinalIgnoreCase) == 0)
+                        .Index;
+            return TableIndex(iIndex);
+        }
 
 
 
@@ -257,10 +204,10 @@ namespace CollectorCore
             else
             {
                 TableSig = new ResultSignature();
-                if ((BaseCnfQuery.SysColumns != null) && (BaseCnfQuery.SysColumns.Count > 0))
+                if ((CnfQuery.SysColumns != null) && (CnfQuery.SysColumns.Count > 0))
                 {
                     List<ResultSignatureCol> tsCols = (from sCol in ResultSignature.StdSysCols.Values
-                                                       join qCol in BaseCnfQuery.SysColumns on sCol.Label equals qCol.SysCol.Label
+                                                       join qCol in CnfQuery.SysColumns on sCol.Label equals qCol.SysCol.Label
                                                        select sCol).ToList();
                     foreach (ResultSignatureCol tsCol in tsCols)
                     {
@@ -272,7 +219,7 @@ namespace CollectorCore
 
                 //  Process all indexes.  1) Locate the primary index
                 //
-                foreach (ConfigQueryIndex cfi in BaseCnfQuery.Indexes)
+                foreach (ConfigQueryIndex cfi in CnfQuery.Indexes)
                 {
                     foreach (ConfigIndexColumn cic in cfi.Columns.Values)
                     {
@@ -306,7 +253,7 @@ namespace CollectorCore
 
             //  Process all indexes.  1) Locate the primary index
             //
-            foreach (ConfigQueryIndex cfi in BaseCnfQuery.Indexes)
+            foreach (ConfigQueryIndex cfi in CnfQuery.Indexes)
             {
                 foreach (ConfigIndexColumn cic in cfi.Columns.Values)
                 {
@@ -570,13 +517,15 @@ namespace CollectorCore
         //    TableExists = false;    // Table does exist
         //}
 
-        public TableDef(MonitorControl mc, TargetRequest tReq, TableDefStatus? persistType = null)
+        public TableDef(ConfigQuery cnfQry, string schemaName, string tableName, TableDefPersistScope pType, TaskUnit tUnit)
         {
-            BaseCnfQuery = tReq.RequestingTU.CnfQry;
-            SchemaName = BaseCnfQuery.SchemaName;
-            TableName = BaseCnfQuery.TableName;
+            TUnit = tUnit;
+            SchemaName = schemaName;
+            TableName = tableName;
             TableVerified = false;   // Table existence has been checked 
             TableExists = false;    // Table does exist
+            PersistType = pType;
+            CnfQuery = cnfQry;
         }
 
         public TableDef() {}
