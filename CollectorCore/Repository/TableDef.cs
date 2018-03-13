@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 
@@ -380,120 +381,71 @@ namespace CollectorCore
         //{ throw new ApplicationException("Not Implemented");}
 
 
-        //public void PrepareNewTableDef(TargetQueryBase trgtQuery)
-        //{
-        //    ConfigQuery cnfQuery = trgtQuery.CnfQuery;
+            
+        private void PrepareNewTableDef(ConfigQuery cnfQry)
+        {
+            //  Add the extra columns information from the query XML configuration object
+            //
+            //_extraColumns = new List<KVPair<string, string>>();
+            //if ((cnfQuery.SysColumns != null) && (cnfQuery.SysColumns.Count > 0))
+            //    foreach (string cName in cnfQuery.SysColumns.Keys)
+            //        _extraColumns.Add(new KVPair<string, string>(cName, cnfQuery.SysColumns[cName]));
 
-        //    //  Add the extra columns information from the query XML configuration object
-        //    //
-        //    //_extraColumns = new List<KVPair<string, string>>();
-        //    //if ((cnfQuery.SysColumns != null) && (cnfQuery.SysColumns.Count > 0))
-        //    //    foreach (string cName in cnfQuery.SysColumns.Keys)
-        //    //        _extraColumns.Add(new KVPair<string, string>(cName,
-        //    //            cnfQuery.SysColumns[cName]));
+            //  Start the blank signature with the query's defined system columns
+            //
+            foreach (var sCol in cnfQry.SysColumns)
+            {
+                if (ResultSignature.StdSysCols.ContainsKey(sCol.Name))
+                {
+                    TableSig.AddColumn(ResultSignature.StdSysCols[sCol.Name].Copy());
+                }
+            }
 
-        //    //  Save the index information for this table
-        //    //
-        //    TableIndexes = cnfQuery.Indexes;
+            //  Save the index information for this table
+            //
+            //TableIndexes = cnfQuery.Indexes;
 
-        //    ////  Add the index information from the query XML configuration object
-        //    ////
-        //    //_tableIndexes = new List<KVPair<string, List<KVPair<string, string>>>>();
-        //    //if ((cnfQuery.Indexes != null) && (cnfQuery.Indexes.Count > 0))
-        //    //    foreach (string iName in cnfQuery.Indexes.Keys)
-        //    //    {
-        //    //        int idx = _tableIndexes.Count;
-        //    //        _tableIndexes.Add(new KVPair<string, List<KVPair<string, string>>>(iName,
-        //    //            new List<KVPair<string, string>>()));
-        //    //        foreach (string cName in cnfQuery.Indexes[iName].SysColumns.Keys)
-        //    //        {
-        //    //            _tableIndexes[idx].Value.Add(new KVPair<string, string>(cName,
-        //    //                cnfQuery.Indexes[iName][cName]));
-        //    //        }
-        //    //    }
+            ////  Add the index information from the query XML configuration object
+            ////
+            //_tableIndexes = new List<KVPair<string, List<KVPair<string, string>>>>();
+            //if ((cnfQuery.Indexes != null) && (cnfQuery.Indexes.Count > 0))
+            //    foreach (string iName in cnfQuery.Indexes.Keys)
+            //    {
+            //        int idx = _tableIndexes.Count;
+            //        _tableIndexes.Add(new KVPair<string, List<KVPair<string, string>>>(iName,
+            //            new List<KVPair<string, string>>()));
+            //        foreach (string cName in cnfQuery.Indexes[iName].SysColumns.Keys)
+            //        {
+            //            _tableIndexes[idx].Value.Add(new KVPair<string, string>(cName,
+            //                cnfQuery.Indexes[iName][cName]));
+            //        }
+            //    }
 
-        //    //  Add any "extra" columns to the current table signature
-        //    //
-        //    foreach (KVPair<string, string> xCol in _extraColumns)
-        //    {
-        //        if (
-        //            StdSysCols.All(p =>
-        //                String.Compare(p.Value.Label,
-        //                    xCol.Key,
-        //                    StringComparison.OrdinalIgnoreCase) != 0))
-        //            continue; // Look for system value columns
+            //  Add any "extra" columns to the current table signature
+            //
+            //foreach (KVPair<string, string> xCol in _extraColumns)
+            //{
+            //    if (
+            //        StdSysCols.All(p =>
+            //            String.Compare(p.Value.Label,
+            //                xCol.Key,
+            //                StringComparison.OrdinalIgnoreCase) != 0))
+            //        continue; // Look for system value columns
 
-        //        if ((TableSig.Columns.Count > 0) &&
-        //            (TableSig.Columns.Any(p => String.Compare(p.Label,
-        //                xCol.Key,
-        //                StringComparison.OrdinalIgnoreCase) == 0)))
-        //            continue; // Look for system value column
+            //    if ((TableSig.Columns.Count > 0) &&
+            //        (TableSig.Columns.Any(p => String.Compare(p.Label,
+            //            xCol.Key,
+            //            StringComparison.OrdinalIgnoreCase) == 0)))
+            //        continue; // Look for system value column
 
-        //        if (TableSig.ID != 0)
-        //        {
-        //            TableSigID = 0;
-        //        }
-        //        TableSig.AddColumn(StdSysCols[xCol.Key].Copy()); // Add to the table column signature
-        //    }
-        //}
+            //    if (TableSig.ID != 0)
+            //    {
+            //        TableSigID = 0;
+            //    }
+            //    TableSig.AddColumn(StdSysCols[xCol.Key].Copy()); // Add to the table column signature
+            }
+        }
 
-
-
-        ////  
-        //public static TableDef FetchTableDef_Old(TargetQueryBase trgtQuery)
-        //{
-        //    TableDef newTDef = null;
-        //    ResultSignature realTblSig = null;
-
-        //    //  Does a table exist in the repository?  If so, get its signature
-        //    //
-        //    bool tableExists = RepCache.TableExists(trgtQuery.CnfQuery.SchemaName, trgtQuery.CnfQuery.TableName); //  Does the table already exist?
-        //    if (tableExists)
-        //    {
-        //        realTblSig = GenerateExistingTableSignature(trgtQuery.CnfQuery.SchemaName,
-        //            trgtQuery.CnfQuery.TableName);
-        //        if (realTblSig.FindMatchingResultSignature() == 0)
-        //        {
-        //            realTblSig.UnlinkSignature();
-        //            realTblSig.ID = realTblSig.SaveSignature();
-        //        }
-        //    }
-
-        //    //  Now see if a TableDefinition record exists for this table
-        //    //
-        //    if ((newTDef = TableDef.FindTableDef(trgtQuery.CnfQuery.SchemaName, trgtQuery.CnfQuery.TableName)) == null)
-        //    {
-        //        newTDef = new TableDef(trgtQuery);
-        //        newTDef.TableExists = tableExists;
-        //        if (tableExists)
-        //        {
-        //            newTDef.TableSigID = realTblSig.ID;
-        //            newTDef.TableSig = realTblSig;
-        //        }
-        //        RepCache.InsertOnSubmit(newTDef._mTableDefinition,
-        //            true);
-        //    }
-        //    else
-        //    {
-        //        newTDef.Description = trgtQuery.CnfQuery.Description;
-        //        newTDef.PersistType = trgtQuery.CnfQuery.PersistType;
-        //        newTDef.PersistScope = trgtQuery.CnfQuery.PersistScope;
-        //        if (!tableExists)
-        //        {
-        //            newTDef.TableSigID = 0; // Defer building a new signature until we have our first result to persist
-        //            newTDef.TableSig = new ResultSignature();
-        //        }
-        //        else
-        //        {
-        //            newTDef.TableSigID = realTblSig.ID;
-        //            newTDef.TableSig = realTblSig;
-        //        }
-        //        newTDef.TableExists = tableExists;
-        //    }
-        //    newTDef.PrepareNewTableDef(trgtQuery);
-        //    RepCache.SubmitChanges();
-        //    return newTDef;
-        //}
 
 
         //
@@ -508,17 +460,11 @@ namespace CollectorCore
         //
         //  Constructors
         //
-        //public TableDef(TargetQueryBase trgtQry)
-        //{
-        //    BaseTargetQuery = trgtQry;
-        //    SchemaName = trgtQry.SchemaName;
-        //    TableName = trgtQry.TableName;
-        //    TableVerified = false;   // Table existence has been checked 
-        //    TableExists = false;    // Table does exist
-        //}
 
         public TableDef(ConfigQuery cnfQry, string schemaName, string tableName, TableDefPersistScope pType, TaskUnit tUnit)
         {
+            //  Initialize the properties
+            //
             TUnit = tUnit;
             SchemaName = schemaName;
             TableName = tableName;
@@ -526,9 +472,14 @@ namespace CollectorCore
             TableExists = false;    // Table does exist
             PersistType = pType;
             CnfQuery = cnfQry;
+
+            //  Initialize the table signature
+            //
+            TableSig = new ResultSignature();
+            PrepareNewTableDef(CnfQuery);
         }
 
-        public TableDef() {}
+       // public TableDef() {}
 
     }
 }

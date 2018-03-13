@@ -98,7 +98,7 @@ namespace CollectorCore
                                     new ConfigQuerySysCol(){
                                         Name = AttrNullNotNull(p, "name",
                                             string.Format("col-{0:000}", pIdx)),
-                                        SysCol = TableDef.StdSysCols.Values.FirstOrDefault(sc => (String.Compare(AttrNullNotNull(p, "name",
+                                        SysCol = ResultSignature.StdSysCols.Values.FirstOrDefault(sc => (String.Compare(AttrNullNotNull(p, "name",
                                             string.Format("col-{0:000}", pIdx)),
                                             sc.Label,
                                             StringComparison.OrdinalIgnoreCase) == 0))
