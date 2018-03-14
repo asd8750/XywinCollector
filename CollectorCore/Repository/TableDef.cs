@@ -27,6 +27,7 @@ namespace CollectorCore
         Unknown = 0, // Unknown - Load as error
 
         Staging = 10, // Staging - Visible while data is bulk loading during the TaskUnit execution
+        Session = 6, // Session - visible only during this execution session
         Phase = 5, // Temporary - Visible only during this task phase
         Task = 4, // Temporary - Visible only to this task
 
@@ -38,7 +39,7 @@ namespace CollectorCore
     /// <summary>
     /// 
     /// </summary>
-    public partial class TableDef
+    public class TableDef
     {
 
         // =========================================================================================
@@ -54,8 +55,6 @@ namespace CollectorCore
                 throw new ApplicationException("Null tUnit supplied to GetTableDef"); // Validate the arguments
 
             MonitorControl mc = tUnit.TRun.MC;
-            string schemaName = ""; // Returned schema name
-            string tableName = ""; // Returned table nameVi
 
             //  Select the proper repository TableDef derived class
             //
@@ -66,20 +65,20 @@ namespace CollectorCore
             //  Determine the repository table name
             //
             TableDefPersistScope pType = persistType ?? tUnit.CnfQry.PersistScope; // Get the query's specified persist scope
-            string[] nameParts = TableNameParts(tUnit, pType);
+            Dictionary<string, string> nameParts = TableNameParts(tUnit, pType);
 
             //  Instantiate a new TableDef object if one is not already in the object cache
             //
             TableDef tDef = (TableDef) mc.GetCachedObject("Repository",  // was "TableDef"
-                nameParts[2],  // Full table name
+                nameParts["FullTableName"],  // Full table name
                 () =>
                     {
                     TableDef newTableDef =
                         (TableDef) Activator.CreateInstance(derivedType,
                             new object[]{
                                 tUnit.CnfQry,
-                                nameParts[0], // schemaName,
-                                nameParts[1], // tableName,
+                                nameParts["SchemaName"], // schemaName,
+                                nameParts["TableName"], // tableName,
                                 pType,
                                 tUnit
                             }); // Instantiate the QueryBase derived object
@@ -91,7 +90,7 @@ namespace CollectorCore
 
 
 
-        public static string[] TableNameParts(TaskUnit tUnit, TableDefPersistScope? persistType = null)
+        public static Dictionary<string, string> TableNameParts(TaskUnit tUnit, TableDefPersistScope? persistType = null)
         {
             string schemaName = ""; // Returned schema name
             string tableName = ""; // Returned table nameVi
@@ -109,6 +108,13 @@ namespace CollectorCore
                     tableName = tUnit.CnfQry.TableName;
                     break;
 
+                case TableDefPersistScope.Session:
+                    schemaName = tUnit.TRun.MC.Site; // Get the site name
+                    tableName = string.Format("{0}@Session_{1}",
+                        tUnit.CnfQry.TableName,
+                        DateTime.Now.ToShortDateString());
+                    break; //TODO: Replace with session ID
+
                 case TableDefPersistScope.Staging:
                 case TableDefPersistScope.Task:
                 case TableDefPersistScope.Phase:
@@ -123,10 +129,10 @@ namespace CollectorCore
                     throw new ApplicationException("Unknown TableDefPersistScope given");
             }
 
-            return new string[]{
-                schemaName,
-                tableName,
-                string.Format("[{0}].[{1}]", schemaName, tableName)
+            return new Dictionary<string, string>{
+                { "SchemaName", schemaName },
+                { "TableName", tableName },
+                { "FullTableName", string.Format("[{0}].[{1}]", schemaName, tableName) }
             }; // Return a list of table name parts
         }
 
@@ -178,6 +184,42 @@ namespace CollectorCore
         //  Instance Methods
         //
         // =========================================================================================
+
+        /// <summary>
+        /// Check the repository for existance of this table.  If it exists, retrieve the signature and 
+        /// merge it into the TableDef skeletin signature.
+        /// </summary>
+        public bool Open()
+        {
+            //  Initial check for an already prepared table
+            //
+            if (Status == TableDefStatus.Persisted)
+                return true;  // Return immediately if signature synced to repository
+
+            //  
+
+            //  Check for table existance in the repository
+            //
+            return true;
+        }
+
+
+        /// <summary>
+        /// Write the datatable within the TargetRequest 
+        /// </summary>
+        /// <param name="tReq"></param>
+        /// <returns></returns>
+        public bool WriteData(TargetRequest tReq)
+        {
+            //TODO: Test for data
+            //TODO: Sync signatures
+            //TODO: Update repository signature
+            //TODO: Write data
+
+            return true;
+        }
+
+
 
         /// <summary>
         /// PreparePersistTable is invoked prior to the first persiste request.  The repository is checked for an existing table.
@@ -381,7 +423,7 @@ namespace CollectorCore
         //{ throw new ApplicationException("Not Implemented");}
 
 
-            
+
         private void PrepareNewTableDef(ConfigQuery cnfQry)
         {
             //  Add the extra columns information from the query XML configuration object
@@ -443,7 +485,6 @@ namespace CollectorCore
             //        TableSigID = 0;
             //    }
             //    TableSig.AddColumn(StdSysCols[xCol.Key].Copy()); // Add to the table column signature
-            }
         }
 
 
@@ -460,7 +501,6 @@ namespace CollectorCore
         //
         //  Constructors
         //
-
         public TableDef(ConfigQuery cnfQry, string schemaName, string tableName, TableDefPersistScope pType, TaskUnit tUnit)
         {
             //  Initialize the properties
@@ -478,8 +518,6 @@ namespace CollectorCore
             TableSig = new ResultSignature();
             PrepareNewTableDef(CnfQuery);
         }
-
-       // public TableDef() {}
 
     }
 }

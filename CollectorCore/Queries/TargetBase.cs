@@ -19,7 +19,6 @@ namespace CollectorCore
     }
 
 
-
     /// <summary>
     /// The TargetBase class and derived classes hold the non-changing, common information needed by all TargetConnection
     /// objects that are employed by the individual worker threads to actually contact and interact with the read target
@@ -77,7 +76,6 @@ namespace CollectorCore
             newTarget =
                 (TargetBase) mc.GetCachedObject(derivedTargetType.Name,
                     targetName,
-                    // Anonymous function to instantiate the needed Target.  
                     () =>
                         {
                         TargetBase nTrgt = null;

@@ -31,13 +31,16 @@ namespace CollectorCore
         //  
         //  Public fields
         //
-        public readonly string Version = "3.1";  // Version of data collector
 
         public bool flgShutdown = false; // Set true to stop work
 
         //
         //  Properties - Public 
         //
+        public string Site { get; set; }    
+
+        public string Version => "4.0";  // Version of data collector
+
         public object SleepLock = new object();
 
         public ConfigMonitor MConfig = null; // new ConfigMonitor(this); // Reference to monitor configuration parameters
@@ -46,7 +49,6 @@ namespace CollectorCore
 
         public RepDbControlBase MCDbConn { get; set; }
 
-        public string Site { get; set; }    
 
         //  Value Collections
         //
@@ -54,8 +56,9 @@ namespace CollectorCore
 
         //  Sequences
         //
-        public int NextTaskDefSeq = 1; // Next TaskDefinition sequence number  
+        public int SessionID = 1;  // Current Session ID
         public int NextTRunnerSeq = 1; // Next TaskRunner sequence number
+        public int NextTaskDefSeq = 1; // Next TaskDefinition sequence number  
 
         //  Task and worker pools
         //
