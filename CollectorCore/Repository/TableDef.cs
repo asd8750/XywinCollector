@@ -17,6 +17,7 @@ namespace CollectorCore
         Initialized = 0,
         NotPersisted,
         Persisted,
+        Staging,
         Closed,
         Finished
     }
@@ -142,6 +143,9 @@ namespace CollectorCore
         public string TableName { get; private set; }
         public string SchemaName { get; private set; }
         public string FullTableName => string.Format("[{0}].[{1}]", SchemaName, TableName);
+        public ConfigQuery CnfQuery { get; private set; } // 
+        public TableDef Parent = null;  // null or reference to parent TableDef of this staging table
+
         public TableDefPersistScope PersistType = TableDefPersistScope.Unknown;
 
         public TableDefStatus Status = TableDefStatus.Initialized; // start in Initialized state
@@ -150,7 +154,6 @@ namespace CollectorCore
         public bool TableExists { get; protected set; }   // True if the repository contains this table
 
         public TaskUnit TUnit;
-        public ConfigQuery CnfQuery { get; private set; } // 
         public ResultSignature TableSig { get; private set; } // Data column signature of this table
 
 
@@ -443,7 +446,7 @@ namespace CollectorCore
             //        TableSigID = 0;
             //    }
             //    TableSig.AddColumn(StdSysCols[xCol.Key].Copy()); // Add to the table column signature
-            }
+            //}
         }
 
 
