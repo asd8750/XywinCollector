@@ -196,7 +196,9 @@ namespace CollectorCore
             if (Status == TableDefStatus.Persisted)
                 return true;  // Return immediately if signature synced to repository
 
-            //  
+            //TODO: Check for persisted table in repository
+            //TODO: Generate signature from repository table
+            //TODO: Mark status accordingly
 
             //  Check for table existance in the repository
             //
@@ -216,6 +218,16 @@ namespace CollectorCore
             //TODO: Update repository signature
             //TODO: Write data
 
+            return true;
+        }
+
+
+        /// <summary>
+        /// Close the table for additional data insertions.  If staging is active, merge staging data with main table
+        /// </summary>
+        /// <returns></returns>
+        public bool close()
+        {
             return true;
         }
 
