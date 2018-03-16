@@ -10,6 +10,8 @@ namespace CollectorCore
         //
         //  DDL Statements
         //
+        //  Schema Methods
+        //
         public virtual bool SchemaExists(string schemaName)
         {
             throw new ApplicationException("Method not implemented");
@@ -20,20 +22,45 @@ namespace CollectorCore
             throw new ApplicationException("Method not implemented");
         }
 
+        //
+        //  Table Methods
+        //
         public virtual bool TableExists(string schemaName, string tableName)
         {
             throw new ApplicationException("Method not implemented");
         }
+
+        public virtual void CreateTable(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry)
+        {
+            throw new ApplicationException("Method not implemented");
+        }
+
 
         public virtual void DropTable(string schemaName, string tableName)
         {
             throw new ApplicationException("Method not implemented");
         }
 
-        public virtual RepDbTableList GetTableList()
+        public virtual ResultSignature GetTableSignature(string schemaName, string tableName)
         {
             throw new ApplicationException("Method not implemented");
         }
+
+        public virtual void AddTableColumn(TableDef tDef, ResultSignatureCol rsCol)
+        {
+            throw new ApplicationException("Method not implemented");
+        }
+
+        public virtual void AlterTableColumn(TableDef tDef, ResultSignatureCol rsCol)
+        {
+            throw new ApplicationException("Method not implemented");
+        }
+
+
+        //public virtual RepDbTableList GetTableList()
+        //{
+        //    throw new ApplicationException("Method not implemented");
+        //}
 
 
         //

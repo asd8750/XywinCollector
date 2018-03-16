@@ -60,10 +60,10 @@ namespace CollectorCore.Sql
         //        ExecuteNonQuery(sqlTableDrop);
         //}
 
-        public override RepDbTableList GetTableList()
-        {
-            return null;
-        }
+        //public override RepDbTableList GetTableList()
+        //{
+        //    return null;
+        //}
 
 
         //
@@ -77,92 +77,92 @@ namespace CollectorCore.Sql
 
         //  Execute Non Query 
         //
-        public override void ExecuteNonQuery(string strSqlQuery, bool inTransaction = false)
-        {
-            using (SqlCommand sqlCmd = new SqlCommand(strSqlQuery, dbCtx.DbConn))
-            {
-                sqlCmd.CommandType = CommandType.Text;
-                ExecuteNonQuery(sqlCmd, inTransaction);
-            }
-        }
+        //public override void ExecuteNonQuery(string strSqlQuery, bool inTransaction = false)
+        //{
+        //    using (SqlCommand sqlCmd = new SqlCommand(strSqlQuery, dbCtx.DbConn))
+        //    {
+        //        sqlCmd.CommandType = CommandType.Text;
+        //        ExecuteNonQuery(sqlCmd, inTransaction);
+        //    }
+        //}
 
-        public override void ExecuteNonQuery(DbCommand cmdQuery, bool inTransaction = false)
-        {
-            SqlCommand cmdQuerySql =  cmdQuery as SqlCommand;
-            if (inTransaction)
-                cmdQuerySql.Transaction = TrnContext;
-            cmdQuerySql.ExecuteNonQuery();
-        }
+        //public override void ExecuteNonQuery(DbCommand cmdQuery, bool inTransaction = false)
+        //{
+        //    SqlCommand cmdQuerySql =  cmdQuery as SqlCommand;
+        //    if (inTransaction)
+        //        cmdQuerySql.Transaction = TrnContext;
+        //    cmdQuerySql.ExecuteNonQuery();
+        //}
 
-        //  Execute Scalar
-        //
-        public override object ExecuteScalar(string strSqlQuery, bool inTransaction = false)
-        {
-            object retval;
-            using (SqlCommand sqlCmd = new SqlCommand(strSqlQuery, dbCtx.DbConn))
-            {
-                sqlCmd.CommandType = CommandType.Text;
-                retval = ExecuteScalar(sqlCmd, inTransaction);
-            }
-            return retval;
-        }
+        ////  Execute Scalar
+        ////
+        //public override object ExecuteScalar(string strSqlQuery, bool inTransaction = false)
+        //{
+        //    object retval;
+        //    using (SqlCommand sqlCmd = new SqlCommand(strSqlQuery, dbCtx.DbConn))
+        //    {
+        //        sqlCmd.CommandType = CommandType.Text;
+        //        retval = ExecuteScalar(sqlCmd, inTransaction);
+        //    }
+        //    return retval;
+        //}
 
-        public override object ExecuteScalar(DbCommand cmdQuery, bool inTransaction = false)
-        {
-            SqlCommand cmdQuerySql = cmdQuery as SqlCommand;
-            object retval;
+        //public override object ExecuteScalar(DbCommand cmdQuery, bool inTransaction = false)
+        //{
+        //    SqlCommand cmdQuerySql = cmdQuery as SqlCommand;
+        //    object retval;
 
-            if (inTransaction)
-                cmdQuerySql.Transaction = TrnContext;
-            retval = cmdQuerySql.ExecuteScalar();
-            return retval;
-        }
+        //    if (inTransaction)
+        //        cmdQuerySql.Transaction = TrnContext;
+        //    retval = cmdQuerySql.ExecuteScalar();
+        //    return retval;
+        //}
 
-        public override List<DbQueryResults> SubmitTableQuery(string strSqlQuery, bool inTransaction = false)
-        {
-            using (SqlCommand cmdDB = new SqlCommand(strSqlQuery, (SqlConnection)DbConn))
-            {
-                return SubmitTableQuery(cmdDB, inTransaction);
-            }
-        }
+        //public override List<DbQueryResults> SubmitTableQuery(string strSqlQuery, bool inTransaction = false)
+        //{
+        //    using (SqlCommand cmdDB = new SqlCommand(strSqlQuery, (SqlConnection)DbConn))
+        //    {
+        //        return SubmitTableQuery(cmdDB, inTransaction);
+        //    }
+        //}
 
-        public override List<DbQueryResults> SubmitTableQuery(DbCommand tSqlCommand, bool inTransaction = false)
-        {
-            SqlCommand cmdDB = tSqlCommand as SqlCommand;
-            List<DbQueryResults> retResults = new List<DbQueryResults>();
+        //public override List<DbQueryResults> SubmitTableQuery(DbCommand tSqlCommand, bool inTransaction = false)
+        //{
+        //    SqlCommand cmdDB = tSqlCommand as SqlCommand;
+        //    List<DbQueryResults> retResults = new List<DbQueryResults>();
 
-            using (SqlDataReader drDB = cmdDB.ExecuteReader())
-            {
-                while (!drDB.IsClosed)
-                {
-                    using (DataTable schDt = drDB.GetSchemaTable())
-                    {
-                        if (schDt != null) // if the schema table is not null, then we have a data table
-                        {
-                            var dt = new DataTable(string.Format("Table-{0}", retResults.Count));
-                            ResultSignature rsltSig = GenerateResultSignature(drDB, schDt);
-                            dt.Load(drDB);
-                            retResults.Add(new DbQueryResults(dt, rsltSig));
-                        }
-                        if ((drDB.IsClosed) || (!drDB.NextResult())) break;
-                    }
-                }
-                if (!drDB.IsClosed) drDB.Close();
-            }
-            return retResults;
-        }
+        //    using (SqlDataReader drDB = cmdDB.ExecuteReader())
+        //    {
+        //        while (!drDB.IsClosed)
+        //        {
+        //            using (DataTable schDt = drDB.GetSchemaTable())
+        //            {
+        //                if (schDt != null) // if the schema table is not null, then we have a data table
+        //                {
+        //                    var dt = new DataTable(string.Format("Table-{0}", retResults.Count));
+        //                    ResultSignature rsltSig = GenerateResultSignature(drDB, schDt);
+        //                    dt.Load(drDB);
+        //                    retResults.Add(new DbQueryResults(dt, rsltSig));
+        //                }
+        //                if ((drDB.IsClosed) || (!drDB.NextResult())) break;
+        //            }
+        //        }
+        //        if (!drDB.IsClosed) drDB.Close();
+        //    }
+        //    return retResults;
+        //}
 
-        public override void ExecuteTargetRequest(TargetRequest tReq)
-        {
-            List<DbQueryResults> tReqResults = SubmitTableQuery(tReq.QSrcText);
-            if (tReqResults.Count > 0)
-            {
-                tReq.ResultSignature = tReqResults[0].QuerySignature;
-                tReq.ResultTable = tReqResults[0].QueryTable;
-                if (tReqResults.Count > 1)
-                    throw new ApplicationException("TargetRequest returned more than one resultset");
-            }
-        }
+        //public override void ExecuteTargetRequest(TargetRequest tReq)
+        //{
+        //    List<DbQueryResults> tReqResults = SubmitTableQuery(tReq.QSrcText);
+        //    if (tReqResults.Count > 0)
+        //    {
+        //        tReq.ResultSignature = tReqResults[0].QuerySignature;
+        //        tReq.ResultTable = tReqResults[0].QueryTable;
+        //        if (tReqResults.Count > 1)
+        //            throw new ApplicationException("TargetRequest returned more than one resultset");
+        //    }
+        //}
 
 
         //public static void ExecuteTargetRequestNoLock(TargetRequest tReq, SqlCommand cmdDB)
