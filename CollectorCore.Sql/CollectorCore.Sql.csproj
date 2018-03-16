@@ -50,6 +50,7 @@
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="RepDbControlSql.cs" />
+    <Compile Include="RepProviderSQL.cs" />
     <Compile Include="TableDefSql.cs" />
     <Compile Include="TargetQueryRepository.cs" />
     <Compile Include="TargetQuerySql.cs" />

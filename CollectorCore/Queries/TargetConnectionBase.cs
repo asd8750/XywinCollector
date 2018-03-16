@@ -14,7 +14,7 @@ namespace CollectorCore
     /// </summary>
     public class TargetConnectionBase : IDisposable
     {
-        protected TargetBase Target { get; private set; } // Reference to the parent Target object
+        public TargetBase Target { get; private set; } // Reference to the parent Target object
         public Exception LastException = null;  // Last exception captured during any target operation
 
         public virtual bool IsOpen

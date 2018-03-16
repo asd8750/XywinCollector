@@ -1,16 +1,13 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 
 namespace CollectorCore
 {
-    public class RepositoryBase
+    public class RepProviderBase
     {
+        protected TargetBase RepTarget = null;  // Reference to the repository Target
+        protected TargetConnectionBase RepConn = null;  // Reference to the repository database connection
 
-
-
-
+        //
         //  DDL Statements
         //
         public virtual bool SchemaExists(string schemaName)
@@ -39,6 +36,13 @@ namespace CollectorCore
         }
 
 
-        public RepositoryBase() { }
+        //
+        //  Constructors
+        //
+        public RepProviderBase(TargetBase repTarget)
+        {
+            RepTarget = repTarget;
+            RepConn = RepTarget.CreateTargetConnection();  // Get a connection to the rpository
+        }
     }
 }

@@ -64,10 +64,11 @@ namespace CollectorCore
 
             if (this.CaughtException != null) RepCache.StoreLoggingRequestException(this); // Store any captured exceptions to the logging table
             
-            if (RequestingTU == null)
-                throw new Exception("No RequestingTU found at request completion");
-            RequestingTU.Counts.CountRequestCompletion(wasSuccessful, rowsReturned);  // log a request as completed
-            RequestingTU.TaskUnitRequestCompleted();
+            if (RequestingTU != null)
+            {
+                RequestingTU.Counts.CountRequestCompletion(wasSuccessful, rowsReturned);  // log a request as completed
+                RequestingTU.TaskUnitRequestCompleted();
+            }
 
             Dispose(); // Explicit Dispose to free up memory faster
         }

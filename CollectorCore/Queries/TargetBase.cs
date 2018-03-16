@@ -80,8 +80,8 @@ namespace CollectorCore
                         {
                         TargetBase nTrgt = null;
                         Inventory_Target ivTarget = RepCache.GetInventoryTarget(targetName, derivedTargetType.Name); // Query the repository inventory
-                        if (ivTarget != null)
-                        {
+                        //if (ivTarget != null)
+                        //{
                             nTrgt = (TargetBase) Activator.CreateInstance(derivedTargetType,
                                 new object[]{
                                     mc,
@@ -90,7 +90,7 @@ namespace CollectorCore
                                     extraProps,
                                     ivTarget
                                 });
-                        }
+                        //}
                         return nTrgt; // Return 
                         }); // Instantiate the QueryBase derived object                  
 
@@ -155,7 +155,7 @@ namespace CollectorCore
             throw new NotImplementedException();
         }
 
-        protected virtual ResultSignature GenerateResultSignature(List<object> customArgs)
+        public virtual ResultSignature GenerateResultSignature(List<object> customArgs)
         {
             throw new NotImplementedException();
         }

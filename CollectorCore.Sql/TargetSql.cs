@@ -26,7 +26,7 @@ namespace CollectorCore.Sql
         }
 
         //public ResultSignature GenerateResultSignature(SqlDataReader rdrSig, DataTable schTab)
-        protected override ResultSignature GenerateResultSignature(List<object> customArgs)
+        public override ResultSignature GenerateResultSignature(List<object> customArgs)
         {
             //  Validate and prepare the customized arguments
             //
@@ -238,8 +238,6 @@ namespace CollectorCore.Sql
             {
                 try
                 {
-                    //RepCache.ExecuteTargetRequestNoLock(tReq,
-                    //    cmdDB);
                     //TODO: cmdDB.CommandTimeout = tReq.RequestingTU.MC.MConfig.SqlCommandTimeout;  // Set the query timeout period
                     tReq.CurrentQueryText = cmdDB.CommandText;
                     using (SqlDataReader drDB = cmdDB.ExecuteReader())
@@ -255,7 +253,7 @@ namespace CollectorCore.Sql
                                 tReq.RowsReturned = dt.Rows.Count;  // Record the number of data rows returned
                             }
                             while (!drDB.IsClosed && drDB.NextResult())
-                                ; // Make sure we ignore any remaining result sets
+                                ; // Ignore any remaining result sets
                         }
                     }
 

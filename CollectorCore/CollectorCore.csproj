@@ -83,7 +83,7 @@
     <Compile Include="Lists\InfoList.cs" />
     <Compile Include="Queries\TargetConnectionBase.cs" />
     <Compile Include="Repository\RepDbControlBase.cs" />
-    <Compile Include="Repository\RepositoryBase.cs" />
+    <Compile Include="Repository\RepProviderBase.cs" />
     <Compile Include="TextPatterns\PatternRoot.cs" />
     <Compile Include="TextPatterns\PatternDirectives.cs" />
     <Compile Include="TextPatterns\PatternTable.cs" />
