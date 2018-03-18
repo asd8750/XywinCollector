@@ -18,7 +18,7 @@ namespace CollectorCore
             int schCnt = 0; // Number of matching schemas
             string tSqlCommand = string.Format("SELECT COUNT(*) FROM sys.schemas WHERE name = '{0}'", schemaName);
 
-            schCnt = ExecuteScalarQuery(tSqlCommand); // Get the schema count
+            schCnt = (int?)ExecuteScalarQuery(tSqlCommand) ?? 0; // Get the schema count
             return (schCnt != 0); // Return the schema count
         }
 
@@ -89,26 +89,21 @@ namespace CollectorCore
 
         // =============================================================================================================
         //
-        //  Large Table Methods
+        //  Table Methods - Large 
         //
         // =============================================================================================================
 
         public override void CreateTable(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry)
         {
-               string sqlCreateTable = "";  // Hold the completed strings here
-                string sqlCreateIndex = "";
+            string sqlCreateTable = ""; // Hold the completed strings here
+
+            StringBuilder sbTrans = new StringBuilder(); // hold the full transaction text
+            StringBuilder sbStmt = new StringBuilder(); // Hold the current statement
 
             try
             {
-                StringBuilder sbTrans = new StringBuilder();  // hold the full transaction text
-                StringBuilder sbStmt = new StringBuilder();  // Hold the current statement
-
-                sbTrans.AppendLine("BEGIN TRANSACTION; ");  // Begin the transaction;
-
-                // Build the CREATE TABLE TSQL command
-                //
-
                 bool needComma = false;
+                sbTrans.AppendLine("BEGIN TRANSACTION; "); // Begin the transaction;
 
                 //  Build the CREATE TABLE command
                 //
@@ -132,7 +127,7 @@ namespace CollectorCore
                 sbStmt.AppendLine(") ON [PRIMARY] \n");
                 sbStmt.AppendLine("");
 
-                sqlCreateTable = sbStmt.ToString();  // capture the completed CREATE TABLE statement
+                sqlCreateTable = sbStmt.ToString(); // capture the completed CREATE TABLE statement
 
                 sbTrans.Append(sbStmt); // Append the full statement to the transaction TSQL
                 sbStmt.Clear();
@@ -147,7 +142,8 @@ namespace CollectorCore
                 //    pkIndex = TableIndex(pkIndexName); // And its constituent columns
                 //}
 
-                foreach (ConfigQueryIndex cfi in (cnfQry.Indexes.OrderByDescending(ci => ((ci.IsPrimaryKey)?100:0) + ((ci.IsUnique)?10:0) )))
+                foreach (ConfigQueryIndex cfi in (cnfQry.Indexes.OrderByDescending(ci =>
+                    ((ci.IsPrimaryKey) ? 100 : 0) + ((ci.IsUnique) ? 10 : 0))))
                 {
                     if (cfi.IsPrimaryKey)
                         sbStmt.AppendFormat("CREATE UNIQUE CLUSTERED INDEX [CI_");
@@ -158,7 +154,7 @@ namespace CollectorCore
 
                     sbStmt.AppendFormat(
                         "{0}_{3}] ON [{1}].[{2}] ( \n",
-                        tableName.Replace(".",""),
+                        tableName.Replace(".", ""),
                         schemaName,
                         tableName,
                         cfi.Name);
@@ -189,56 +185,105 @@ namespace CollectorCore
                         ", ALLOW_ROW_LOCKS = ON" +
                         ", ALLOW_PAGE_LOCKS = ON) ON [PRIMARY] \n");
 
-                    //if (cfi.IsPrimaryKey)
-                    //    sqlCreateIndex = sbCmd.ToString() + sqlCreateIndex;
-                    //else
-                    //    sqlCreateIndex = sqlCreateIndex + sbCmd.ToString();
-                    sbTrans.Append(sbStmt);  // Append this statement with the mIN TRANSACION STREAM
+                    sbTrans.Append(sbStmt); // Append this statement with the mIN TRANSACION STREAM
                     sbStmt.Clear();
                 }
 
-                //sbTrn.Append(sqlCreateTable);
-                //sbTrn.Append(sqlCreateIndex);
                 sbTrans.AppendLine("COMMIT TRANSACTION; ");
                 string CreateTableIndexSql = sbTrans.ToString();
 
-                //if (!connRep.SchemaExists(SchemaName))
-                //    connRep.CreateSchema(SchemaName);
-
-                SubmitSqlToTarget(CreateTableIndexSql); 
-
-                //tReq.CurrentQueryText = CreateTableIndexSql; // Save the currently executed text
-                //connRep.ExecuteNonQuery(CreateTableIndexSql); // Submit the table creation script
-                //tReq.CurrentQueryText = "";
+                SubmitSqlToTarget(CreateTableIndexSql);
             }
 
             catch (Exception ex)
             {
                 throw new ApplicationException("CreateTableSQL error", ex);
             }
-
-            //TableExists = true; // We now have a table
         }
-   
 
 
-    // =============================================================================================================
+        public override void CreateIndex(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry, ConfigQueryIndex cqi)
+        {
+            StringBuilder sbTrans = new StringBuilder(); // hold the full transaction text
+            StringBuilder sbStmt = new StringBuilder(); // Hold the current statement
+
+            try
+            {
+                sbTrans.AppendLine("BEGIN TRANSACTION; "); // Begin the transaction;
+                foreach (ConfigQueryIndex cfi in (cnfQry.Indexes.OrderByDescending(ci => ((ci.IsPrimaryKey) ? 100 : 0) + ((ci.IsUnique) ? 10 : 0))))
+                {
+                    if (cfi.IsPrimaryKey)
+                        sbStmt.AppendFormat("CREATE UNIQUE CLUSTERED INDEX [CI_");
+                    else if (cfi.IsUnique)
+                        sbStmt.AppendFormat("CREATE UNIQUE NONCLUSTERED INDEX [UNCI_");
+                    else
+                        sbStmt.AppendFormat("CREATE NONCLUSTERED INDEX [NCI_");
+
+                    sbStmt.AppendFormat(
+                        "{0}_{3}] ON [{1}].[{2}] ( \n",
+                        tableName.Replace(".", ""),
+                        schemaName,
+                        tableName,
+                        cfi.Name);
+
+                    bool needComma = false;
+                    foreach (ConfigIndexColumn iCol in cfi.Columns.Values)
+                    {
+                        if (tSig[iCol.Label] == null)
+                            throw new ApplicationException(
+                                string.Format(
+                                    "Cannot find Index column: {0}",
+                                    iCol.Name));
+                        sbStmt.AppendFormat(
+                            "    {0}[{1}] {2} \n",
+                            ((needComma) ? "," : " "),
+                            tSig[iCol.Label].Name,
+                            iCol.OrderAsc ? "ASC" : "DESC");
+                        needComma = true;
+                    }
+
+                    sbStmt.AppendLine(
+                        ") WITH (PAD_INDEX = OFF" +
+                        ", STATISTICS_NORECOMPUTE = OFF" +
+                        ", SORT_IN_TEMPDB = ON" +
+                        ", DATA_COMPRESSION = PAGE" +
+                        ", DROP_EXISTING = OFF" +
+                        ", ONLINE = OFF" +
+                        ", ALLOW_ROW_LOCKS = ON" +
+                        ", ALLOW_PAGE_LOCKS = ON) ON [PRIMARY] \n");
+
+                    sbTrans.Append(sbStmt);  // Append this statement with the mIN TRANSACION STREAM
+                    sbStmt.Clear();
+                }
+                sbTrans.AppendLine("COMMIT TRANSACTION; ");
+                string CreateTableIndexSql = sbTrans.ToString();
+
+                SubmitSqlToTarget(CreateTableIndexSql);
+            }
+            catch (Exception ex)
+            {
+                throw new ApplicationException("CreateTableSQL error", ex);
+            }
+        }
+
+
+        // =============================================================================================================
         //
         //  Provider Data Methods
         //
         // =============================================================================================================
-        private int ExecuteScalarQuery(string sqlCntCmd)
+        private object ExecuteScalarQuery(string sqlCntCmd)
         {
-            int sCnt = -1; // Failed query if -1 returned
+            object scObj = null; // resultant object
             Dictionary<string, object> results = SubmitSqlToTarget(sqlCntCmd);
             if ((bool) results["WasSuccessful"])
             {
                 if ((int) results["Count"] > 0) // 
-                    sCnt = (int) ((DataTable) results["DataTable"]).Rows[0][0]; // Get the returned schema count
+                    scObj = ((DataTable) results["DataTable"]).Rows[0][0]; // Get the returned schema count
                 ((DataTable)results["DataTable"]).Clear();  // Clear the datatable
             }
 
-            return sCnt; // Return the count value from the query
+            return scObj; // Return the count value from the query
         }
 
 

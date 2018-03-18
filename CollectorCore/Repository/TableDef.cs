@@ -144,12 +144,15 @@ namespace CollectorCore
         //
         // =========================================================================================
 
+        private object TableLock = new object(); // Object used just for locks
+
         //
         //  Name and status
         public string TableName { get; private set; }
         public string SchemaName { get; private set; }
         public string FullTableName => string.Format("[{0}].[{1}]", SchemaName, TableName);
         public ConfigQuery CnfQuery { get; private set; } // 
+
         public TableDef Parent = null;  // null or reference to parent TableDef of this staging table
 
         public TableDefPersistScope PersistType = TableDefPersistScope.Unknown;
@@ -196,8 +199,13 @@ namespace CollectorCore
         {
             //  Initial check for an already prepared table
             //
-            if (Status == TableDefStatus.Persisted)
+            if (Status != TableDefStatus.Initialized)
                 return true;  // Return immediately if signature synced to repository
+
+            bool doesExist =
+
+
+
 
             //TODO: Check for persisted table in repository
             //TODO: Generate signature from repository table

@@ -93,7 +93,6 @@
     <Compile Include="Util\Impersonator.cs" />
     <Compile Include="Control\MonitorControl.cs" />
     <Compile Include="Control\ModuleManager.cs" />
-    <Compile Include="Control\TaskPhaseWorker.cs" />
     <Compile Include="Configuration\ConfigTask.cs" />
     <Compile Include="Control\TaskDefinition.cs" />
     <Compile Include="Configuration\ConfigQuery.cs" />

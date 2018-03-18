@@ -57,6 +57,18 @@ namespace CollectorCore
         }
 
 
+        //  Index operations
+        //
+        public virtual void CreateIndex(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry, ConfigQueryIndex cqi)
+        {
+            throw new ApplicationException("Method not implemented");
+        }
+
+        public virtual void DropIndex(TableDef tDef, string indexName)
+        {
+            throw new ApplicationException("Method not implemented");
+        }
+
         //public virtual RepDbTableList GetTableList()
         //{
         //    throw new ApplicationException("Method not implemented");

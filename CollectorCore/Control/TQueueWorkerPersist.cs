@@ -28,33 +28,9 @@ namespace CollectorCore
                     //
                     //  Fetch the repository TableDef 
 
-                    //TODO:
-                    /*
-                    //  Make sure we have a TableDef structure before calling for a persist
-                    //
-                    TaskTargetQueryContext tcqStatus = tReq.RequestingTU.ActiveRequestsByQuery[trgtQuery];
-                    if (tcqStatus.TDef == null)
-                    {
-                        lock (trgtQuery.QueryLock)
-                        {
-                            tcqStatus.TDef = TableDef.FetchTableDef(_qController.MC,  trgtQuery); // Make sure we have a TableDef structure
-                        }
-                    }
 
-                    //  Now go for tha actual persist action
-                    //
-                    switch (tcqStatus.TDef.PersistScope)
-                    {
-                        case TargetQueryPersistScope.Global:
-                            tcqStatus.TDef.PersistQueryResult(RepControl, tReq);
-                            break;
-
-                        case TargetQueryPersistScope.Site:
-                            tcqStatus.TDef.PersistQueryResult(RepControl, tReq);
-                            break;
-                    }
-                    */
                 }
+
                 return TReqReturnStatus.Success;
             }
 
@@ -72,8 +48,10 @@ namespace CollectorCore
                     {
                         return TReqReturnStatus.Failure | TReqReturnStatus.RequeueRequest;
                     }
+
                     nex = nex.InnerException; // If not found, check the inner exception
                 }
+
                 return TReqReturnStatus.Failure;
             }
 
@@ -81,7 +59,8 @@ namespace CollectorCore
             {
                 tReq.CaughtException =
                     new ApplicationException(
-                        string.Format("TQueueWorkerPersist Exception: {0} - {1}", tReq.Target.Name,
+                        string.Format("TQueueWorkerPersist Exception: {0} - {1}",
+                            tReq.Target.Name,
                             tReq.CurrentQueryText),
                         ex); // Save this exception
                 return TReqReturnStatus.Failure;
