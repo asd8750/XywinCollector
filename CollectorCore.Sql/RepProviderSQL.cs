@@ -39,7 +39,7 @@ namespace CollectorCore
                 tableName);
 
             int tabCnt = 0; // Number of matching tables
-            tabCnt = ExecuteScalarQuery(strExists); // Get the schema count
+            tabCnt = (int) ExecuteScalarQuery(strExists); // Get the schema count
             return (tabCnt != 0); // Return the schema count
         }
 

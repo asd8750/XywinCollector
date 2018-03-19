@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Text;
 
@@ -15,6 +14,7 @@ namespace CollectorCore
     public enum TableDefStatus
     {
         Initialized = 0,
+        Opening,
         NotPersisted,
         Persisted,
         Staging,
@@ -197,22 +197,25 @@ namespace CollectorCore
         /// </summary>
         public bool Open()
         {
-            //  Initial check for an already prepared table
-            //
-            if (Status != TableDefStatus.Initialized)
-                return true;  // Return immediately if signature synced to repository
+            lock (TableLock)
+            {
+                //  Initial check for an already prepared table
+                //
+                if (Status != TableDefStatus.Initialized)
+                    return true;  // Return immediately if signature synced to repository
 
            
 
 
 
 
-            //TODO: Check for persisted table in repository
-            //TODO: Generate signature from repository table
-            //TODO: Mark status accordingly
+                //TODO: Check for persisted table in repository
+                //TODO: Generate signature from repository table
+                //TODO: Mark status accordingly
 
-            //  Check for table existance in the repository
-            //
+                //  Check for table existance in the repository
+                //
+            }
             return true;
         }
 

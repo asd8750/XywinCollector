@@ -20,9 +20,8 @@ namespace CollectorCore
         public int DefQueryOrder = 0; // Default order grouping for this query
 
         public TableDefPersistScope DefQueryScope = TableDefPersistScope.Site;
+
         public TaskPhase DefQueryPhase = TaskPhase.CollectObservations;
-        //public string DefQueryTablePrefix = "";
-        //public string DefQueryTableList = "";
 
         public string PathStandardQueries = "";
 
@@ -44,10 +43,7 @@ namespace CollectorCore
             public string ConnectionString; // Completed connection string
         }
 
-        public RepositorySettings RepoSettings = new RepositorySettings(){ConnectTimeout = 180, PortNumber = 0};
-        
-        //public ALCredential RepoCredentials = new ALCredential(ALCredentialType.ADPassThrough); // Default to AD pass through
-        //public int RepoCommandTimeout = 180; // Standard repository command timeout in seconds
+        public RepositorySettings RepoSettings = new RepositorySettings(){ ConnectTimeout = 180, PortNumber = 0 };
 
 
         //  Scheduler timer settings
@@ -60,19 +56,6 @@ namespace CollectorCore
 
         //  Standard queue names
         //
-        //public readonly string StandardQueueName = "[-Standard-]";
-        //public readonly string StandardQueueNameDefault = "[Default]";
-        //public readonly string StandardQueueNameTarget = "[Target]";
-        //public readonly string StandardQueueNamePersist = "[Persist]";
-        //public readonly string StandardQueueNameCompletion = "[Completion]";
-
-        //  Default queue threading configuration
-        //
-        //public int DefQueueThreads_Completion = 1; // Number of threads handling the request finalization step
-        //public int DefMaxRequeue = 0;  // Default maximum number of requeues for a normal queue is zero
-        //public int DefMaxRequeue_Repository = 1;  // Max number of times a repository request is requeued
-
-
         public TQueueControllerSettings DefQCSettings = null;
 
         //  Memory management settings
@@ -81,26 +64,13 @@ namespace CollectorCore
 
         public Int64 MaxMemoryLimit
         {
-            get { return ((Int64)MaxMemoryLimitMB)*(1024*1024); } // Memory allocation limit (bytes) where throttling starts
+            get { return ((Int64) MaxMemoryLimitMB) * (1024 * 1024); } // Memory allocation limit (bytes) where throttling starts
         }
 
         //  Connection settings
         //
         public int MaxOpenAttempts = 3; // Maximum number of attempts to open a connection to a target
 
-        public ConfigMonitor(MonitorControl mc)
-        {
-            //DefQCSettings = new TQueueControllerSettings
-            //(
-            //    mc,
-            //    maxWorkers: 1, // Default max worker threads
-            //    maxIdleTime: 30, // Max idle seconds before extra thread is terminated
-            //    nextStartDelay: 5, // Wait time in seconds before another thread is started if more work is available
-            //    slowThreads: 0, // Number of threads that will handle slow TargetRequests
-            //    fastFirst: true, // Dequeue order, take from fast queue first
-            //    isThrottled: false, // Is queue eligible to be throttled
-            //    maxRequeueCount: 0 // Maximum number of times a request can be requeued for retry
-            //);
-        }
+        public ConfigMonitor(MonitorControl mc) { }
     }
 }

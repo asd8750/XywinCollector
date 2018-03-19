@@ -67,11 +67,6 @@ namespace CollectorCore
 
         //  Queues
         //
-        //public Dictionary<string, TQueueControllerBase> DefinedQueueControllers = new Dictionary<string, TQueueControllerBase>();
-        //public TQueueControllerBase WorkQueueStandard = null;
-        //public TQueueControllerBase WorkQueueDefault = null;
-        //public TQueueControllerBase WorkQueueTarget = null;
-        //public TQueueControllerBase WorkQueuePersist = null;
         public TQueueControllerBase WorkQueueCompletion = null;
 
         //

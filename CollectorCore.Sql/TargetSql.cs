@@ -238,7 +238,7 @@ namespace CollectorCore.Sql
             {
                 try
                 {
-                    //TODO: cmdDB.CommandTimeout = tReq.RequestingTU.MC.MConfig.SqlCommandTimeout;  // Set the query timeout period
+                    cmdDB.CommandTimeout = tReq.RequestingTU.TRun.MC.MConfig.SqlCommandTimeout;  // Set the query timeout period
                     tReq.CurrentQueryText = cmdDB.CommandText;
                     using (SqlDataReader drDB = cmdDB.ExecuteReader())
                     {

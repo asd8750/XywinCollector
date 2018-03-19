@@ -40,6 +40,7 @@ namespace CollectorCore.WMI
                 connOpt.Authentication = AuthenticationLevel.Packet;
                 connOpt.Impersonation = ImpersonationLevel.Impersonate;
             }
+
             return new ManagementScope(string.Format(@"\\{0}\{1}", serverName, wmiResource), connOpt);
         }
 
@@ -84,6 +85,7 @@ namespace CollectorCore.WMI
                 {
                     break;
                 }
+
             if (t.IsAlive)
             {
                 t.Abort();
@@ -102,7 +104,7 @@ namespace CollectorCore.WMI
 
 
         //public new ResultSignature GenerateResultSignature(ManagementObjectCollection wmiResults)
-        protected override ResultSignature GenerateResultSignature(List<object> customArgs)
+        public override ResultSignature GenerateResultSignature(List<object> customArgs)
         {
             //  Validate and prepare the customized arguments
             //
@@ -137,6 +139,7 @@ namespace CollectorCore.WMI
                             cName = refValue.Substring(posColon + 1,
                                 posEqual - posColon - 1);
                     }
+
                     ResultSignatureCol newCol = new ResultSignatureCol(name: cName, // Column name
                         label: cName, // Alternate label if system column
                         srcDataSpec: string.Format("{0}{1}",
@@ -157,6 +160,7 @@ namespace CollectorCore.WMI
 
                     qrySig.AddColumn(newCol);
                 }
+
                 break; // only process the first result
             }
 
@@ -172,8 +176,7 @@ namespace CollectorCore.WMI
             {
                 if (Type.GetType(rCol.ClrDataType) != null)
                 {
-                    qryTab.Columns.Add(rCol.Name,
-                        Type.GetType(rCol.ClrDataType));
+                    qryTab.Columns.Add(rCol.Name, Type.GetType(rCol.ClrDataType));
                     if (rCol.ClrDataType == "String")
                         qryTab.Columns[rCol.Name].MaxLength = 1;
                 }
@@ -203,6 +206,7 @@ namespace CollectorCore.WMI
                             cName = refValue.Substring(posColon + 1,
                                 posEqual - posColon - 1);
                         }
+
                         refValue = refValue.Substring(posEqual + 1);
 
                         refValue = refValue.Replace("\\\\", "\\");
@@ -213,14 +217,16 @@ namespace CollectorCore.WMI
                             cValue = refValue;
                         }
                     }
+
                     if (cValue != null)
+++
                     {
                         if (tReq.ResultSignature[cName] == null)
                             continue;
                         if (tReq.ResultSignature[cName].IsArray)
                         {
                             StringBuilder sbXml = new StringBuilder();
-                            XmlSerializer x = new XmlSerializer(Type.GetType(cValue.GetType().FullName));                            
+                            XmlSerializer x = new XmlSerializer(Type.GetType(cValue.GetType().FullName));
 
                             using (TextWriter twXml = new StringWriter(sbXml))
                                 using (var xmlWriter = XmlWriter.Create(twXml))
@@ -232,6 +238,7 @@ namespace CollectorCore.WMI
                                         cValue,
                                         namespaceSerializer);
                                 }
+
                             dr[cName] = sbXml.ToString();
                         }
                         else
@@ -283,6 +290,7 @@ namespace CollectorCore.WMI
                                         tReq.ResultSignature[cName].MaxLength = ((string) cValue).Length;
                                         qryTab.Columns[cName].MaxLength = ((string) cValue).Length;
                                     }
+
                                     dr[cName] = (String) cValue;
                                     break;
 
@@ -303,12 +311,14 @@ namespace CollectorCore.WMI
                                     break;
 
                                 default:
-                                    throw new ApplicationException(string.Format("Unhandled WMI ClrType: {0}",
+                                    throw new ApplicationException(string.Format("Unhandled WMI ClrType: Column '{0}' - '{1}' ",
+                                        cName,
                                         tReq.ResultSignature[cName].ClrDataType));
                             }
                     }
 
                 }
+
                 qryTab.Rows.Add(dr);
             }
 
@@ -468,11 +478,7 @@ namespace CollectorCore.WMI
         }
 
         public TargetWMI(MonitorControl mc, string targetName, int targetTypeCode, Dictionary<string, string> extraProps, object invObj)
-            : base(mc, targetName, targetTypeCode, extraProps, invObj)
-        {
-            //if (credential == null)
-            //    Credential = new ALCredential(ALCredentialType.ADPassThrough);
-        }
+            : base(mc, targetName, targetTypeCode, extraProps, invObj) { }
 
     }
 
