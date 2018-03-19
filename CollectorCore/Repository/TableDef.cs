@@ -202,7 +202,7 @@ namespace CollectorCore
             if (Status != TableDefStatus.Initialized)
                 return true;  // Return immediately if signature synced to repository
 
-            bool doesExist =
+           
 
 
 

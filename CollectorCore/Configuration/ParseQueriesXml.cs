@@ -227,7 +227,6 @@ namespace CollectorCore
 
                 //  Instantiate the TableDef associated with this query
                 //
-                pQ.TDef = new TableDef(pQ);
 
                 //  Parse any text substitution directives in the query text string
                 //

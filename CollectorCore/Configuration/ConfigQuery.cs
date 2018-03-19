@@ -25,7 +25,7 @@ namespace CollectorCore
 
         //  Resulting repository table identification
         //
-        public TableDef TDef = null; // TableDef reference to the persisted table
+        //public TableDef TDef = null; // TableDef reference to the persisted table
         public string TablePrefix = string.Empty; // Table prefix from configuration XML attribute
         public string SchemaName = string.Empty; // Full schema name of the associated database table
         public string TableName = string.Empty; // Full table name of the associated database table

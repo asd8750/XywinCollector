@@ -50,6 +50,7 @@ namespace CollectorCore
 
         public ConfigQuery CnfQry { get; private set; } // Direct reference to the base query
 
+        public TableDef TDef = null;
 
         //  Execution Properties
         //
@@ -101,6 +102,10 @@ namespace CollectorCore
                 };
                 TargetQueryBase curQry = TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
 
+                //  Create the TargetBase derived object that will received th results of our task queries
+                //
+                TDef = TableDef.GetTableDef(this);  // Get our TableDef reference for persisting
+
                 //  Now pass the query to the collection of targets
                 //
                 using (DvrGroupList trgtList = new DvrGroupList("[Target]", TRun.DefInfoList.ValueCollection))
@@ -122,7 +127,6 @@ namespace CollectorCore
                                                        {
                                                        TargetRequest tReq = new TargetRequest(this, curTrgt, qryStr, TRun.CaptureDateTime);
                                                        Counts.CountNewRequest();
-                                                       //TRun.TDef.WorkQueueCtl.EnqueueRequest(tReq);  // Add this request to the designated worker queue
                                                        TRun.RequestPath.SubmitRequest(tReq, 0); // Send to first path step
                                                        });
                             }
