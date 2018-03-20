@@ -148,21 +148,24 @@ namespace CollectorCore
 
         //
         //  Name and status
+        //
         public string TableName { get; private set; }
         public string SchemaName { get; private set; }
         public string FullTableName => string.Format("[{0}].[{1}]", SchemaName, TableName);
+
+        //
+        //  Configuration 
+        //
         public ConfigQuery CnfQuery { get; private set; } // 
 
         public TableDef Parent = null;  // null or reference to parent TableDef of this staging table
-
         public TableDefPersistScope PersistType = TableDefPersistScope.Unknown;
-
         public TableDefStatus Status = TableDefStatus.Initialized; // start in Initialized state
 
         public bool TableVerified { get; protected set; } // True if repository checked for table presence
         public bool TableExists { get; protected set; }   // True if the repository contains this table
 
-        public TaskUnit TUnit;
+        //public TaskUnit TUnit;
         public ResultSignature TableSig { get; private set; } // Data column signature of this table
 
 
@@ -240,7 +243,7 @@ namespace CollectorCore
         /// Close the table for additional data insertions.  If staging is active, merge staging data with main table
         /// </summary>
         /// <returns></returns>
-        public bool close()
+        public bool Close()
         {
             return true;
         }
@@ -354,12 +357,11 @@ namespace CollectorCore
 
         public void PersistQueryResult(RepDbControlBase connRep, TargetRequest tReq)
         {
-            if (!TableVerified) 
-                PreparePersistTable(connRep, tReq);  // Prepare the repository table for data, if not already done
+            if (!TableVerified)
+                PreparePersistTable(connRep, tReq); // Prepare the repository table for data, if not already done
 
             ReviewQuerySignature(connRep, tReq); // Check new result signature for new or updated columes and adjust the repository table
-            PersistTableBulk(connRep,
-                tReq); // Save the new results into the repository table
+            PersistTableBulk(connRep, tReq); // Save the new results into the repository table
         }
 
 
@@ -528,11 +530,11 @@ namespace CollectorCore
         //  Constructors
         //
 
-        public TableDef(ConfigQuery cnfQry, string schemaName, string tableName, TableDefPersistScope pType, TaskUnit tUnit)
+        public TableDef(ConfigQuery cnfQry, string schemaName, string tableName, TableDefPersistScope pType, TaskUnit tUnit = null)
         {
             //  Initialize the properties
             //
-            TUnit = tUnit;
+            //TUnit = tUnit;
             SchemaName = schemaName;
             TableName = tableName;
             TableVerified = false;   // Table existence has been checked 

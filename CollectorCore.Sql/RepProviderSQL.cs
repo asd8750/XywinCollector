@@ -26,7 +26,7 @@ namespace CollectorCore
         {
             string tSqlCommand = string.Format("CREATE SCHEMA [{0}] AUTHORIZATION [dbo]",
                 schemaName);
-            SubmitSqlToTarget(tSqlCommand); // Submit a query to the repository that returns no data
+            SubmitSqlToRepository(tSqlCommand); // Submit a query to the repository that returns no data
         }
 
 
@@ -51,7 +51,7 @@ namespace CollectorCore
                 tableName);
 
             if (TableExists(schemaName, tableName))
-                SubmitSqlToTarget(sqlTableDrop);
+                SubmitSqlToRepository(sqlTableDrop);
         }
 
 
@@ -61,9 +61,9 @@ namespace CollectorCore
                 schemaName,
                 tableName);
 
-            Dictionary<string, object> results = SubmitSqlToTarget(sqlGetSig); // Submit the table informational query
+            RepQuery results = SubmitSqlToRepository(sqlGetSig); // Submit the table informational query
 
-            return (ResultSignature) results["Signature"];
+            return (ResultSignature) results.Signature;
         }
 
 
@@ -192,7 +192,7 @@ namespace CollectorCore
                 sbTrans.AppendLine("COMMIT TRANSACTION; ");
                 string CreateTableIndexSql = sbTrans.ToString();
 
-                SubmitSqlToTarget(CreateTableIndexSql);
+                SubmitSqlToRepository(CreateTableIndexSql);
             }
 
             catch (Exception ex)
@@ -258,59 +258,12 @@ namespace CollectorCore
                 sbTrans.AppendLine("COMMIT TRANSACTION; ");
                 string CreateTableIndexSql = sbTrans.ToString();
 
-                SubmitSqlToTarget(CreateTableIndexSql);
+                SubmitSqlToRepository(CreateTableIndexSql);
             }
             catch (Exception ex)
             {
                 throw new ApplicationException("CreateTableSQL error", ex);
             }
-        }
-
-
-        // =============================================================================================================
-        //
-        //  Provider Data Methods
-        //
-        // =============================================================================================================
-        private object ExecuteScalarQuery(string sqlCntCmd)
-        {
-            object scObj = null; // resultant object
-            Dictionary<string, object> results = SubmitSqlToTarget(sqlCntCmd);
-            if ((bool) results["WasSuccessful"])
-            {
-                if ((int) results["Count"] > 0) // 
-                    scObj = ((DataTable) results["DataTable"]).Rows[0][0]; // Get the returned schema count
-                ((DataTable)results["DataTable"]).Clear();  // Clear the datatable
-            }
-
-            return scObj; // Return the count value from the query
-        }
-
-
-        private Dictionary<string, object> SubmitSqlToTarget(string sqlCmd)
-        {
-            Dictionary<string, object> results = new Dictionary<string, object>();
-            if (!RepConn.IsOpen) RepConn.Open();  // Make sure the repository connection is open
-
-            using (TargetRequest tReq = new TargetRequest(null, RepTarget, sqlCmd))
-            {
-                TReqReturnStatus status = RepConn.ExecuteTargetRequest(tReq);  // Submit the SQL command to the repository
-                results.Add("WasSuccessful", tReq.WasSuccessful);
-                if (tReq.WasSuccessful)
-                {
-                    results.Add("DataTable", tReq.ResultTable);  // Any returned DataTable
-                    results.Add("Signature", tReq.ResultSignature); // Data signature
-                    results.Add("Count", tReq.ResultTable?.Rows.Count ?? 0);  // Number of rows
-                }
-                else
-                {
-                    results.Add("DataTable", null);  // Any returned DataTable
-                    results.Add("Signature", null); // Data signature
-                    results.Add("Count", 0);  // Number of rows
-                    results.Add("Exception", tReq.CaughtException);  // Any captured error
-                }
-            }
-            return results;  // Return the query results
         }
 
         //

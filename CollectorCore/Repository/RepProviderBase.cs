@@ -1,7 +1,31 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Data;
 
 namespace CollectorCore
 {
+    /// <summary>
+    /// Class to define a basic query to and from the repository
+    /// </summary>
+    public class RepQuery
+    {
+        public string QueryText = String.Empty;  // Query text
+        public DataTable ResultTable = null;
+        public ResultSignature Signature = null;
+        public int RowCount = 0;
+        public bool WasSuccessful = false;
+        public Exception CapturedException = null;
+
+        public RepQuery(string sqlCmd)
+        {
+            QueryText = sqlCmd;
+        }
+    }
+
+
+    /// <summary>
+    /// Base class RepProviderBase defines the interface between the application and th data repository
+    /// </summary>
     public class RepProviderBase
     {
         protected TargetBase RepTarget = null;  // Reference to the repository Target
@@ -75,9 +99,55 @@ namespace CollectorCore
         //}
 
 
+        // =============================================================================================================
+        //
+        //  Method for Submitting Queries to the Repository
+        //
+        // =============================================================================================================
+        protected object ExecuteScalarQuery(string sqlCntCmd)
+        {
+            object scObj = null; // resultant object
+            RepQuery results = SubmitSqlToRepository(sqlCntCmd);
+            if ((bool)results.WasSuccessful)
+            {
+                if (results.RowCount > 0) // 
+                    scObj = results.ResultTable.Rows[0][0]; // Get the returned schema count
+                results.ResultTable.Clear();  // Clear the datatable
+            }
+
+            return scObj; // Return the count value from the query
+        }
+
+
+        protected RepQuery SubmitSqlToRepository(string sqlCmd)
+        {
+            RepQuery results = new RepQuery(sqlCmd);
+            if (!RepConn.IsOpen) RepConn.Open();  // Make sure the repository connection is open
+
+            using (TargetRequest tReq = new TargetRequest(null, RepTarget, sqlCmd))
+            {
+                TReqReturnStatus status = RepConn.ExecuteTargetRequest(tReq);  // Submit the SQL command to the repository
+                results.WasSuccessful = tReq.WasSuccessful;
+                if (tReq.WasSuccessful)
+                {
+                    results.ResultTable = tReq.ResultTable;  // Any returned DataTable
+                    results.Signature = tReq.ResultSignature; // Data signature
+                    results.RowCount = tReq.ResultTable?.Rows.Count ?? 0;  // Number of rows
+                }
+                else
+                {
+                    results.CapturedException = tReq.CaughtException;  // Any captured error
+                }
+            }
+            return results;  // Return the query results
+        }
+
+
+        // =============================================================================================================
         //
         //  Constructors
         //
+        // =============================================================================================================
         public RepProviderBase(TargetBase repTarget)
         {
             RepTarget = repTarget;

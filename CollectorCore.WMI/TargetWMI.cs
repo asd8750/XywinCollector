@@ -163,7 +163,6 @@ namespace CollectorCore.WMI
 
                 break; // only process the first result
             }
-
             return qrySig;
         }
 
@@ -219,7 +218,6 @@ namespace CollectorCore.WMI
                     }
 
                     if (cValue != null)
-++
                     {
                         if (tReq.ResultSignature[cName] == null)
                             continue;
@@ -238,7 +236,6 @@ namespace CollectorCore.WMI
                                         cValue,
                                         namespaceSerializer);
                                 }
-
                             dr[cName] = sbXml.ToString();
                         }
                         else

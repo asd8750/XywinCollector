@@ -112,10 +112,8 @@ namespace CollectorCore
                 {
                     foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
                     {
-
-                        //TargetBase curTrgt = TargetBase.GetTarget(TRun.MC, curQry.TargetType, (string)trgtGrpRows[0][0]);  // Request the Target object
-                        TargetBase curTrgt = curQry.GetTarget((string)trgtGrpRows[0][0]);  // Request the Target object
-                        // first column assumed to be the Target name
+                        string targetName = (string) trgtGrpRows[0][0]; // The first column of the first row has the target name
+                        TargetBase curTrgt = curQry.GetTarget(targetName);  // Request the Target object
                         if (curTrgt != null)
                         {
                             Counts.CountNewTargets();
@@ -145,6 +143,9 @@ namespace CollectorCore
         }
 
 
+        /// <summary>
+        /// This method is invoked when all processing of this TargetRequest object is complete
+        /// </summary>
         public void TaskUnitRequestCompleted()
         {
             lock (TULock)
@@ -159,6 +160,9 @@ namespace CollectorCore
         }
 
 
+        /// <summary>
+        /// This method is invoked when all TargetRequests submitted by this TaskUnit have finished processing
+        /// </summary>
         public void TaskUnitCompleted()
         {
             if (State != TaskUnitState.Stopping)
@@ -190,8 +194,16 @@ namespace CollectorCore
                     throw new ApplicationException("Cannot find precedingTU in our PrecedingGates collection");
                 }
 
-                State = TaskUnitState.Completed;  // DONE!
             }
+
+            //  Close any open TableDef at this point
+            //
+            if (TDef != null)
+            {
+                TDef.Close()
+            }
+
+            State = TaskUnitState.Completed;  // TaskUnit - DONE!
 
         }
 
