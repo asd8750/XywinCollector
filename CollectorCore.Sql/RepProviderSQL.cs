@@ -32,15 +32,26 @@ namespace CollectorCore
 
         // Table Methods
         //
-        public override bool TableExists(string schemaName, string tableName)
+        public override ResultSignature TableExists(string schemaName, string tableName)
         {
             string strExists = string.Format(@"SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '{0}' AND  TABLE_NAME = '{1}' ",
                 schemaName,
                 tableName);
 
+            //  First, test for table existance
+            //
             int tabCnt = 0; // Number of matching tables
             tabCnt = (int) ExecuteScalarQuery(strExists); // Get the schema count
-            return (tabCnt != 0); // Return the schema count
+            if (tabCnt == 0) return null; // No table found
+
+            //  Next, determine the table column signature
+            //
+            string strSig = string.Format(@"SELECT * FROM [{0}].[{1}] WHERE (1=0); ",
+                schemaName,
+                tableName);
+
+            RepQuery rSig = SubmitSqlToRepository(strSig);  // Send a query to return the table schema only
+            return (rSig.Signature); // Return the schema count
         }
 
 

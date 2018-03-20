@@ -49,7 +49,7 @@ namespace CollectorCore
         //
         //  Table Methods
         //
-        public virtual bool TableExists(string schemaName, string tableName)
+        public virtual ResultSignature TableExists(string schemaName, string tableName)
         {
             throw new ApplicationException("Method not implemented");
         }

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading;
 
 namespace CollectorCore
 {
@@ -80,8 +81,8 @@ namespace CollectorCore
                                 tUnit.CnfQry,
                                 nameParts["SchemaName"], // schemaName,
                                 nameParts["TableName"], // tableName,
-                                pType,
-                                tUnit
+                                pType
+                                //,tUnit
                             }); // Instantiate the QueryBase derived object
 
                         return newTableDef;
@@ -198,27 +199,44 @@ namespace CollectorCore
         /// Check the repository for existance of this table.  If it exists, retrieve the signature and 
         /// merge it into the TableDef skeletin signature.
         /// </summary>
-        public bool Open()
+        public bool Open(RepProviderBase repository)
         {
             lock (TableLock)
             {
-                //  Initial check for an already prepared table
-                //
-                if (Status != TableDefStatus.Initialized)
-                    return true;  // Return immediately if signature synced to repository
+                if (Status == TableDefStatus.Initialized)
+                {
+                    Status = TableDefStatus.Opening;
+                }
+                else
+                    while (Status != TableDefStatus.Opening)
+                    {
+                        Monitor.Wait(new TimeSpan(0, 0, 1));  // Wait a second
+                        Monitor.
 
-           
+                    } 
 
-
-
-
-                //TODO: Check for persisted table in repository
-                //TODO: Generate signature from repository table
-                //TODO: Mark status accordingly
-
-                //  Check for table existance in the repository
-                //
             }
+
+            ResultSignature rSig = repository.TableExists(SchemaName, TableName);
+
+            if (rSig == null)
+            {
+                rSig = TableSig;
+                repository.CreateTable(SchemaName, TableName, TableSig, CnfQuery); // Create the minimal table
+            }
+
+            repository.SyncTableSigs(TableSig, rSig); // Compare the existing table signature with the new signature 
+
+            Status = TableDefStatus.Persisted;
+            Monitor.PulseAll(TableLock);
+
+            //TODO: Check for persisted table in repository
+            //TODO: Generate signature from repository table
+            //TODO: Mark status accordingly
+
+            //  Check for table existance in the repository
+            //
+
             return true;
         }
 
