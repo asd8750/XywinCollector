@@ -7,7 +7,7 @@ namespace CollectorCore
 {
 
     /// <summary>
-    /// The TQueueControllerFIFO class will prioritize requests based on their submitting Task start time.
+    /// The TQueueControllerPriorityTU class will prioritize requests based on their submitting Task start time.
     /// Requests from earlier Tasks are processed sooner than requests from Tasks that started later.
     /// </summary>
     public class TQueueControllerPriorityTU : TQueueControllerBase, IDisposable
@@ -16,8 +16,6 @@ namespace CollectorCore
 
         // Queue structures
         //
-        // Count of submitted TargetRequests per Target by Task
-        //private SortedList<int, SortedDictionary<int, int>> _queueSorter = new SortedList<int, SortedDictionary<int, int>>();  // 
 
         // List of queued TargetRequests by Target
         private SortedList<int, SortedList<int, ConcurrentQueue<TargetRequest>>> _targetQueue = new SortedList<int, SortedList<int, ConcurrentQueue<TargetRequest>>>();
@@ -39,14 +37,6 @@ namespace CollectorCore
             {
                 int runningSeq = tReq.RequestingTU.RunningSeq;  // Execution sequence value
                 int targetCode = tReq.Target.Code;  // Save the Target Code
-
-                //  Update the sorter entry
-                //
-                //if (!_queueSorter.ContainsKey(runningSeq))
-                //    _queueSorter.Add(runningSeq, new SortedDictionary<int, int>()); // Add en entry for the Task              
-                //if (!_queueSorter[runningSeq].ContainsKey(targetCode))
-                //    _queueSorter[runningSeq].Add(targetCode, 0);  // Add entry for the target
-                //_queueSorter[runningSeq][targetCode] += 1;
 
                 //  Add the request to the target queue
                 //
