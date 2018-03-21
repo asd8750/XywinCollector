@@ -61,11 +61,18 @@ namespace CollectorCore
                 schemaName,
                 tableName);
 
-            if (TableExists(schemaName, tableName))
+            if (TableExists(schemaName, tableName) != null)
                 SubmitSqlToRepository(sqlTableDrop);
         }
 
 
+
+
+        // =============================================================================================================
+        //
+        //  Table Methods - Signature
+        //
+        // ============================================================================================================
         public override ResultSignature GetTableSignature(string schemaName, string tableName)
         {
             string sqlGetSig = string.Format(@"SELECT FROM [{0}].[{1}] WHERE 1=0 ",
@@ -74,27 +81,31 @@ namespace CollectorCore
 
             RepQuery results = SubmitSqlToRepository(sqlGetSig); // Submit the table informational query
 
-            return (ResultSignature) results.Signature;
+            return (ResultSignature)results.Signature;
         }
 
 
         public override void AddTableColumn(TableDef tDef, ResultSignatureCol rsCol)
         {
-            string sqlAddCol = 
-            string.Format("ALTER TABLE {0} ADD [{1}] {2} NULL;\n",
-                tDef.FullTableName,
-                rsCol.Name,
-                rsCol.PersistDataSpec);
+            string sqlAddCol =
+                string.Format("ALTER TABLE {0} ADD [{1}] {2} NULL;\n",
+                    tDef.FullTableName,
+                    rsCol.Name,
+                    rsCol.PersistDataSpec);
+            RepQuery results = SubmitSqlToRepository(sqlAddCol); // Submit the table change command
+
         }
 
 
         public override void AlterTableColumn(TableDef tDef, ResultSignatureCol rsCol)
         {
             string sqlAlterCol =
-            string.Format("ALTER TABLE {0} ALTER COLUMN [{1}] VARCHAR({2});\n",
-                tDef.FullTableName,
-                rsCol.Name,
-                rsCol.MaxLength);
+                string.Format("ALTER TABLE {0} ALTER COLUMN [{1}] VARCHAR({2});\n",
+                    tDef.FullTableName,
+                    rsCol.Name,
+                    rsCol.MaxLength);
+            RepQuery results = SubmitSqlToRepository(sqlAlterCol); // Submit the table informational query
+
         }
 
 

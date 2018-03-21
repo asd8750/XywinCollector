@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Linq;
+using System.Text;
 
 namespace CollectorCore
 {
@@ -70,15 +72,6 @@ namespace CollectorCore
             throw new ApplicationException("Method not implemented");
         }
 
-        public virtual void AddTableColumn(TableDef tDef, ResultSignatureCol rsCol)
-        {
-            throw new ApplicationException("Method not implemented");
-        }
-
-        public virtual void AlterTableColumn(TableDef tDef, ResultSignatureCol rsCol)
-        {
-            throw new ApplicationException("Method not implemented");
-        }
 
 
         //  Index operations
@@ -98,6 +91,73 @@ namespace CollectorCore
         //    throw new ApplicationException("Method not implemented");
         //}
 
+
+        // =============================================================================================================
+        //
+        //  Method for Signature comparisons and alterations
+        //
+        // =============================================================================================================
+        public virtual void AddTableColumn(TableDef tDef, ResultSignatureCol rsCol)
+        {
+            throw new ApplicationException("Method not implemented");
+        }
+
+        public virtual void AlterTableColumn(TableDef tDef, ResultSignatureCol rsCol)
+        {
+            throw new ApplicationException("Method not implemented");
+        }
+
+
+        public void CompareSignatures(TableDef tDef, ResultSignature curSig, ResultSignature newSig)
+        {
+            List<string> charTypes = new List<string>() { "varchar", "nvarchar", "char", "nchar", "String" };
+
+            //  Load query signature and compare it to the existing table signature
+            //
+            List<ResultSignatureCol> newCols = new List<ResultSignatureCol>();
+
+            // Add the query's columns to the table column signature
+            //
+            StringBuilder alterTableSql = new StringBuilder();
+            bool flgColumnsAdded = false;
+            foreach (ResultSignatureCol tCol in newSig.Columns)
+            {
+                int cIdx = curSig.Columns.FindIndex(p => p.Name == tCol.Name);
+                if (cIdx < 0)
+                {
+                    ResultSignatureCol newCol = tCol.Copy();
+                    if (string.IsNullOrEmpty(newCol.Label)) newCol.Label = newCol.Name;
+                    curSig.AddColumn(newCol);
+                    newCols.Add(newCol);
+                    //alterTableSql.AppendFormat("ALTER TABLE {0} ADD [{1}] {2} NULL;\n",
+                    //    FullTableName,
+                    //    newCol.Name,
+                    //    newCol.PersistDataSpec);
+                    AddTableColumn(tDef, newCol);
+                    flgColumnsAdded = true;
+                }
+
+                else if (charTypes.Any(p => tCol.PersistDataSpec.StartsWith(p, StringComparison.InvariantCultureIgnoreCase)))
+                {
+                    if (tCol.MaxLength > curSig.Columns[cIdx].MaxLength)
+                    {
+                        curSig.Columns[cIdx].MaxLength = tCol.MaxLength;
+                        //alterTableSql.AppendFormat("ALTER TABLE {0} ALTER COLUMN [{1}] VARCHAR({2});\n",
+                        //    FullTableName,
+                        //    tCol.Name,
+                        //    tCol.MaxLength);
+                        AlterTableColumn(tDef, tCol);
+                        flgColumnsAdded = true;
+                    }
+                }
+            }
+
+            //if (TableExists && flgColumnsAdded)
+            //{
+            //    connRep.ExecuteNonQuery(alterTableSql.ToString()); // Alter the table to add the new column
+            //}
+
+        }
 
         // =============================================================================================================
         //
