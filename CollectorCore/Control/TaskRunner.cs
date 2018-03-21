@@ -312,6 +312,8 @@ namespace CollectorCore
                     {
                         TaskUnit tuTdq = TaskUnitList[tdq.Seq];
 
+                        //  Set prior/successor links
+                        //
                         if (tdq.PreQuelTDQ.Count > 0)
                         {
                             foreach (int prqIdx in tdq.PreQuelTDQ.Keys)
@@ -327,6 +329,10 @@ namespace CollectorCore
                         }
                         else
                             SetTaskLinks(tdq.Seq, lastGate.CompileSeq);
+
+                        //  List any table Names
+                        //
+                        TDef.TaskUnit2TableName.Add(tuTdq.CnfQry.Name,TableDef.TableNameParts(tuTdq)["FullTableName"]);
                     }
                 }
             }

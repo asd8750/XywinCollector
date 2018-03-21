@@ -222,7 +222,7 @@ namespace CollectorCore
                 //  Construct the persistence table names
                 //
                 pQ.QryDefinition = cqDef; // Save a reference to the parent QueryDefinition
-                pQ.SchemaName = GetSchemaName(pQ.PersistScope, pQ.Phase);
+                //pQ.SchemaName = GetSchemaName(pQ.PersistScope, pQ.Phase);
                 pQ.TableName = ((string.IsNullOrEmpty(cqDef.Name)) ? pQ.Name : string.Format("{0}-{1}", cqDef.Name, pQ.Name)).Replace('.', '-');
 
                 //  Instantiate the TableDef associated with this query
@@ -255,31 +255,31 @@ namespace CollectorCore
         }
 
 
-        private string GetSchemaName(TableDefPersistScope persistScope, TaskPhase taskPhase)
-        {
-            string returnedSchemaName = "Undefined";
+        //private string GetSchemaName(TableDefPersistScope persistScope, TaskPhase taskPhase)
+        //{
+        //    string returnedSchemaName = "Undefined";
 
-            switch (persistScope)
-            {
-                case TableDefPersistScope.Global:
-                    returnedSchemaName = "Global";
-                    break;
+        //    switch (persistScope)
+        //    {
+        //        case TableDefPersistScope.Global:
+        //            returnedSchemaName = "Global";
+        //            break;
 
-                case TableDefPersistScope.Site:
-                    returnedSchemaName = _mc.Site;
-                    break;
+        //        case TableDefPersistScope.Site:
+        //            returnedSchemaName = _mc.Site;
+        //            break;
 
-                case TableDefPersistScope.Task:
-                    returnedSchemaName = string.Format("{0}_Task", _mc.Site);
-                    break;
+        //        case TableDefPersistScope.Task:
+        //            returnedSchemaName = string.Format("{0}_Task", _mc.Site);
+        //            break;
 
-                case TableDefPersistScope.Phase:
-                    returnedSchemaName = string.Format("{0}_PH_{1}", _mc.Site, taskPhase.ToString());
-                    break;
+        //        case TableDefPersistScope.Phase:
+        //            returnedSchemaName = string.Format("{0}_PH_{1}", _mc.Site, taskPhase.ToString());
+        //            break;
 
-            }
-            return (returnedSchemaName != null) ? returnedSchemaName.Replace('.', '-') : null;
-        }
+        //    }
+        //    return (returnedSchemaName != null) ? returnedSchemaName.Replace('.', '-') : null;
+        //}
 
     }
 

@@ -16,6 +16,7 @@ namespace CollectorCore
     {
         Initialized = 0,
         Opening,
+        NotPersisted,
         Persisted,
         Staging,
         Closed,
@@ -204,43 +205,48 @@ namespace CollectorCore
             //  caller threads will be held in a lock/wait/pule loop until the table finishes opening.  After that,
             //  this method returns 'true'
             //
-            while (true)
+            while (true)  // Loop until the first caller thread finishes opening the table
             {
                 lock (TableLock)
                 {
-                    if (Status == TableDefStatus.Initialized)
+                    if (Status == TableDefStatus.Initialized) //This should only be called the initial time the method is invoked
                     {
                         Status = TableDefStatus.Opening;
                         break;
                     }
-                    else if (Status == TableDefStatus.Opening)
+
+                    if (Status == TableDefStatus.Opening) // Stay in this state until the initial thread completes the open
                     {
                         Monitor.Wait(TableLock, new TimeSpan(0, 0, 0, 0, 250)); // Wait a quarter second
                         Monitor.PulseAll(TableLock);
                     }
                     else
                     {
-                        return true;  // Table is open for business
+                        return true; // Table is open for business
                     }
                 }
-            }  // Loop until the first caller thread finishes opening the table
+            } 
 
             //  First check for an existing persisted table in the repository.  Return a reference to the table ResultSignature
             //  object if the table exists.  No table, return null and we will use the skeleton signature from the ConfigQuery.
             //
-            ResultSignature rSig = repository.TableExists(SchemaName, TableName);
+            ResultSignature curSig = repository.TableExists(SchemaName, TableName);
 
-            if (rSig == null)
+            if (curSig == null)
             {
-                rSig = TableSig;
+                curSig = TableSig;
                 repository.CreateTable(SchemaName, TableName, TableSig, CnfQuery); // Create the minimal table
+            }
+            else
+            {
+
             }
 
             //  Compare the current table signature with the skeleton signature and update the current table to reflect any additions
             //
-            repository.CompareSignatures(this, TableSig, rSig); // Compare the existing table signature with the new signature 
+            repository.CompareSignatures(this, TableSig, curSig); // Compare the existing table signature with the new signature 
 
-            Status = TableDefStatus.Persisted;
+            Status = (curSig != null) ? TableDefStatus.NotPersisted : TableDefStatus.Persisted;  // Set the proper status
             Monitor.PulseAll(TableLock);
 
             //TODO: Check for persisted table in repository

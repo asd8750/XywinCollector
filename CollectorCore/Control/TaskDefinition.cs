@@ -85,6 +85,7 @@ namespace CollectorCore
         //
         public List<TaskPhase> Phases { get; private set; } // List of phases for this task def
         public List<string> QueryList { get; set; } // List of all the QueryLists for this task
+        public Dictionary<string, string> TaskUnit2TableName = new Dictionary<string, string>(StringComparer.InvariantCultureIgnoreCase);
 
         public readonly SortedDictionary<TaskPhase, SortedList<int, TaskDefinitionStep>> PhaseTaskStepList = new SortedDictionary<TaskPhase, SortedList<int, TaskDefinitionStep>>();
 

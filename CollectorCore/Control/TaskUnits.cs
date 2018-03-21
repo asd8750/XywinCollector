@@ -119,7 +119,7 @@ namespace CollectorCore
                             Counts.CountNewTargets();
                             preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
 
-                            using (TextSubstitution tsubQuery = new TextSubstitution(TRun.MC, curQry.CnfQuery.QueryText, preLoadedValues))
+                            using (TextSubstitution tsubQuery = new TextSubstitution(this, curQry.CnfQuery.QueryText, preLoadedValues))
                             {
                                 tsubQuery.Generate((qryStr) =>
                                                        {
@@ -200,7 +200,7 @@ namespace CollectorCore
             //
             if (TDef != null)
             {
-                TDef.Close()
+                TDef.Close();
             }
 
             State = TaskUnitState.Completed;  // TaskUnit - DONE!

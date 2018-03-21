@@ -22,7 +22,7 @@ namespace CollectorCore
 
         public static TQueueControllerBase GetFirstPathStep(MonitorControl mc, string pathName)
         {
-            TaskRequestPath defPathStep = null;
+            //TaskRequestPath defPathStep = null;
 
             if (!string.IsNullOrEmpty(pathName))
             {

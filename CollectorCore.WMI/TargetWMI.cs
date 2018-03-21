@@ -531,7 +531,7 @@ namespace CollectorCore.WMI
                 using (ManagementObjectCollection qryResults = ALWmi.QueryWMI(wmiScope,
                     tReq.QSrcText))
                 {
-                    tReq.ResultSignature = myTarget.GenerateResultSignature(qryResults);
+                    tReq.ResultSignature = myTarget.GenerateResultSignature(new List<object>(){qryResults});
                     tReq.ResultTable = myTarget.LoadTable(tReq, qryResults);
                     tReq.RowsReturned = tReq.ResultTable.Rows.Count;
                     tReq.WasSuccessful = true;

@@ -22,7 +22,8 @@ namespace CollectorCore
         public ConfigQueryDefinition QDef { get; set; }
 
         protected Action<string> ActionSubmitQueryText;
-        protected Func<string, string, string> FuncGetValue;
+        protected Func<string, string, string, string> FuncGetValue;
+        //protected TaskUnit TUnit = null; // Used during Generate --  Reference to the current TaskUnit
 
         public Dictionary<string, List<string>> RequiredQueries = new Dictionary<string, List<string>>(StringComparer.CurrentCultureIgnoreCase); // <queryName>,<queryDefName>
 
@@ -35,8 +36,10 @@ namespace CollectorCore
         /// String generation entry point.  This will execute the compiled pattern object structure
         /// </summary>
         /// <returns>Stringbuilder holding the final query to be submitted</returns>
-        public StringBuilder Generate(Action<string> processQuery, Func<string, string, string> funcGetValue )
+        public StringBuilder Generate(Action<string> processQuery, Func<string, string, string, string> funcGetValue )
         {
+            //if (TUnit != null) throw new ApplicationException("Generate called again during an existing execution");
+
             OutputSB = new StringBuilder(); // Get ready for a new output string
 
             ActionSubmitQueryText = processQuery; // Save the reference to the submit action method
@@ -52,6 +55,7 @@ namespace CollectorCore
             if (SubmitFlag)                                 // Only submit the generated query if
                 SubmitQueryText(OutputSB.ToString());
 
+            //TUnit = null;  // Clear this reference
             return OutputSB;
         }
 
@@ -68,9 +72,9 @@ namespace CollectorCore
 
         //  Value collection methods
         //
-        public string GetValue(string listName, string valueName)
+        public string GetValue(string className, string listName, string valueName)
         {
-            return FuncGetValue(listName, valueName);
+            return FuncGetValue(className, listName, valueName);
         }
 
         public void AddValueCollection(string clName, IEnumerable<DvrGroupRow> dvrList)

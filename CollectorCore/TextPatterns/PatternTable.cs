@@ -67,21 +67,26 @@ namespace CollectorCore
 
         protected override void Generate()
         {
-          if (Root.MC.DefinedQueriesByQDefQName.ContainsKey(qryDef))
-            {
-                if (Root.MC.DefinedQueriesByQDefQName[qryDef].ContainsKey(qryName))
-                    Root.OutputSB.Append(Root.MC.DefinedQueriesByQDefQName[qryDef][qryName].FullTableName);
-                else
-                {
-                    Root.AddErrorMsg(string.Format("$Using: Cannot find Query '{0}'", qryName));
-                    Root.OutputSB.AppendFormat("<<{0}>>", qryName);                   
-                }
-            }
-                else
-                {
-                    Root.AddErrorMsg(string.Format("$Using: Cannot find QueryDef '{0}'", qryDef));
-                    Root.OutputSB.AppendFormat("<<{0}>>", qryDef);                   
-                }
+            string tableName = Root.GetValue("Query", qryDef, qryName);  // Get the full table name associated with the named query
+
+            Root.OutputSB.Append(tableName);
+
+
+            //if (Root.MC.DefinedQueriesByQDefQName.ContainsKey(qryDef))
+            //{
+            //    if (Root.MC.DefinedQueriesByQDefQName[qryDef].ContainsKey(qryName))
+            //        Root.OutputSB.Append(Root.MC.DefinedQueriesByQDefQName[qryDef][qryName].FullTableName);
+            //    else
+            //    {
+            //        Root.AddErrorMsg(string.Format("$Using: Cannot find Query '{0}'", qryName));
+            //        Root.OutputSB.AppendFormat("<<{0}>>", qryName);
+            //    }
+            //}
+            //else
+            //{
+            //    Root.AddErrorMsg(string.Format("$Using: Cannot find QueryDef '{0}'", qryDef));
+            //    Root.OutputSB.AppendFormat("<<{0}>>", qryDef);
+            //}
 
             //if (Root.MC.DefinedQueriesByScope["Site"].ContainsKey(strTable))
             //    Root.OutputSB.Append(Root.MC.DefinedQueriesByScope["Site"][strTable].FullTableName);

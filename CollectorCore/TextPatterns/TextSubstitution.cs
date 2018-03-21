@@ -14,6 +14,7 @@ namespace CollectorCore
 
         //  Public properties
         //
+        public TaskUnit TUnit { get; private set; } // Reference to the current TaskUnit
         public string QryPattern { get; private set; }
         public PatternRoot PtnRoot { get; private set; } // Current pattern being processed
 
@@ -28,7 +29,7 @@ namespace CollectorCore
             StringBuilder processResult = PtnRoot.Generate(processQuery, GetValue);  // Now call the pattern's compiled Generate method to walk the compile tree
         }
 
-        public void Generate(Action<string> processQuery, Func<string, string, string> funcGetValue)
+        public void Generate(Action<string> processQuery, Func<string, string, string, string> funcGetValue)
         {
             StringBuilder processResult = PtnRoot.Generate(processQuery, funcGetValue);  // Now call the pattern's compiled Generate method to walk the compile tree
         }
@@ -46,7 +47,7 @@ namespace CollectorCore
         /// <param name="listName"></param>
         /// <param name="valueName"></param>
         /// <returns></returns>
-        public string GetValue(string listName, string valueName)
+        public string GetValue(string className, string listName, string valueName)
         {
             string retValue = String.Format("<<{0}.{1}>>", (!string.IsNullOrEmpty(listName)) ? listName : "--", valueName);
 
@@ -163,13 +164,14 @@ namespace CollectorCore
         //
         //  Constructor
         //
-        public TextSubstitution(MonitorControl mc, string patternString, List<PreLoadValueCollectionItem> preLoadList)
-            : this(mc, patternString, null, preLoadList) {}
+        public TextSubstitution(TaskUnit tUnit, string patternString, List<PreLoadValueCollectionItem> preLoadList)
+            : this(tUnit, patternString, null, preLoadList) {}
 
 
-        public TextSubstitution(MonitorControl mc, string patternString, ConfigQueryDefinition qDef, List<PreLoadValueCollectionItem> preLoadList)
+        public TextSubstitution(TaskUnit tUnit, string patternString, ConfigQueryDefinition qDef, List<PreLoadValueCollectionItem> preLoadList)
         {
-            _mc = mc;
+            TUnit = tUnit;
+            _mc = tUnit.TRun.MC;
             QryPattern = patternString;
             PtnRoot = Compile(preLoadList);
             PtnRoot.QDef = qDef;
