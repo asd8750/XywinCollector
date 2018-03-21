@@ -19,7 +19,7 @@ namespace CollectorCore
             string listName = (dIdx >= 0) ? PathParts[0].Substring(0, dIdx) : String.Empty;  // Get possible collection name
             string valueName = (dIdx >= 0) ? PathParts[0].Substring(dIdx + 1) : PathParts[0]; // Drop the first 2 characters ($$)
 
-            string result = Root.GetValue(listName, valueName);
+            string result = Root.GetValue("List", listName, valueName);
 
             Root.OutputSB.Append(result);
             //StringBuilder sbOutInner = new StringBuilder(result);

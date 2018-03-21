@@ -239,7 +239,7 @@ namespace CollectorCore
             }
             else
             {
-
+                ;
             }
 
             //  Compare the current table signature with the skeleton signature and update the current table to reflect any additions
