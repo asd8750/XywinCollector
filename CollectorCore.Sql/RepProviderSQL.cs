@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Linq;
 using System.Text;
 
@@ -8,9 +7,11 @@ namespace CollectorCore
 {
     public class RepProviderSQL : RepProviderBase
     {
-
-        //  DDL Statements
+        //  Constants
         //
+        public override List<string> VariableLengthDataTypes => new List<string> { "varchar", "nvarchar", "char", "nchar", "String" };
+
+
         //  Schema Methods
         //
         public override bool SchemaExists(string schemaName)
@@ -67,7 +68,6 @@ namespace CollectorCore
 
 
 
-
         // =============================================================================================================
         //
         //  Table Methods - Signature
@@ -93,7 +93,6 @@ namespace CollectorCore
                     rsCol.Name,
                     rsCol.PersistDataSpec);
             RepQuery results = SubmitSqlToRepository(sqlAddCol); // Submit the table change command
-
         }
 
 
@@ -105,7 +104,6 @@ namespace CollectorCore
                     rsCol.Name,
                     rsCol.MaxLength);
             RepQuery results = SubmitSqlToRepository(sqlAlterCol); // Submit the table informational query
-
         }
 
 

@@ -8,13 +8,13 @@ namespace CollectorCore
     //
     // =======
     //
-    public class ConfigQueryDefinition
+    public class ConfigQueryXmlDefinition
     {
         private static int _nextCqdSeq = 1;  // next sequence number to assign (STATIC)
 
         public string Name = String.Empty; // Name for this query set definition 
         public string Path; // File path to the XML definition file
-        public readonly int CqdSeq = _nextCqdSeq++; //Sequence number of this ConfigQueryDefinition
+        public readonly int CqdSeq = _nextCqdSeq++; //Sequence number of this ConfigQueryXmlDefinition
 
         public XElement QDefXml; // In-memory XML structure
 
@@ -53,14 +53,14 @@ namespace CollectorCore
 
         //  Constructor
         //
-        public ConfigQueryDefinition(string name, string path, XElement qDefXml)
+        public ConfigQueryXmlDefinition(string name, string path, XElement qDefXml)
         {
             Name = name; // Save the name and XML file path
             Path = path;
             QDefXml = qDefXml;
         }
 
-        public ConfigQueryDefinition() {}
+        public ConfigQueryXmlDefinition() {}
     }
 
 }

@@ -21,7 +21,7 @@ namespace CollectorCore
         private static int _cnfQSeq = 0; // 
         public int CnfQSeq { get; private set; } // Creation sequence number for the ConfigQuery
 
-        public ConfigQueryDefinition QryDefinition;
+        public ConfigQueryXmlDefinition QryDefinition;
 
         //  Resulting repository table identification
         //

@@ -91,7 +91,12 @@ namespace CollectorCore
         }
 
 
-
+        /// <summary>
+        /// Generate the repository table name based on the given TaskUnit and any optional persist type.
+        /// </summary>
+        /// <param name="tUnit">TaskUNit associated with this query table</param>
+        /// <param name="persistType">(Optional) Override persistance scopr</param>
+        /// <returns>Returns a Dictionary with "SchemaName', "TableName" and "FullTableName"</returns>
         public static Dictionary<string, string> TableNameParts(TaskUnit tUnit, TableDefPersistScope? persistType = null)
         {
             string schemaName = ""; // Returned schema name
@@ -166,7 +171,6 @@ namespace CollectorCore
         public bool TableVerified { get; protected set; } // True if repository checked for table presence
         public bool TableExists { get; protected set; }   // True if the repository contains this table
 
-        //public TaskUnit TUnit;
         public ResultSignature TableSig { get; private set; } // Data column signature of this table
 
 
@@ -186,7 +190,6 @@ namespace CollectorCore
                         .Index;
             return TableIndex(iIndex);
         }
-
 
 
         // =========================================================================================
@@ -234,29 +237,23 @@ namespace CollectorCore
 
             if (curSig == null)
             {
-                curSig = TableSig;
-                repository.CreateTable(SchemaName, TableName, TableSig, CnfQuery); // Create the minimal table
+                Status = TableDefStatus.NotPersisted;
             }
             else
             {
-                ;
+                ResultSignature newSig = repository.CompareSignatures(this, TableSig, curSig); // Compare the existing table signature with the new signature 
+                TableSig = newSig;  // Initialize the 
+                Status = TableDefStatus.Persisted;
             }
 
             //  Compare the current table signature with the skeleton signature and update the current table to reflect any additions
             //
-            repository.CompareSignatures(this, TableSig, curSig); // Compare the existing table signature with the new signature 
+            lock (TableLock)
+            {
+                Monitor.PulseAll(TableLock);  // Wake up anyone wating for this table      
+            }
 
-            Status = (curSig != null) ? TableDefStatus.NotPersisted : TableDefStatus.Persisted;  // Set the proper status
-            Monitor.PulseAll(TableLock);
-
-            //TODO: Check for persisted table in repository
-            //TODO: Generate signature from repository table
-            //TODO: Mark status accordingly
-
-            //  Check for table existance in the repository
-            //
-
-            return true;
+            return true;  // Table now considered open
         }
 
 
@@ -286,110 +283,109 @@ namespace CollectorCore
         }
 
 
-
         /// <summary>
         /// PreparePersistTable is invoked prior to the first persiste request.  The repository is checked for an existing table.
         /// If found, its signature is derived.
         /// If not found, the current target request resultset signature is used as the basis for the new table.  The table 
         /// is created in the repository.
         /// </summary>
-        public void PreparePersistTable(RepDbControlBase connRep, TargetRequest tReq)
-        {
-            //  Perform the only table existence check
-            //
-            if (!TableVerified) 
-                TableExists = connRep.TableExists(SchemaName, TableName); // Test if the repository table exist?
-            TableVerified = true;
+        //public void PreparePersistTable(RepDbControlBase connRep, TargetRequest tReq)
+        //{
+        //    //  Perform the only table existence check
+        //    //
+        //    if (!TableVerified) 
+        //        TableExists = connRep.TableExists(SchemaName, TableName); // Test if the repository table exist?
+        //    TableVerified = true;
 
-            //  If the table exists, then determine the table signature
-            //
-            if (TableExists)
-            {
-                TableSig = GenerateExistingTableSignature(connRep);
-            }
+        //    //  If the table exists, then determine the table signature
+        //    //
+        //    if (TableExists)
+        //    {
+        //        TableSig = GenerateExistingTableSignature(connRep);
+        //    }
 
-            //  If the table doesn't exist, create a base signature and then cerate the repository table
-            //
-            else
-            {
-                TableSig = new ResultSignature();
-                if ((CnfQuery.SysColumns != null) && (CnfQuery.SysColumns.Count > 0))
-                {
-                    List<ResultSignatureCol> tsCols = (from sCol in ResultSignature.StdSysCols.Values
-                                                       join qCol in CnfQuery.SysColumns on sCol.Label equals qCol.SysCol.Label
-                                                       select sCol).ToList();
-                    foreach (ResultSignatureCol tsCol in tsCols)
-                    {
-                        TableSig.AddColumn(tsCol);
-                        TableSig[tsCol.Label].IsNullable = false;
-                    }
-                }
-                ReviewQuerySignature(connRep, tReq);
+        //    //  If the table doesn't exist, create a base signature and then cerate the repository table
+        //    //
+        //    else
+        //    {
+        //        TableSig = new ResultSignature();
+        //        if ((CnfQuery.SysColumns != null) && (CnfQuery.SysColumns.Count > 0))
+        //        {
+        //            List<ResultSignatureCol> tsCols = (from sCol in ResultSignature.StdSysCols.Values
+        //                                               join qCol in CnfQuery.SysColumns on sCol.Label equals qCol.SysCol.Label
+        //                                               select sCol).ToList();
+        //            foreach (ResultSignatureCol tsCol in tsCols)
+        //            {
+        //                TableSig.AddColumn(tsCol);
+        //                TableSig[tsCol.Label].IsNullable = false;
+        //            }
+        //        }
+        //        ReviewQuerySignature(connRep, tReq);
 
-                //  Process all indexes.  1) Locate the primary index
-                //
-                foreach (ConfigQueryIndex cfi in CnfQuery.Indexes)
-                {
-                    foreach (ConfigIndexColumn cic in cfi.Columns.Values)
-                    {
-                        ResultSignatureCol rCol = TableSig.Columns.Find(p => string.Compare(cic.Name, p.Label, StringComparison.CurrentCultureIgnoreCase) == 0);
-                        if (rCol != null)
-                        {
-                            if (cfi.IsPrimaryKey)
-                                {
-                                    rCol.IsNullable = false;
-                                    rCol.IsKey = true;
-                                }
-                            cic.Name = rCol.Name;
-                        }
-                    }
-                    //if (cfi.IsPrimaryKey)
-                    //{
-                    //    foreach (string cName in cfi.Columns.Keys)
-                    //    {
-                    //        foreach (ResultSignatureCol rCol in TableSig.Columns)
-                    //        {
-                    //            if (string.Compare(rCol.Label, cName, StringComparison.InvariantCultureIgnoreCase) == 0)
-                    //        }
-                    //    }
-                    //    break;
-                    //}
-                }
+        //        //  Process all indexes.  1) Locate the primary index
+        //        //
+        //        foreach (ConfigQueryIndex cfi in CnfQuery.Indexes)
+        //        {
+        //            foreach (ConfigIndexColumn cic in cfi.Columns.Values)
+        //            {
+        //                ResultSignatureCol rCol = TableSig.Columns.Find(p => string.Compare(cic.Name, p.Label, StringComparison.CurrentCultureIgnoreCase) == 0);
+        //                if (rCol != null)
+        //                {
+        //                    if (cfi.IsPrimaryKey)
+        //                        {
+        //                            rCol.IsNullable = false;
+        //                            rCol.IsKey = true;
+        //                        }
+        //                    cic.Name = rCol.Name;
+        //                }
+        //            }
+        //            //if (cfi.IsPrimaryKey)
+        //            //{
+        //            //    foreach (string cName in cfi.Columns.Keys)
+        //            //    {
+        //            //        foreach (ResultSignatureCol rCol in TableSig.Columns)
+        //            //        {
+        //            //            if (string.Compare(rCol.Label, cName, StringComparison.InvariantCultureIgnoreCase) == 0)
+        //            //        }
+        //            //    }
+        //            //    break;
+        //            //}
+        //        }
 
-                CreateRepositoryTable(connRep, tReq);
-                TableExists = true;
-            }
+        //        CreateRepositoryTable(connRep, tReq);
+        //        TableExists = true;
+        //    }
 
-            //  Process all indexes.  1) Locate the primary index
-            //
-            foreach (ConfigQueryIndex cfi in CnfQuery.Indexes)
-            {
-                foreach (ConfigIndexColumn cic in cfi.Columns.Values)
-                {
-                    ResultSignatureCol rCol = TableSig.Columns.Find(p => string.Compare(cic.Name, p.Label, StringComparison.CurrentCultureIgnoreCase) == 0);
-                    if (rCol != null)
-                    {
-                        if (cfi.IsPrimaryKey)
-                        {
-                            rCol.IsNullable = false;
-                            rCol.IsKey = true;
-                        }
-                        cic.Name = rCol.Name;
-                    }
-                }
-                //if (cfi.IsPrimaryKey)
-                //{
-                //    foreach (string cName in cfi.Columns.Keys)
-                //    {
-                //        foreach (ResultSignatureCol rCol in TableSig.Columns)
-                //        {
-                //            if (string.Compare(rCol.Label, cName, StringComparison.InvariantCultureIgnoreCase) == 0)
-                //        }
-                //    }
-                //    break;
-                //}
-            }
-        }
+        //    //  Process all indexes.  1) Locate the primary index
+        //    //
+        //    foreach (ConfigQueryIndex cfi in CnfQuery.Indexes)
+        //    {
+        //        foreach (ConfigIndexColumn cic in cfi.Columns.Values)
+        //        {
+        //            ResultSignatureCol rCol = TableSig.Columns.Find(p => string.Compare(cic.Name, p.Label, StringComparison.CurrentCultureIgnoreCase) == 0);
+        //            if (rCol != null)
+        //            {
+        //                if (cfi.IsPrimaryKey)
+        //                {
+        //                    rCol.IsNullable = false;
+        //                    rCol.IsKey = true;
+        //                }
+        //                cic.Name = rCol.Name;
+        //            }
+        //        }
+        //        //if (cfi.IsPrimaryKey)
+        //        //{
+        //        //    foreach (string cName in cfi.Columns.Keys)
+        //        //    {
+        //        //        foreach (ResultSignatureCol rCol in TableSig.Columns)
+        //        //        {
+        //        //            if (string.Compare(rCol.Label, cName, StringComparison.InvariantCultureIgnoreCase) == 0)
+        //        //        }
+        //        //    }
+        //        //    break;
+        //        //}
+        //    }
+        //}
 
 
         //public void PersistQueryResult(RepDbControlBase connRep, TargetRequest tReq)
@@ -402,90 +398,6 @@ namespace CollectorCore
         //}
 
 
-        //
-        //  Prepare the table column signature
-        //
-        //public void ReviewQuerySignature(RepDbControlBase connRep, TargetRequest tReq)
-        //{
-        //    List<string> charTypes = new List<string>() { "varchar", "nvarchar", "char", "nchar", "String" };
-
-        //    //  Load query signature and compare it to the existing table signature
-        //    //
-        //    List<ResultSignatureCol> newCols = new List<ResultSignatureCol>();
-
-        //    // Add the query's columns to the table column signature
-        //    //
-        //    StringBuilder alterTableSql = new StringBuilder();
-        //    bool flgColumnsAdded = false;
-        //    foreach (ResultSignatureCol tCol in tReq.ResultSignature.Columns)
-        //    {
-        //        int cIdx = TableSig.Columns.FindIndex(p => p.Name == tCol.Name);
-        //        if (cIdx < 0)
-        //        {
-        //            ResultSignatureCol newCol = tCol.Copy();
-        //            if (string.IsNullOrEmpty(newCol.Label)) newCol.Label = newCol.Name;
-        //            TableSig.AddColumn(newCol);
-        //            newCols.Add(newCol);
-        //            alterTableSql.AppendFormat("ALTER TABLE {0} ADD [{1}] {2} NULL;\n",
-        //                FullTableName,
-        //                newCol.Name,
-        //                newCol.PersistDataSpec);
-        //            flgColumnsAdded = true;
-        //        }
-
-        //        else if (charTypes.Any(p => tCol.PersistDataSpec.StartsWith(p, StringComparison.InvariantCultureIgnoreCase)))
-        //        {
-        //            if (tCol.MaxLength > TableSig.Columns[cIdx].MaxLength)
-        //            {
-        //                TableSig.Columns[cIdx].MaxLength = tCol.MaxLength;
-        //                alterTableSql.AppendFormat("ALTER TABLE {0} ALTER COLUMN [{1}] VARCHAR({2});\n",
-        //                    FullTableName,
-        //                    tCol.Name,
-        //                    tCol.MaxLength);
-        //                flgColumnsAdded = true;
-        //            }
-        //        }
-        //    }
-
-        //    if (TableExists && flgColumnsAdded)
-        //    {
-        //        connRep.ExecuteNonQuery(alterTableSql.ToString()); // Alter the table to add the new column
-        //    }
-        //}
-
-
-        //public ResultSignature GenerateExistingTableSignature(RepDbControlBase connRep)
-        //{
-        //    //TargetRequest tReq = new TargetRequest();
-        //    //tReq.QSrcText = string.Format("SELECT * FROM {0} WHERE 1=0",
-        //    //    FullTableName);
-        //    //RepCache.ExecuteTargetRequest(tReq);
-        //    //ResultSignature newSig = tReq.ResultSignature;
-        //    ResultSignature newSig = GetTableResultSignature(connRep);
-        //    foreach (ResultSignatureCol rCol in newSig.Columns)
-        //    {
-        //        ResultSignatureCol sysCol = ResultSignature.StdSysCols.Select(p => p.Value).SingleOrDefault(p => p.Name == rCol.Name);
-        //        if (sysCol != null)
-        //        {
-        //            rCol.Label = sysCol.Label;
-        //            rCol.Ordinal = sysCol.Ordinal;
-        //        }
-        //    }
-
-        //    // Correct Ordinal to stay zero-based
-        //    //
-        //    int newOrdinal = 0;
-        //    foreach (ResultSignatureCol rCol in newSig.Columns.Where(p => p.Ordinal >= 0).OrderBy(p => p.Ordinal))
-        //    {
-        //        rCol.Ordinal = newOrdinal++;
-        //    }
-
-        //    //tReq.CloseRequest(); // Close out this object
-        //    return newSig;
-        //}
-
-        //protected virtual ResultSignature GetTableResultSignature(RepDbControlBase connRep)
-        //{ throw new ApplicationException("Not Implemented");}
 
 
             
@@ -571,21 +483,13 @@ namespace CollectorCore
         {
             //  Initialize the properties
             //
-            //TUnit = tUnit;
             SchemaName = schemaName;
             TableName = tableName;
             TableVerified = false;   // Table existence has been checked 
             TableExists = false;    // Table does exist
             PersistType = pType;
             CnfQuery = cnfQry;
-
-            //  Initialize the table signature
-            //
-            //TableSig = new ResultSignature();
-            //PrepareNewTableDef(CnfQuery);
         }
-
-       // public TableDef() {}
 
     }
 }

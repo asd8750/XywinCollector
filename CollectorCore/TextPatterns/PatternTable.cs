@@ -118,7 +118,7 @@ namespace CollectorCore
 
                 case 2:
                     qryName = pathParts[1];
-                    qryDef = (root.QDef != null) ? root.QDef.Name : "";  // Name of the Query def container
+                    qryDef = (root.QxDef != null) ? root.QxDef.Name : "";  // Name of the Query def container
                     root.AddRequiredQuery(pathParts[1], ""); // Only query name is present
                     break;
 

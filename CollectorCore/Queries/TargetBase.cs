@@ -80,17 +80,14 @@ namespace CollectorCore
                         {
                         TargetBase nTrgt = null;
                         Inventory_Target ivTarget = RepCache.GetInventoryTarget(targetName, derivedTargetType.Name); // Query the repository inventory
-                        //if (ivTarget != null)
-                        //{
-                            nTrgt = (TargetBase) Activator.CreateInstance(derivedTargetType,
-                                new object[]{
-                                    mc,
-                                    targetName,
-                                    cl.ItemCode,
-                                    extraProps,
-                                    ivTarget
-                                });
-                        //}
+                        nTrgt = (TargetBase) Activator.CreateInstance(derivedTargetType,
+                            new object[]{
+                                mc,
+                                targetName,
+                                cl.ItemCode,
+                                extraProps,
+                                ivTarget
+                            });
                         return nTrgt; // Return 
                         }); // Instantiate the QueryBase derived object                  
 
@@ -174,16 +171,16 @@ namespace CollectorCore
             TypeCode = targetTypeCode;
 
             InventoryTarget = invObj as Inventory_Target; // Save the reference to the associated data row from [Inventory].[Target] table
-            if (InventoryTarget == null)
-                throw new ApplicationException("Null Inventory_Target reference");
-
-            Code = InventoryTarget.ID; // Target code unique to this target
+            if (InventoryTarget != null)
+            {
+                Code = InventoryTarget.ID; // Target code unique to this target
+            }
 
             MaxOpenAttempts = 1; //TODO: Hook into global maximum config settings
 
             //  Decode the JSON information in PersistedProperties, if present, into a Dictionary
             //
-            if (!string.IsNullOrEmpty(InventoryTarget.ExtendedProperties))
+            if (!string.IsNullOrEmpty(InventoryTarget?.ExtendedProperties))
             {
                 List<List<string>> exPropsB = new List<List<string>>();
                 MemoryStream msB = new MemoryStream(Encoding.UTF8.GetBytes(InventoryTarget.ExtendedProperties));

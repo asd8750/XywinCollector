@@ -12,7 +12,7 @@ namespace CollectorCore.WMI
     {
         //  Methods
         //
-        public override Type TargetType => typeof(TargetWMI); // Requires a TargetWMI to connect to the destination
+        protected override Type TargetType => typeof(TargetWMI); // Requires a TargetWMI to connect to the destination
 
         //public override void SubmitQuery(TaskUnit tuBase, DateTime captureTime, List<DvrGroupRow> trgtGrpRows)
         //{

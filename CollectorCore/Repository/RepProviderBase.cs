@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
-using System.Text;
 
 namespace CollectorCore
 {
@@ -30,11 +29,48 @@ namespace CollectorCore
     /// </summary>
     public class RepProviderBase
     {
+        // =========================================================================================
+        //
+        //  Static Methods
+        //
+        // =========================================================================================
+        public static RepProviderBase LoadRepProvider(MonitorControl mc, Type providerType, TargetBase repTarget)
+        {
+            //  Now instantiate the repository object
+            //
+            RepProviderBase newRepProvider =
+                (RepProviderBase) Activator.CreateInstance(providerType,
+                    new object[]{ repTarget }); // Instantiate the QueryBase derived object
+
+            return newRepProvider;
+        }
+
+
+
+        // =========================================================================================
+        //
+        //  Instance Methods
+        //
+        // =========================================================================================
+
         protected TargetBase RepTarget = null;  // Reference to the repository Target
         protected TargetConnectionBase RepConn = null;  // Reference to the repository database connection
 
+        //  Constants
         //
-        //  DDL Statements
+        public virtual  List<string> VariableLengthDataTypes => new List<string> { "dataType1", "dataType2", "dataType3", /* ... */ "dataTypeN"};
+
+
+
+        //
+        //  Connection creation
+        //
+        public TargetConnectionBase CreateConnection()
+        {
+            return RepTarget.CreateTargetConnection();
+        }
+
+
         //
         //  Schema Methods
         //
@@ -108,55 +144,33 @@ namespace CollectorCore
         }
 
 
-        public void CompareSignatures(TableDef tDef, ResultSignature curSig, ResultSignature newSig)
+        public ResultSignature CompareSignatures(TableDef tDef, ResultSignature curSig, ResultSignature newSig)
         {
-            List<string> charTypes = new List<string>() { "varchar", "nvarchar", "char", "nchar", "String" };
-
-            //  Load query signature and compare it to the existing table signature
-            //
-            List<ResultSignatureCol> newCols = new List<ResultSignatureCol>();
 
             // Add the query's columns to the table column signature
             //
-            StringBuilder alterTableSql = new StringBuilder();
-            bool flgColumnsAdded = false;
             foreach (ResultSignatureCol tCol in newSig.Columns)
             {
-                int cIdx = curSig.Columns.FindIndex(p => p.Name == tCol.Name);
-                if (cIdx < 0)
+                int cIdx = curSig.Columns.FindIndex(cs => (cs.Name == tCol.Name));
+                if (cIdx < 0) // -1 means the new column does not exist in the table
                 {
-                    ResultSignatureCol newCol = tCol.Copy();
+                    ResultSignatureCol newCol = tCol.Copy(); // Make a copy of the ResultSignatureCol
                     if (string.IsNullOrEmpty(newCol.Label)) newCol.Label = newCol.Name;
                     curSig.AddColumn(newCol);
-                    newCols.Add(newCol);
-                    //alterTableSql.AppendFormat("ALTER TABLE {0} ADD [{1}] {2} NULL;\n",
-                    //    FullTableName,
-                    //    newCol.Name,
-                    //    newCol.PersistDataSpec);
-                    AddTableColumn(tDef, newCol);
-                    flgColumnsAdded = true;
+                    AddTableColumn(tDef, newCol); // Have the repository add the column to the persisted table
                 }
 
-                else if (charTypes.Any(p => tCol.PersistDataSpec.StartsWith(p, StringComparison.InvariantCultureIgnoreCase)))
+                else if (VariableLengthDataTypes.Any(p => tCol.PersistDataSpec.StartsWith(p, StringComparison.InvariantCultureIgnoreCase)))
                 {
                     if (tCol.MaxLength > curSig.Columns[cIdx].MaxLength)
                     {
                         curSig.Columns[cIdx].MaxLength = tCol.MaxLength;
-                        //alterTableSql.AppendFormat("ALTER TABLE {0} ALTER COLUMN [{1}] VARCHAR({2});\n",
-                        //    FullTableName,
-                        //    tCol.Name,
-                        //    tCol.MaxLength);
                         AlterTableColumn(tDef, tCol);
-                        flgColumnsAdded = true;
                     }
                 }
             }
 
-            //if (TableExists && flgColumnsAdded)
-            //{
-            //    connRep.ExecuteNonQuery(alterTableSql.ToString()); // Alter the table to add the new column
-            //}
-
+            return curSig;  // Return the new table signature
         }
 
         // =============================================================================================================

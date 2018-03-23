@@ -49,6 +49,9 @@ namespace CollectorCore
 
         public RepDbControlBase MCDbConn { get; set; }
 
+        public TargetBase RepTarget = null; // Reference to the repository target
+        public RepProviderBase RepProvider = null; // Reference to the Repository
+
 
         //  Value Collections
         //
@@ -102,8 +105,8 @@ namespace CollectorCore
         //  Query objects
         //
         //  List of query XML definitions
-        public Dictionary<string, ConfigQueryDefinition> DefinedQueryDefs = 
-            new Dictionary<string, ConfigQueryDefinition>(StringComparer.CurrentCultureIgnoreCase); // List of Query definition files holding query source XML
+        public Dictionary<string, ConfigQueryXmlDefinition> DefinedQueryDefs = 
+            new Dictionary<string, ConfigQueryXmlDefinition>(StringComparer.CurrentCultureIgnoreCase); // List of Query definition files holding query source XML
 
         //  List of queries cross-referenced by definition file
         public readonly ConcurrentDictionary<string, Dictionary<string, ConfigQuery>> DefinedQueriesByQDefQName =

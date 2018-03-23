@@ -19,7 +19,7 @@ namespace CollectorCore
         public List<DvrGroupRow> ActiveRows = new List<DvrGroupRow>();
         public StringBuilder OutputSB = null;
 
-        public ConfigQueryDefinition QDef { get; set; }
+        public ConfigQueryXmlDefinition QxDef { get; set; }
 
         protected Action<string> ActionSubmitQueryText;
         protected Func<string, string, string, string> FuncGetValue;

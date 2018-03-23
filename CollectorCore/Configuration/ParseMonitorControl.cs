@@ -154,6 +154,7 @@ namespace CollectorCore
                         "TableDef",
                         "TargetQueryBase",
                         "RepDbControlBase",
+                        "RepProviderBase",
                         "PatternDirective",
                         "TQueueControllerBase",
                         "TQueueWorkerBase",
@@ -172,6 +173,10 @@ namespace CollectorCore
                         _mc.DefinedPatternDirectives.Add(DirAttrib.Name, drvCls.ClassType);
                 }
 
+
+                //
+                //  ===============  R E P O S I T O R Y  ===============================================================================
+                //
 
                 //
                 //  Parse the repository location information and open the repository
@@ -200,6 +205,22 @@ namespace CollectorCore
                 //
                 _mc.ModMgr.DiscoverNewDerivedClasses();
 
+                //  Load the repository provider object
+                //
+                Type repTargetType = _mc.ModMgr.GetDerivedClassType("TargetBase", _mc.MConfig.RepoSettings.ProviderName);
+                if (repTargetType == null)
+                    throw new ApplicationException(
+                        string.Format("Unknown TargetBase type -> {0}", _mc.MConfig.RepoSettings.ProviderName));
+
+                Type repProviderType = _mc.ModMgr.GetDerivedClassType("RepProviderBase", _mc.MConfig.RepoSettings.ProviderName);
+                if (repProviderType == null)
+                    throw new ApplicationException(
+                        string.Format("Unknown RepProviderBase type -> {0}", _mc.MConfig.RepoSettings.ProviderName));
+
+                _mc.RepTarget = TargetBase.GetTarget(_mc, repTargetType, _mc.MConfig.RepoSettings.InstanceName);
+                _mc.RepProvider = RepProviderBase.LoadRepProvider(_mc, repProviderType, _mc.RepTarget);
+
+              
                 //
                 //  Initial cache loading
                 //
@@ -419,7 +440,7 @@ namespace CollectorCore
 
                 //  Parse external query definition XML files
                 //
-                List<ConfigQueryDefinition> tmpQDefs = new List<ConfigQueryDefinition>();
+                List<ConfigQueryXmlDefinition> tmpQDefs = new List<ConfigQueryXmlDefinition>();
                 XElement xqDefs = xGlobal.Element("queryDefinitions");
                 if (xqDefs != null)
                 {

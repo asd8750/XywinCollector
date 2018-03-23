@@ -16,7 +16,7 @@ namespace CollectorCore
         /// </summary>
         /// <param name="xQueries">Reference to the XElement holding the "queries" XML group element</param>
         /// <returns>List of ConfigQuery objects</returns>
-        public ConfigQueryDefinition ParseQueryDefXml(string newName, string path, string defaultPath)
+        public ConfigQueryXmlDefinition ParseQueryDefXml(string newName, string path, string defaultPath)
         {
             //
             //  Single statement macro functions
@@ -37,7 +37,7 @@ namespace CollectorCore
             //  
             //  Prepare the skeleton QueryDefinition object with the loaded XML file
             //
-            ConfigQueryDefinition cqDef = new ConfigQueryDefinition(newName, path, null); 
+            ConfigQueryXmlDefinition cqDef = new ConfigQueryXmlDefinition(newName, path, null); 
 
             try
             {
@@ -230,7 +230,7 @@ namespace CollectorCore
 
                 //  Parse any text substitution directives in the query text string
                 //
-                pQ.CompiledPattern = new TextSubstitution(_mc, pQ.QueryText, cqDef, new List<PreLoadValueCollectionItem>());
+                pQ.CompiledPattern = new TextSubstitution(_mc, pQ.QueryText, new List<PreLoadValueCollectionItem>());
 
                 //  Add to the list of defined queries in the Monitor Control
                 //

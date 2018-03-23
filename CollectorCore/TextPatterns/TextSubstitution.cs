@@ -164,17 +164,20 @@ namespace CollectorCore
         //
         //  Constructor
         //
-        public TextSubstitution(TaskUnit tUnit, string patternString, List<PreLoadValueCollectionItem> preLoadList)
-            : this(tUnit, patternString, null, preLoadList) {}
+        public TextSubstitution(MonitorControl mc, string patternString, List<PreLoadValueCollectionItem> preLoadList)
+            : this(mc, null, patternString, null, preLoadList) { }
+
+        public TextSubstitution(TaskUnit tUnit, string patternString, ConfigQueryXmlDefinition qxDef, List<PreLoadValueCollectionItem> preLoadList)
+           : this(tUnit.TRun.MC, tUnit, patternString, qxDef, preLoadList) { }
 
 
-        public TextSubstitution(TaskUnit tUnit, string patternString, ConfigQueryDefinition qDef, List<PreLoadValueCollectionItem> preLoadList)
+        private TextSubstitution(MonitorControl mc, TaskUnit tUnit, string patternString, ConfigQueryXmlDefinition qxDef, List<PreLoadValueCollectionItem> preLoadList)
         {
             TUnit = tUnit;
-            _mc = tUnit.TRun.MC;
+            _mc = mc;
             QryPattern = patternString;
             PtnRoot = Compile(preLoadList);
-            PtnRoot.QDef = qDef;
+            PtnRoot.QxDef = qxDef;
         }
 
         public void Dispose()

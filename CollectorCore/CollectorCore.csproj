@@ -55,7 +55,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Configuration\ConfigModule.cs" />
-    <Compile Include="Configuration\ConfigQueryDefinition.cs" />
+    <Compile Include="Configuration\ConfigQueryXmlDefinition.cs" />
     <Compile Include="Configuration\ConfigInfoList.cs" />
     <Compile Include="Configuration\ConfigQueryGroup.cs" />
     <Compile Include="Configuration\ParseConfig.cs" />
@@ -118,7 +118,7 @@
     <Compile Include="Repository\TableDef.cs" />
     <Compile Include="Queues\TQueueWorkerPersist.cs" />
     <Compile Include="Status\CurrentAlerts.cs" />
-    <Compile Include="Repository\TableDefPersist.cs" />
+    <None Include="Repository\TableDefPersist.cs" />
     <Compile Include="Util\JSONSerializer.cs" />
     <Compile Include="Queries\TargetQueryBase.cs" />
     <Compile Include="Properties\Settings.Designer.cs">
