@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Threading;
 
 
@@ -181,6 +180,7 @@ namespace CollectorCore
         /// <returns>Reference to the cached object</returns>
         public object GetCachedObject(string objClass, string objName, Func<object> createNewObj )
         {
+
             object cachedObj;
 
             lock(ObjectCacheLock)
