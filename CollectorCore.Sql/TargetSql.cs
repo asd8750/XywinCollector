@@ -25,7 +25,7 @@ namespace CollectorCore.Sql
             return new TargetConnectionSQL(this);  // Instantiate the proper TargetConnectionBase derived object
         }
 
-        //public ResultSignature GenerateResultSignature(SqlDataReader rdrSig, DataTable schTab)
+
         public override ResultSignature GenerateResultSignature(List<object> customArgs)
         {
             //  Validate and prepare the customized arguments

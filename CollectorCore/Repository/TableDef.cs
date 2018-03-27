@@ -17,6 +17,7 @@ namespace CollectorCore
         Initialized = 0,
         Opening,
         NotPersisted,
+        Persisting,
         Persisted,
         Staging,
         Closed,
@@ -198,6 +199,32 @@ namespace CollectorCore
         //
         // =========================================================================================
 
+        private bool IsFirstOrWait(TableDefStatus firstStatus, TableDefStatus waitStatus)
+        {
+            lock (TableLock)
+            {
+                if (Status == firstStatus) // We are the first if "firstStatus" is present
+                {
+                    Status = waitStatus; // Set to "waitStatus" for subsequent callers
+                    return true;
+                }
+
+            }
+
+            while (Status == waitStatus)
+            {
+                lock (TableLock)
+                {
+                    Monitor.Wait(TableLock, new TimeSpan(0, 0, 0, 0, 250)); // Wait a quarter second
+                    Monitor.PulseAll(TableLock);
+                }
+            }
+
+            return false; // Subsequent callers receive th false status
+        }
+
+
+
         /// <summary>
         /// Check the repository for existance of this table.  If it exists, retrieve the signature and 
         /// merge it into the TableDef skeletin signature.
@@ -208,27 +235,8 @@ namespace CollectorCore
             //  caller threads will be held in a lock/wait/pule loop until the table finishes opening.  After that,
             //  this method returns 'true'
             //
-            while (true)  // Loop until the first caller thread finishes opening the table
-            {
-                lock (TableLock)
-                {
-                    if (Status == TableDefStatus.Initialized) //This should only be called the initial time the method is invoked
-                    {
-                        Status = TableDefStatus.Opening;
-                        break;
-                    }
-
-                    if (Status == TableDefStatus.Opening) // Stay in this state until the initial thread completes the open
-                    {
-                        Monitor.Wait(TableLock, new TimeSpan(0, 0, 0, 0, 250)); // Wait a quarter second
-                        Monitor.PulseAll(TableLock);
-                    }
-                    else
-                    {
-                        return true; // Table is open for business
-                    }
-                }
-            } 
+            if (!IsFirstOrWait(TableDefStatus.Initialized, TableDefStatus.Opening))
+                return true;  // Return with open table
 
             //  First check for an existing persisted table in the repository.  Return a reference to the table ResultSignature
             //  object if the table exists.  No table, return null and we will use the skeleton signature from the ConfigQuery.
@@ -257,17 +265,136 @@ namespace CollectorCore
         }
 
 
+
         /// <summary>
         /// Write the datatable within the TargetRequest 
         /// </summary>
         /// <param name="tReq"></param>
         /// <returns></returns>
-        public bool WriteData(TargetRequest tReq)
+        public bool WriteData(RepProviderBase repository, TargetRequest tReq)
         {
-            //TODO: Test for data
-            //TODO: Sync signatures
-            //TODO: Update repository signature
-            //TODO: Write data
+            //  Make sure the table is actually persisted before we write data
+            //
+            if (IsFirstOrWait(TableDefStatus.NotPersisted, TableDefStatus.Persisting))
+            {
+                ResultSignature
+                    newSig = repository.CompareSignatures(this, TableSig,
+                        tReq.ResultSignature); // Compare the existing table signature with the new signature 
+                TableSig = newSig; // Initialize the 
+                Status = TableDefStatus.Persisted;
+            }
+
+
+            //
+            //  Build a temp table matching the datatables
+            //
+
+            //TODO: Start transaction
+
+            //TODO: Add any system columns plus content to each input row
+
+            //TODO: Bulk insert into a temp/staging tab;e
+
+            SqlTransaction insTransaction = null;
+            try
+            {
+                if (connRep.TableExists("Import", importTableName))
+                    connRep.DropTable("Import", importTableName);
+
+                //
+                //  Drop any existing temp import table and create the table we need.
+                //
+                //insTransaction = connRep.BeginTransaction("Persist");
+                string importTableSql = CreateImportTable(connRep,
+                    tReq,
+                    importFullTableName
+                    //,insTransaction
+                );
+
+                //
+                //  Setup to perform the SqlBulkInsert into a temp table
+                //
+                using (SqlBulkCopy sqlBlk = new SqlBulkCopy((SqlConnection) connRep.DbConn,
+                    SqlBulkCopyOptions.TableLock,
+                    (SqlTransaction) (connRep.TrnContext)))
+                {
+                    tReq.CurrentQueryText = string.Format("Bulk table insert: {0}", importFullTableName);
+                    sqlBlk.DestinationTableName = importFullTableName;
+                    sqlBlk.BulkCopyTimeout = 120; // Timeout in seconds for bulk insert
+                    sqlBlk.BatchSize = 10000;
+
+                    foreach (var column in tReq.ResultTable.Columns)
+                        sqlBlk.ColumnMappings.Add(column.ToString(),
+                            column.ToString());
+                    sqlBlk.WriteToServer(tReq.ResultTable);
+                    tReq.CurrentQueryText = "";
+                }
+
+                //
+                //  Prepare system value parameters
+                //
+                BuildMergeDataSqlBulk(tReq.ResultSignature, importFullTableName);
+
+                SqlParameter prm = null;
+                using (SqlCommand cmdSql = new SqlCommand(MergeDataSqlBulk, (SqlConnection) connRep.DbConn))
+                {
+                    //  Now add the system columns
+                    //
+                    foreach (ResultSignatureCol tabCol in TableSig.Columns.Where(p => p.Ordinal < 0))
+                    {
+                        switch (tabCol.Label.ToLower())
+                        {
+                            case "#timenow":
+                                prm = new SqlParameter(tabCol.TSqlParameterName,
+                                    SqlDbType.DateTime); // The current time in UTC
+                                prm.Value = DateTime.UtcNow;
+                                break;
+
+                            case "#capturedatetime":
+                                prm = new SqlParameter(tabCol.TSqlParameterName,
+                                    SqlDbType.DateTime); // The supplied date and time
+                                prm.Value = tReq.CaptureTime;
+                                break;
+
+                            case "#targetcode":
+                                prm = new SqlParameter(tabCol.TSqlParameterName,
+                                    SqlDbType.Int); // The current target code
+                                prm.Value = tReq.Target.Code;
+                                break;
+
+                            case "#targetname":
+                                prm = new SqlParameter(tabCol.TSqlParameterName, SqlDbType.VarChar,
+                                    128); // The current target name
+                                prm.Value = tReq.Target.Name;
+                                break;
+                        }
+
+                        cmdSql.Parameters.Add(prm);
+                    }
+
+                    //TODO: cmdSql.CommandTimeout = tReq.RequestingTU.MC.MConfig.RepoCommandTimeout;
+
+                    tReq.CurrentQueryText = MergeDataSqlBulk;
+
+                    connRep.ExecuteNonQuery(cmdSql, true);
+                    cmdSql.Parameters.Clear();
+                    connRep.CommitTransaction();
+                }
+
+                connRep.DropTable("Import", importTableName);
+
+            }
+            catch (Exception ex)
+            {
+                tReq.CaughtException = new ApplicationException(String.Format("TableDefPersist: SQL: {0}",
+                        MergeDataSqlBulk),
+                    ex);
+                if (insTransaction != null)
+                    insTransaction.Rollback();
+                throw tReq.CaughtException; // Rethrow the exception
+            }
+
+            //TODO: Commit transaction
 
             return true;
         }
@@ -279,6 +406,8 @@ namespace CollectorCore
         /// <returns></returns>
         public bool Close()
         {
+            //TODO: If staged, complete 
+
             return true;
         }
 
