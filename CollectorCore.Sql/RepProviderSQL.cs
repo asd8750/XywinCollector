@@ -1,15 +1,26 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 
 namespace CollectorCore
 {
+    /// <inheritdoc />
+    /// <summary>
+    /// SQL Server -- Repository def for Sql Server
+    /// 
+    /// </summary>
     public class RepProviderSQL : RepProviderBase
     {
         //  Constants
         //
-        public override List<string> VariableLengthDataTypes => new List<string> { "varchar", "nvarchar", "char", "nchar", "String" };
+        // SQL Server variable length datatypes
+        //
+        protected List<string> VarLenDataTypes = new List<string> { "varchar", "nvarchar", "char", "nchar", "String" };
+
+        public override List<string> VariableLengthDataTypes => VarLenDataTypes;  // Return reference to the list
 
 
         //  Schema Methods
@@ -31,8 +42,12 @@ namespace CollectorCore
         }
 
 
-        // Table Methods
+
+        // =============================================================================================================
         //
+        //  Table Methods - Small 
+        //
+        // =============================================================================================================
         public override ResultSignature TableExists(string schemaName, string tableName)
         {
             string strExists = string.Format(@"SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '{0}' AND  TABLE_NAME = '{1}' ",
@@ -112,6 +127,122 @@ namespace CollectorCore
         //  Table Methods - Large 
         //
         // =============================================================================================================
+
+        public override void DataTableInsert(TableDef tDef, TargetRequest tReq)
+        {
+            //
+            //  Build a temp table matching the datatables
+            //
+
+            //TODO: Start transaction
+
+            //TODO: Add any system columns plus content to each input row
+
+            //TODO: Bulk insert into a temp/staging tab;e
+
+            SqlTransaction insTransaction = null;
+            try
+            {
+
+
+                if (TableExists(tDef.SchemaName, tDef.TableName))
+                    RepConn.DropTable("Import", importTableName);
+
+                //
+                //  Drop any existing temp import table and create the table we need.
+                //
+                //insTransaction = RepConn.BeginTransaction("Persist");
+                string importTableSql = CreateImportTable(RepConn,
+                    tReq,
+                    importFullTableName
+                //,insTransaction
+                );
+
+                //
+                //  Setup to perform the SqlBulkInsert into a temp table
+                //
+                using (SqlBulkCopy sqlBlk = new SqlBulkCopy((SqlConnection)RepConn.DbConn,
+                    SqlBulkCopyOptions.TableLock,
+                    (SqlTransaction)(RepConn.TrnContext)))
+                {
+                    tReq.CurrentQueryText = string.Format("Bulk table insert: {0}", importFullTableName);
+                    sqlBlk.DestinationTableName = importFullTableName;
+                    sqlBlk.BulkCopyTimeout = 120; // Timeout in seconds for bulk insert
+                    sqlBlk.BatchSize = 10000;
+
+                    foreach (var column in tReq.ResultTable.Columns)
+                        sqlBlk.ColumnMappings.Add(column.ToString(),
+                            column.ToString());
+                    sqlBlk.WriteToServer(tReq.ResultTable);
+                    tReq.CurrentQueryText = "";
+                }
+
+                //
+                //  Prepare system value parameters
+                //
+                BuildMergeDataSqlBulk(tReq.ResultSignature, importFullTableName);
+
+                SqlParameter prm = null;
+                using (SqlCommand cmdSql = new SqlCommand(MergeDataSqlBulk, (SqlConnection)RepConn.DbConn))
+                {
+                    //  Now add the system columns
+                    //
+                    foreach (ResultSignatureCol tabCol in TableSig.Columns.Where(p => p.Ordinal < 0))
+                    {
+                        switch (tabCol.Label.ToLower())
+                        {
+                            case "#timenow":
+                                prm = new SqlParameter(tabCol.TSqlParameterName,
+                                    SqlDbType.DateTime); // The current time in UTC
+                                prm.Value = DateTime.UtcNow;
+                                break;
+
+                            case "#capturedatetime":
+                                prm = new SqlParameter(tabCol.TSqlParameterName,
+                                    SqlDbType.DateTime); // The supplied date and time
+                                prm.Value = tReq.CaptureTime;
+                                break;
+
+                            case "#targetcode":
+                                prm = new SqlParameter(tabCol.TSqlParameterName,
+                                    SqlDbType.Int); // The current target code
+                                prm.Value = tReq.Target.Code;
+                                break;
+
+                            case "#targetname":
+                                prm = new SqlParameter(tabCol.TSqlParameterName, SqlDbType.VarChar,
+                                    128); // The current target name
+                                prm.Value = tReq.Target.Name;
+                                break;
+                        }
+
+                        cmdSql.Parameters.Add(prm);
+                    }
+
+                    //TODO: cmdSql.CommandTimeout = tReq.RequestingTU.MC.MConfig.RepoCommandTimeout;
+
+                    tReq.CurrentQueryText = MergeDataSqlBulk;
+
+                    RepConn.ExecuteNonQuery(cmdSql, true);
+                    cmdSql.Parameters.Clear();
+                    RepConn.CommitTransaction();
+                }
+
+                RepConn.DropTable("Import", importTableName);
+
+            }
+            catch (Exception ex)
+            {
+                tReq.CaughtException = new ApplicationException(String.Format("TableDefPersist: SQL: {0}",
+                        MergeDataSqlBulk),
+                    ex);
+                if (insTransaction != null)
+                    insTransaction.Rollback();
+                throw tReq.CaughtException; // Rethrow the exception
+            }
+
+            //TODO: Commit transaction        }
+
 
         public override void CreateTable(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry)
         {

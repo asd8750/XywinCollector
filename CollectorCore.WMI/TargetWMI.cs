@@ -491,12 +491,15 @@ namespace CollectorCore.WMI
 
         public ManagementScope wmiScope = null;
 
+        private bool _status = false;
+
 
         //
         //  Methods
         //
-        public override bool IsOpen { get; protected set; }
+        //public override bool IsOpen { get; protected set; }
 
+        public override bool IsOpen => _status;
 
         protected override bool OpenImplSpecific()
         {
@@ -518,7 +521,7 @@ namespace CollectorCore.WMI
         public override void Close()
         {
             wmiScope = null;
-            IsOpen = false;
+            _status = false;
         }
 
 
@@ -540,7 +543,7 @@ namespace CollectorCore.WMI
             }
             catch (Exception ex)
             {
-                IsOpen = false;
+                _status = false;
                 LastException = tReq.CaughtException = new ApplicationException(string.Format("TargetWMI Exception: {0} - {1}", myTarget.Name, tReq.QSrcText), ex);
                 tReq.CaughtException = ex;
                 tReq.WasSuccessful = false;

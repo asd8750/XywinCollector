@@ -27,6 +27,7 @@ namespace CollectorCore
     /// <summary>
     /// Base class RepProviderBase defines the interface between the application and th data repository
     /// </summary>
+
     public class RepProviderBase: IDisposable
     {
         // =========================================================================================
@@ -56,10 +57,10 @@ namespace CollectorCore
         protected TargetBase RepTarget = null; // Reference to the repository Target
         protected TargetConnectionBase RepConn = null; // Reference to the repository database connection
 
+
         //  Constants
         //
-        public virtual List<string> VariableLengthDataTypes =>
-            new List<string> {"dataType1", "dataType2", "dataType3", /* ... */ "dataTypeN"};
+        public virtual List<string> VariableLengthDataTypes => throw new NotImplementedException();
 
 
         //
@@ -86,9 +87,12 @@ namespace CollectorCore
             throw new ApplicationException("Method not implemented");
         }
 
+
+        // =============================================================================================================
         //
         //  Table Methods
         //
+        // =============================================================================================================
         public virtual ResultSignature TableExists(string schemaName, string tableName)
         {
             throw new ApplicationException("Method not implemented");
@@ -112,10 +116,14 @@ namespace CollectorCore
 
 
 
+        // =============================================================================================================
+        //
         //  Index operations
         //
-        public virtual void CreateIndex(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry,
-            ConfigQueryIndex cqi)
+        // =============================================================================================================
+        public virtual void CreateIndex(string schemaName, string tableName,
+                                        ResultSignature tSig, ConfigQuery cnfQry,
+                                        ConfigQueryIndex cqi)
         {
             throw new ApplicationException("Method not implemented");
         }
@@ -129,6 +137,20 @@ namespace CollectorCore
         //{
         //    throw new ApplicationException("Method not implemented");
         //}
+
+
+
+        // =============================================================================================================
+        //
+        //  Data Write operations
+        //
+        // =============================================================================================================
+        public virtual void DataTableInsert(TableDef tDef, TargetRequest tReq)
+        {
+
+        }
+
+
 
 
         // =============================================================================================================
