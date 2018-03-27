@@ -19,7 +19,7 @@ namespace CollectorCore
 
         public RepQuery(string sqlCmd)
         {
-            QueryText = sqlCmd;
+            QueryText = sqlCmd; 
         }
     }
 
@@ -27,7 +27,7 @@ namespace CollectorCore
     /// <summary>
     /// Base class RepProviderBase defines the interface between the application and th data repository
     /// </summary>
-    public class RepProviderBase
+    public class RepProviderBase: IDisposable
     {
         // =========================================================================================
         //
@@ -40,7 +40,7 @@ namespace CollectorCore
             //
             RepProviderBase newRepProvider =
                 (RepProviderBase) Activator.CreateInstance(providerType,
-                    new object[]{ repTarget }); // Instantiate the QueryBase derived object
+                    new object[] {repTarget}); // Instantiate the QueryBase derived object
 
             return newRepProvider;
         }
@@ -53,22 +53,24 @@ namespace CollectorCore
         //
         // =========================================================================================
 
-        protected TargetBase RepTarget = null;  // Reference to the repository Target
-        protected TargetConnectionBase RepConn = null;  // Reference to the repository database connection
+        protected TargetBase RepTarget = null; // Reference to the repository Target
+        protected TargetConnectionBase RepConn = null; // Reference to the repository database connection
 
         //  Constants
         //
-        public virtual  List<string> VariableLengthDataTypes => new List<string> { "dataType1", "dataType2", "dataType3", /* ... */ "dataTypeN"};
-
+        public virtual List<string> VariableLengthDataTypes =>
+            new List<string> {"dataType1", "dataType2", "dataType3", /* ... */ "dataTypeN"};
 
 
         //
-        //  Connection creation
+        //  Connection Methods
         //
         public TargetConnectionBase CreateConnection()
         {
             return RepTarget.CreateTargetConnection();
         }
+
+        public void CloseConnection(TargetConnectionBase repConnection) { }
 
 
         //
@@ -112,7 +114,8 @@ namespace CollectorCore
 
         //  Index operations
         //
-        public virtual void CreateIndex(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry, ConfigQueryIndex cqi)
+        public virtual void CreateIndex(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry,
+            ConfigQueryIndex cqi)
         {
             throw new ApplicationException("Method not implemented");
         }
@@ -144,7 +147,7 @@ namespace CollectorCore
         }
 
 
-        public ResultSignature CompareSignatures(TableDef tDef, ResultSignature curSig, ResultSignature newSig)
+        public virtual ResultSignature CompareSignatures(TableDef tDef, ResultSignature curSig, ResultSignature newSig)
         {
 
             // Add the query's columns to the table column signature
@@ -160,7 +163,8 @@ namespace CollectorCore
                     AddTableColumn(tDef, newCol); // Have the repository add the column to the persisted table
                 }
 
-                else if (VariableLengthDataTypes.Any(p => tCol.PersistDataSpec.StartsWith(p, StringComparison.InvariantCultureIgnoreCase)))
+                else if (VariableLengthDataTypes.Any(p =>
+                    tCol.PersistDataSpec.StartsWith(p, StringComparison.InvariantCultureIgnoreCase)))
                 {
                     if (tCol.MaxLength > curSig.Columns[cIdx].MaxLength)
                     {
@@ -170,7 +174,7 @@ namespace CollectorCore
                 }
             }
 
-            return curSig;  // Return the new table signature
+            return curSig; // Return the new table signature
         }
 
         // =============================================================================================================
@@ -178,42 +182,44 @@ namespace CollectorCore
         //  Method for Submitting Queries to the Repository
         //
         // =============================================================================================================
-        protected object ExecuteScalarQuery(string sqlCntCmd)
+        protected virtual object ExecuteScalarQuery(string sqlCntCmd)
         {
             object scObj = null; // resultant object
             RepQuery results = SubmitSqlToRepository(sqlCntCmd);
-            if ((bool)results.WasSuccessful)
+            if ((bool) results.WasSuccessful)
             {
                 if (results.RowCount > 0) // 
                     scObj = results.ResultTable.Rows[0][0]; // Get the returned schema count
-                results.ResultTable.Clear();  // Clear the datatable
+                results.ResultTable.Clear(); // Clear the datatable
             }
 
             return scObj; // Return the count value from the query
         }
 
 
-        protected RepQuery SubmitSqlToRepository(string sqlCmd)
+        protected virtual RepQuery SubmitSqlToRepository(string sqlCmd)
         {
             RepQuery results = new RepQuery(sqlCmd);
-            if (!RepConn.IsOpen) RepConn.Open();  // Make sure the repository connection is open
+            if (!RepConn.IsOpen) RepConn.Open(); // Make sure the repository connection is open
 
             using (TargetRequest tReq = new TargetRequest(null, RepTarget, sqlCmd))
             {
-                TReqReturnStatus status = RepConn.ExecuteTargetRequest(tReq);  // Submit the SQL command to the repository
+                TReqReturnStatus
+                    status = RepConn.ExecuteTargetRequest(tReq); // Submit the SQL command to the repository
                 results.WasSuccessful = tReq.WasSuccessful;
                 if (tReq.WasSuccessful)
                 {
-                    results.ResultTable = tReq.ResultTable;  // Any returned DataTable
+                    results.ResultTable = tReq.ResultTable; // Any returned DataTable
                     results.Signature = tReq.ResultSignature; // Data signature
-                    results.RowCount = tReq.ResultTable?.Rows.Count ?? 0;  // Number of rows
+                    results.RowCount = tReq.ResultTable?.Rows.Count ?? 0; // Number of rows
                 }
                 else
                 {
-                    results.CapturedException = tReq.CaughtException;  // Any captured error
+                    results.CapturedException = tReq.CaughtException; // Any captured error
                 }
             }
-            return results;  // Return the query results
+
+            return results; // Return the query results
         }
 
 
@@ -225,7 +231,48 @@ namespace CollectorCore
         public RepProviderBase(TargetBase repTarget)
         {
             RepTarget = repTarget;
-            RepConn = RepTarget.CreateTargetConnection();  // Get a connection to the rpository
+            RepConn = RepTarget.CreateTargetConnection(); // Get a connection to the rpository
         }
+
+        #region IDisposable Support
+        private bool disposedValue = false; // To detect redundant calls
+
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!disposedValue)
+            {
+                if (disposing)
+                {
+                    if (RepConn != null)
+                    {
+                        if (RepConn.IsOpen)
+                            RepConn.Close();
+                        RepConn.Dispose();
+                        RepConn = null;
+                    }
+                }
+
+                // TODO: free unmanaged resources (unmanaged objects) and override a finalizer below.
+                // TODO: set large fields to null.
+
+                disposedValue = true;
+            }
+        }
+
+        // TODO: override a finalizer only if Dispose(bool disposing) above has code to free unmanaged resources.
+        // ~RepProviderBase() {
+        //   // Do not change this code. Put cleanup code in Dispose(bool disposing) above.
+        //   Dispose(false);
+        // }
+
+        // This code added to correctly implement the disposable pattern.
+        public void Dispose()
+        {
+            // Do not change this code. Put cleanup code in Dispose(bool disposing) above.
+            Dispose(true);
+            // TODO: uncomment the following line if the finalizer is overridden above.
+            // GC.SuppressFinalize(this);
+        }
+        #endregion
     }
 }
