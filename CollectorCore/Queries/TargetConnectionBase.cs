@@ -17,11 +17,11 @@ namespace CollectorCore
         public TargetBase Target { get; private set; } // Reference to the parent Target object
         public Exception LastException = null;  // Last exception captured during any target operation
 
-        public virtual bool IsOpen
-        {
-            get => throw new NotImplementedException();
-            protected set => throw new NotImplementedException();
-        }
+
+        /// <summary>
+        /// Return the provider specific repopsitory connection status.  (Read-only)
+        /// </summary>
+        public virtual bool IsOpen => throw new NotImplementedException();
 
 
         /// <summary>
@@ -32,17 +32,18 @@ namespace CollectorCore
         {
             DateTime openStart = DateTime.Now; //  Time last Open attempted
             DateTime openEnd = DateTime.Parse("1900-01-01"); // Time Last open completed
+            bool _status = false;  // Open status
 
             try
             {
-                IsOpen = false;
+                _status = false;
                 LastException = null;
                 if (!Target.IsTargetUnreachable)
-                    IsOpen = OpenImplSpecific(); // Invoke the derived Target specific open logic
+                    _status = OpenImplSpecific(); // Invoke the derived Target specific open logic
                 else
                     LastException = new ApplicationException(
                         string.Format("{0} \"{1}\" Skipped: Target is set unreachable", GetType().Name, Target.Name));
-                if (IsOpen)
+                if (_status)
                 {
                     lock (Target.TargetLock)
                     {
@@ -74,7 +75,7 @@ namespace CollectorCore
                 Target.UpdateStatus(this, openStart, openEnd);
             }
 
-            return (IsOpen)
+            return (_status)
                 ? TReqReturnStatus.Success
                 : (TReqReturnStatus.Failure | ((Target.IsTargetUnreachable) ? TReqReturnStatus.DisposeQueuedRequests : 0));
         }

@@ -17,9 +17,13 @@ namespace CollectorCore.Sql
         //
         public int PortNumber = 0;
         public int ConnectionTimeout = 30; // Connection attempt timeout in seconds
-        public string InitialDB = ""; // Initial database o be opened
+        public string InitialDB = ""; // Initial database to be opened (standard)
 
 
+        /// <summary>
+        /// Create a thread specific connection to the current target
+        /// </summary>
+        /// <returns>Reference to the thread specific TargetConnectionBase derived object</returns>
         public override TargetConnectionBase CreateTargetConnection()
         {
             return new TargetConnectionSQL(this);  // Instantiate the proper TargetConnectionBase derived object
@@ -192,9 +196,17 @@ namespace CollectorCore.Sql
         //  Methods
         //
 
-        public override bool IsOpen => _dbConn?.State == ConnectionState.Open;
+        /// <summary>
+        /// Status of the SQL repository connection 
+        /// False if _dbCOnn is null or the SqlConnectio object status is not Open
+        /// </summary>
+        public override bool IsOpen => (_dbConn != null) && _dbConn.State == ConnectionState.Open;
 
 
+        /// <summary>
+        /// Establish a working connection to the SQL repository
+        /// </summary>
+        /// <returns>True is connection established</returns>
         protected override bool OpenImplSpecific()
         {
             int timeOut = (Target.OpenFailures + 1) * 5;   // Calculate the length of the connection timeout limit
@@ -208,12 +220,17 @@ namespace CollectorCore.Sql
                 myTarget.ConnectionTimeout
             );
 
-            _dbConn = new SqlConnection(_connString);
-            _dbConn.Open();
-            return true;
+            SqlConnection newConn = new SqlConnection(_connString);
+            newConn.Open();
+            _dbConn = newConn;  // Save the reference to the connection object
+
+            return IsOpen;  // Return the actual connection status
         }
 
 
+        /// <summary>
+        /// Close the connection and free up any resources used
+        /// </summary>
         public override void Close()
         {
             if (IsOpen)
@@ -222,6 +239,7 @@ namespace CollectorCore.Sql
                 _dbConn.Dispose();
             }
             base.Close();
+            _dbConn = null; 
         }
 
 
@@ -274,6 +292,7 @@ namespace CollectorCore.Sql
         public TargetConnectionSQL(TargetSql target) : base(target)
         {
             myTarget = target;  // Save reference to properly typed TargetBase derived object
+            _dbConn = null; 
         }
     }
 }
