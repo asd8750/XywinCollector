@@ -169,7 +169,7 @@ namespace CollectorCore
         }
 
 
-        public virtual ResultSignature CompareSignatures(TableDef tDef, ResultSignature curSig, ResultSignature newSig)
+        public virtual ResultSignature CompareSignatures(TableDef tDef, ResultSignature curSig, ResultSignature newSig, bool persistChanges = false)
         {
 
             // Add the query's columns to the table column signature
@@ -182,16 +182,18 @@ namespace CollectorCore
                     ResultSignatureCol newCol = tCol.Copy(); // Make a copy of the ResultSignatureCol
                     if (string.IsNullOrEmpty(newCol.Label)) newCol.Label = newCol.Name;
                     curSig.AddColumn(newCol);
-                    AddTableColumn(tDef, newCol); // Have the repository add the column to the persisted table
+                    if (persistChanges)
+                        AddTableColumn(tDef, newCol); // Have the repository add the column to the persisted table
                 }
 
-                else if (VariableLengthDataTypes.Any(p =>
-                    tCol.PersistDataSpec.StartsWith(p, StringComparison.InvariantCultureIgnoreCase)))
+                else if (VariableLengthDataTypes.Any(p => tCol.PersistDataSpec
+                                                              .StartsWith(p, StringComparison.InvariantCultureIgnoreCase)))
                 {
                     if (tCol.MaxLength > curSig.Columns[cIdx].MaxLength)
                     {
                         curSig.Columns[cIdx].MaxLength = tCol.MaxLength;
-                        AlterTableColumn(tDef, tCol);
+                        if (persistChanges)
+                            AlterTableColumn(tDef, tCol);
                     }
                 }
             }

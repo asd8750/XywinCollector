@@ -249,7 +249,7 @@ namespace CollectorCore
             }
             else
             {
-                ResultSignature newSig = repository.CompareSignatures(this, TableSig, curSig); // Compare the existing table signature with the new signature 
+                ResultSignature newSig = repository.CompareSignatures(this, TableSig, curSig, true); // Compare the existing table signature with the new signature 
                 TableSig = newSig;  // Initialize the 
                 Status = TableDefStatus.Persisted;
             }
@@ -273,128 +273,27 @@ namespace CollectorCore
         /// <returns></returns>
         public bool WriteData(RepProviderBase repository, TargetRequest tReq)
         {
+            ResultSignature updSig = null;
+
             //  Make sure the table is actually persisted before we write data
             //
             if (IsFirstOrWait(TableDefStatus.NotPersisted, TableDefStatus.Persisting))
             {
-                ResultSignature
-                    newSig = repository.CompareSignatures(this, TableSig,
-                        tReq.ResultSignature); // Compare the existing table signature with the new signature 
-                TableSig = newSig; // Initialize the 
+                updSig = repository.CompareSignatures(this,
+                    TableSig,
+                    tReq.ResultSignature,
+                    false); // Compare the existing table signature with the new signature 
+                TableSig = updSig; // The initial table signature is completed
+                repository.CreateTable(SchemaName, TableName, TableSig, CnfQuery); // Create/persist th destination table
                 Status = TableDefStatus.Persisted;
             }
 
-
             //
-            //  Build a temp table matching the datatables
+            //  Check new datatable for any signature changes
             //
+            TableSig = repository.CompareSignatures(this, TableSig, tReq.ResultSignature, true); // update the table and signature if needed
 
-            //TODO: Start transaction
-
-            //TODO: Add any system columns plus content to each input row
-
-            //TODO: Bulk insert into a temp/staging tab;e
-
-            SqlTransaction insTransaction = null;
-            try
-            {
-                if (connRep.TableExists("Import", importTableName))
-                    connRep.DropTable("Import", importTableName);
-
-                //
-                //  Drop any existing temp import table and create the table we need.
-                //
-                //insTransaction = connRep.BeginTransaction("Persist");
-                string importTableSql = CreateImportTable(connRep,
-                    tReq,
-                    importFullTableName
-                    //,insTransaction
-                );
-
-                //
-                //  Setup to perform the SqlBulkInsert into a temp table
-                //
-                using (SqlBulkCopy sqlBlk = new SqlBulkCopy((SqlConnection) connRep.DbConn,
-                    SqlBulkCopyOptions.TableLock,
-                    (SqlTransaction) (connRep.TrnContext)))
-                {
-                    tReq.CurrentQueryText = string.Format("Bulk table insert: {0}", importFullTableName);
-                    sqlBlk.DestinationTableName = importFullTableName;
-                    sqlBlk.BulkCopyTimeout = 120; // Timeout in seconds for bulk insert
-                    sqlBlk.BatchSize = 10000;
-
-                    foreach (var column in tReq.ResultTable.Columns)
-                        sqlBlk.ColumnMappings.Add(column.ToString(),
-                            column.ToString());
-                    sqlBlk.WriteToServer(tReq.ResultTable);
-                    tReq.CurrentQueryText = "";
-                }
-
-                //
-                //  Prepare system value parameters
-                //
-                BuildMergeDataSqlBulk(tReq.ResultSignature, importFullTableName);
-
-                SqlParameter prm = null;
-                using (SqlCommand cmdSql = new SqlCommand(MergeDataSqlBulk, (SqlConnection) connRep.DbConn))
-                {
-                    //  Now add the system columns
-                    //
-                    foreach (ResultSignatureCol tabCol in TableSig.Columns.Where(p => p.Ordinal < 0))
-                    {
-                        switch (tabCol.Label.ToLower())
-                        {
-                            case "#timenow":
-                                prm = new SqlParameter(tabCol.TSqlParameterName,
-                                    SqlDbType.DateTime); // The current time in UTC
-                                prm.Value = DateTime.UtcNow;
-                                break;
-
-                            case "#capturedatetime":
-                                prm = new SqlParameter(tabCol.TSqlParameterName,
-                                    SqlDbType.DateTime); // The supplied date and time
-                                prm.Value = tReq.CaptureTime;
-                                break;
-
-                            case "#targetcode":
-                                prm = new SqlParameter(tabCol.TSqlParameterName,
-                                    SqlDbType.Int); // The current target code
-                                prm.Value = tReq.Target.Code;
-                                break;
-
-                            case "#targetname":
-                                prm = new SqlParameter(tabCol.TSqlParameterName, SqlDbType.VarChar,
-                                    128); // The current target name
-                                prm.Value = tReq.Target.Name;
-                                break;
-                        }
-
-                        cmdSql.Parameters.Add(prm);
-                    }
-
-                    //TODO: cmdSql.CommandTimeout = tReq.RequestingTU.MC.MConfig.RepoCommandTimeout;
-
-                    tReq.CurrentQueryText = MergeDataSqlBulk;
-
-                    connRep.ExecuteNonQuery(cmdSql, true);
-                    cmdSql.Parameters.Clear();
-                    connRep.CommitTransaction();
-                }
-
-                connRep.DropTable("Import", importTableName);
-
-            }
-            catch (Exception ex)
-            {
-                tReq.CaughtException = new ApplicationException(String.Format("TableDefPersist: SQL: {0}",
-                        MergeDataSqlBulk),
-                    ex);
-                if (insTransaction != null)
-                    insTransaction.Rollback();
-                throw tReq.CaughtException; // Rethrow the exception
-            }
-
-            //TODO: Commit transaction
+            repository.DataTableInsert(this, tReq); // Insert this data straigh into the destination table
 
             return true;
         }
