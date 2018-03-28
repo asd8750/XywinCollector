@@ -28,7 +28,7 @@ namespace CollectorCore
     /// Base class RepProviderBase defines the interface between the application and th data repository
     /// </summary>
 
-    public class RepProviderBase: IDisposable
+    public class RepProviderBase : IDisposable
     {
         // =========================================================================================
         //

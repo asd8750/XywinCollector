@@ -189,7 +189,7 @@ namespace CollectorCore.Sql
 
         //private ALCredential Credential { get; set; } // Target credentials
 
-        private SqlConnection _dbConn = null;
+        public SqlConnection DbConn { get; private set; }
         private string _connString = null;
 
         //
@@ -200,7 +200,7 @@ namespace CollectorCore.Sql
         /// Status of the SQL repository connection 
         /// False if _dbCOnn is null or the SqlConnectio object status is not Open
         /// </summary>
-        public override bool IsOpen => (_dbConn != null) && _dbConn.State == ConnectionState.Open;
+        public override bool IsOpen => (DbConn != null) && DbConn.State == ConnectionState.Open;
 
 
         /// <summary>
@@ -222,7 +222,7 @@ namespace CollectorCore.Sql
 
             SqlConnection newConn = new SqlConnection(_connString);
             newConn.Open();
-            _dbConn = newConn;  // Save the reference to the connection object
+            DbConn = newConn;  // Save the reference to the connection object
 
             return IsOpen;  // Return the actual connection status
         }
@@ -235,11 +235,11 @@ namespace CollectorCore.Sql
         {
             if (IsOpen)
             {
-                _dbConn.Close();
-                _dbConn.Dispose();
+                DbConn.Close();
+                DbConn.Dispose();
             }
             base.Close();
-            _dbConn = null; 
+            DbConn = null; 
         }
 
 
@@ -252,7 +252,7 @@ namespace CollectorCore.Sql
         {
             tReq.WasSuccessful = true;
             tReq.RowsReturned = 0;
-            using (SqlCommand cmdDB = new SqlCommand(tReq.QSrcText, _dbConn))
+            using (SqlCommand cmdDB = new SqlCommand(tReq.QSrcText, DbConn))
             {
                 try
                 {
@@ -292,7 +292,7 @@ namespace CollectorCore.Sql
         public TargetConnectionSQL(TargetSql target) : base(target)
         {
             myTarget = target;  // Save reference to properly typed TargetBase derived object
-            _dbConn = null; 
+            DbConn = null; 
         }
     }
 }
