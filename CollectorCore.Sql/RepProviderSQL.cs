@@ -146,51 +146,50 @@ namespace CollectorCore
             //  
             //  Add any system columns and the associated initial value
             //
-            foreach (ResultSignatureCol tabCol in tDef.TableSig.Columns.Where(p => p.Ordinal < 0))
+            foreach (ResultSignatureCol tabCol in tDef.TableSig.Columns.Where(p => p.Ordinal < 0)) // Check destination table for system columns
             {
-                DataColumn newCol = null;
-                switch (tabCol.Label.ToLower())
+                if (!tReq.ResultTable.Columns.Contains(tabCol.Name)) // Does the TargetRequest result table contain this column?
                 {
-                    case "#timenow":
-                        newCol = new DataColumn()
-                        {
-                            DataType = System.Type.GetType(tabCol.ClrDataType),
-                            ColumnName = tabCol.Name,
-                            DefaultValue = DateTime.UtcNow
-                        };
-                        break;
+                    DataColumn newCol = null;
+                    switch (tabCol.Label.ToLower()) // The TargetResult datatable lacks this column, add it
+                    {
+                        case "#timenow":
+                            newCol = new DataColumn(){
+                                DataType = Type.GetType(tabCol.ClrDataType),
+                                ColumnName = tabCol.Name,
+                                DefaultValue = DateTime.UtcNow
+                            };
+                            break;
 
-                    case "#capturedatetime":
-                        newCol = new DataColumn()
-                        {
-                            DataType = System.Type.GetType(tabCol.ClrDataType),
-                            ColumnName = tabCol.Name,
-                            DefaultValue = tReq.CaptureTime
-                        };
-                        break;
+                        case "#capturedatetime":
+                            newCol = new DataColumn(){
+                                DataType = Type.GetType(tabCol.ClrDataType),
+                                ColumnName = tabCol.Name,
+                                DefaultValue = tReq.CaptureTime
+                            };
+                            break;
 
-                    case "#targetcode":
-                        newCol = new DataColumn()
-                        {
-                            DataType = System.Type.GetType(tabCol.ClrDataType),
-                            ColumnName = tabCol.Name,
-                            DefaultValue = tReq.Target.Code
-                        };
-                        break;
+                        case "#targetcode":
+                            newCol = new DataColumn(){
+                                DataType = Type.GetType(tabCol.ClrDataType),
+                                ColumnName = tabCol.Name,
+                                DefaultValue = tReq.Target.Code
+                            };
+                            break;
 
-                    case "#targetname":
-                        newCol = new DataColumn()
-                        {
-                            DataType = System.Type.GetType(tabCol.ClrDataType),
-                            ColumnName = tabCol.Name,
-                            DefaultValue = tReq.Target.Name
-                        };
-                        break;
+                        case "#targetname":
+                            newCol = new DataColumn(){
+                                DataType = Type.GetType(tabCol.ClrDataType),
+                                ColumnName = tabCol.Name,
+                                DefaultValue = tReq.Target.Name
+                            };
+                            break;
+                    }
+
+                    if (newCol != null)
+                        tReq.ResultTable.Columns
+                            .Add(newCol); // Add any required system column to the initial TargetRequest results datatable
                 }
-
-                if (newCol != null)
-                    tReq.ResultTable.Columns
-                        .Add(newCol); // Add any required system column to the initial TargetRequest results datatable
             }
 
             //
@@ -199,7 +198,7 @@ namespace CollectorCore
             TargetConnectionSQL
                 RepConnSql = (TargetConnectionSQL) RepConn; // Cast the RepConn as reference to the SQL derived version
 
-            SqlTransaction insTransaction = null;
+            SqlTransaction insTransaction = RepConnSql.DbConn.BeginTransaction(); // Start a transaction
             try
             {
                 //
@@ -221,66 +220,17 @@ namespace CollectorCore
                     tReq.CurrentQueryText = "";
                 }
 
-                //
-                //  Prepare system value parameters
-                //
-                using (SqlCommand cmdSql = new SqlCommand(MergeDataSqlBulk, (SqlConnection) RepConn.DbConn))
-                {
-                    //  Now add the system columns
-                    //
-                    foreach (ResultSignatureCol tabCol in TableSig.Columns.Where(p => p.Ordinal < 0))
-                    {
-                        switch (tabCol.Label.ToLower())
-                        {
-                            case "#timenow":
-                                prm = new SqlParameter(tabCol.TSqlParameterName,
-                                    SqlDbType.DateTime); // The current time in UTC
-                                prm.Value = DateTime.UtcNow;
-                                break;
-
-                            case "#capturedatetime":
-                                prm = new SqlParameter(tabCol.TSqlParameterName,
-                                    SqlDbType.DateTime); // The supplied date and time
-                                prm.Value = tReq.CaptureTime;
-                                break;
-
-                            case "#targetcode":
-                                prm = new SqlParameter(tabCol.TSqlParameterName,
-                                    SqlDbType.Int); // The current target code
-                                prm.Value = tReq.Target.Code;
-                                break;
-
-                            case "#targetname":
-                                prm = new SqlParameter(tabCol.TSqlParameterName, SqlDbType.VarChar,
-                                    128); // The current target name
-                                prm.Value = tReq.Target.Name;
-                                break;
-                        }
-
-                        cmdSql.Parameters.Add(prm);
-                    }
-
-                    //TODO: cmdSql.CommandTimeout = tReq.RequestingTU.MC.MConfig.RepoCommandTimeout;
-
-                    tReq.CurrentQueryText = MergeDataSqlBulk;
-
-                    RepConn.ExecuteNonQuery(cmdSql, true);
-                    cmdSql.Parameters.Clear();
-                    RepConn.CommitTransaction();
-                }
-
+                if (insTransaction != null)  // Success -- Commit
+                    insTransaction.Commit();
             }
             catch (Exception ex)
             {
-                tReq.CaughtException = new ApplicationException(String.Format("TableDefPersist: SQL: {0}",
-                        MergeDataSqlBulk),
-                    ex);
+                tReq.CaughtException = new ApplicationException("RepProviderSql: BulkInsert failed", ex);
                 if (insTransaction != null)
-                    insTransaction.Rollback();
+                    insTransaction.Rollback();  // Failure -- Rollback
                 throw tReq.CaughtException; // Rethrow the exception
             }
-
-        //TODO: Commit transaction        
+        }
 
 
         public override void CreateTable(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry)
