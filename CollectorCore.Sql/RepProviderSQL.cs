@@ -5,6 +5,8 @@ using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 
+using CollectorCore.Sql;
+
 namespace CollectorCore
 {
     /// <inheritdoc />
@@ -18,9 +20,9 @@ namespace CollectorCore
         //
         // SQL Server variable length datatypes
         //
-        protected List<string> VarLenDataTypes = new List<string> { "varchar", "nvarchar", "char", "nchar", "String" };
+        protected List<string> VarLenDataTypes = new List<string> {"varchar", "nvarchar", "char", "nchar", "String"};
 
-        public override List<string> VariableLengthDataTypes => VarLenDataTypes;  // Return reference to the list
+        public override List<string> VariableLengthDataTypes => VarLenDataTypes; // Return reference to the list
 
 
         //  Schema Methods
@@ -30,7 +32,7 @@ namespace CollectorCore
             int schCnt = 0; // Number of matching schemas
             string tSqlCommand = string.Format("SELECT COUNT(*) FROM sys.schemas WHERE name = '{0}'", schemaName);
 
-            schCnt = (int?)ExecuteScalarQuery(tSqlCommand) ?? 0; // Get the schema count
+            schCnt = (int?) ExecuteScalarQuery(tSqlCommand) ?? 0; // Get the schema count
             return (schCnt != 0); // Return the schema count
         }
 
@@ -50,7 +52,8 @@ namespace CollectorCore
         // =============================================================================================================
         public override ResultSignature TableExists(string schemaName, string tableName)
         {
-            string strExists = string.Format(@"SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '{0}' AND  TABLE_NAME = '{1}' ",
+            string strExists = string.Format(
+                @"SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '{0}' AND  TABLE_NAME = '{1}' ",
                 schemaName,
                 tableName);
 
@@ -66,7 +69,7 @@ namespace CollectorCore
                 schemaName,
                 tableName);
 
-            RepQuery rSig = SubmitSqlToRepository(strSig);  // Send a query to return the table schema only
+            RepQuery rSig = SubmitSqlToRepository(strSig); // Send a query to return the table schema only
             return (rSig.Signature); // Return the schema count
         }
 
@@ -96,7 +99,7 @@ namespace CollectorCore
 
             RepQuery results = SubmitSqlToRepository(sqlGetSig); // Submit the table informational query
 
-            return (ResultSignature)results.Signature;
+            return (ResultSignature) results.Signature;
         }
 
 
@@ -138,35 +141,76 @@ namespace CollectorCore
 
             //TODO: Add any system columns plus content to each input row
 
-            //TODO: Bulk insert into a temp/staging tab;e
+            //TODO: Bulk insert into a temp/staging table
+
+            //  
+            //  Add any system columns and the associated initial value
+            //
+            foreach (ResultSignatureCol tabCol in tDef.TableSig.Columns.Where(p => p.Ordinal < 0))
+            {
+                DataColumn newCol = null;
+                switch (tabCol.Label.ToLower())
+                {
+                    case "#timenow":
+                        newCol = new DataColumn()
+                        {
+                            DataType = System.Type.GetType(tabCol.ClrDataType),
+                            ColumnName = tabCol.Name,
+                            DefaultValue = DateTime.UtcNow
+                        };
+                        break;
+
+                    case "#capturedatetime":
+                        newCol = new DataColumn()
+                        {
+                            DataType = System.Type.GetType(tabCol.ClrDataType),
+                            ColumnName = tabCol.Name,
+                            DefaultValue = tReq.CaptureTime
+                        };
+                        break;
+
+                    case "#targetcode":
+                        newCol = new DataColumn()
+                        {
+                            DataType = System.Type.GetType(tabCol.ClrDataType),
+                            ColumnName = tabCol.Name,
+                            DefaultValue = tReq.Target.Code
+                        };
+                        break;
+
+                    case "#targetname":
+                        newCol = new DataColumn()
+                        {
+                            DataType = System.Type.GetType(tabCol.ClrDataType),
+                            ColumnName = tabCol.Name,
+                            DefaultValue = tReq.Target.Name
+                        };
+                        break;
+                }
+
+                if (newCol != null)
+                    tReq.ResultTable.Columns
+                        .Add(newCol); // Add any required system column to the initial TargetRequest results datatable
+            }
+
+            //
+            //  Bulk insert the datatable to the repository table
+            //
+            TargetConnectionSQL
+                RepConnSql = (TargetConnectionSQL) RepConn; // Cast the RepConn as reference to the SQL derived version
 
             SqlTransaction insTransaction = null;
             try
             {
-
-
-                if (TableExists(tDef.SchemaName, tDef.TableName))
-                    RepConn.DropTable("Import", importTableName);
-
-                //
-                //  Drop any existing temp import table and create the table we need.
-                //
-                //insTransaction = RepConn.BeginTransaction("Persist");
-                string importTableSql = CreateImportTable(RepConn,
-                    tReq,
-                    importFullTableName
-                //,insTransaction
-                );
-
                 //
                 //  Setup to perform the SqlBulkInsert into a temp table
                 //
-                using (SqlBulkCopy sqlBlk = new SqlBulkCopy((SqlConnection)RepConn.DbConn,
+                using (SqlBulkCopy sqlBlk = new SqlBulkCopy(RepConnSql.DbConn,
                     SqlBulkCopyOptions.TableLock,
-                    (SqlTransaction)(RepConn.TrnContext)))
+                    insTransaction))
                 {
-                    tReq.CurrentQueryText = string.Format("Bulk table insert: {0}", importFullTableName);
-                    sqlBlk.DestinationTableName = importFullTableName;
+                    tReq.CurrentQueryText = string.Format("Bulk table insert: {0}", tDef.FullTableName);
+                    sqlBlk.DestinationTableName = tDef.FullTableName;
                     sqlBlk.BulkCopyTimeout = 120; // Timeout in seconds for bulk insert
                     sqlBlk.BatchSize = 10000;
 
@@ -180,10 +224,7 @@ namespace CollectorCore
                 //
                 //  Prepare system value parameters
                 //
-                BuildMergeDataSqlBulk(tReq.ResultSignature, importFullTableName);
-
-                SqlParameter prm = null;
-                using (SqlCommand cmdSql = new SqlCommand(MergeDataSqlBulk, (SqlConnection)RepConn.DbConn))
+                using (SqlCommand cmdSql = new SqlCommand(MergeDataSqlBulk, (SqlConnection) RepConn.DbConn))
                 {
                     //  Now add the system columns
                     //
@@ -228,8 +269,6 @@ namespace CollectorCore
                     RepConn.CommitTransaction();
                 }
 
-                RepConn.DropTable("Import", importTableName);
-
             }
             catch (Exception ex)
             {
@@ -241,7 +280,7 @@ namespace CollectorCore
                 throw tReq.CaughtException; // Rethrow the exception
             }
 
-            //TODO: Commit transaction        }
+        //TODO: Commit transaction        
 
 
         public override void CreateTable(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry)
@@ -353,7 +392,8 @@ namespace CollectorCore
         }
 
 
-        public override void CreateIndex(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry, ConfigQueryIndex cqi)
+        public override void CreateIndex(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry,
+            ConfigQueryIndex cqi)
         {
             StringBuilder sbTrans = new StringBuilder(); // hold the full transaction text
             StringBuilder sbStmt = new StringBuilder(); // Hold the current statement
@@ -361,7 +401,8 @@ namespace CollectorCore
             try
             {
                 sbTrans.AppendLine("BEGIN TRANSACTION; "); // Begin the transaction;
-                foreach (ConfigQueryIndex cfi in (cnfQry.Indexes.OrderByDescending(ci => ((ci.IsPrimaryKey) ? 100 : 0) + ((ci.IsUnique) ? 10 : 0))))
+                foreach (ConfigQueryIndex cfi in (cnfQry.Indexes.OrderByDescending(ci =>
+                    ((ci.IsPrimaryKey) ? 100 : 0) + ((ci.IsUnique) ? 10 : 0))))
                 {
                     if (cfi.IsPrimaryKey)
                         sbStmt.AppendFormat("CREATE UNIQUE CLUSTERED INDEX [CI_");
@@ -403,9 +444,10 @@ namespace CollectorCore
                         ", ALLOW_ROW_LOCKS = ON" +
                         ", ALLOW_PAGE_LOCKS = ON) ON [PRIMARY] \n");
 
-                    sbTrans.Append(sbStmt);  // Append this statement with the mIN TRANSACION STREAM
+                    sbTrans.Append(sbStmt); // Append this statement with the mIN TRANSACION STREAM
                     sbStmt.Clear();
                 }
+
                 sbTrans.AppendLine("COMMIT TRANSACTION; ");
                 string CreateTableIndexSql = sbTrans.ToString();
 
