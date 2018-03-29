@@ -52,6 +52,10 @@ namespace CollectorCore
 
         public TableDef TDef = null;
 
+        //  Events
+        //
+        public event EventHandler<TableDefCompletionEventArgs> TableDefCompleted;
+
         //  Execution Properties
         //
         public TaskUnitState State { get; set; } // Current scheduling status of this task unit
@@ -197,6 +201,10 @@ namespace CollectorCore
                 }
 
             }
+
+            //  Perform any completion events
+            //
+
 
             //  Close any open TableDef at this point
             //

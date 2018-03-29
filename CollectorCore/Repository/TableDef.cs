@@ -38,6 +38,13 @@ namespace CollectorCore
         Global = 1 // Permanent - Visible to all sites
     }
 
+    //  Event Handling Event Args
+    //
+    public class TableDefCompletionEventArgs : EventArgs
+    {
+        public DateTime TimeReached { get; set; }
+    }
+
 
     /// <summary>
     /// 
@@ -165,12 +172,15 @@ namespace CollectorCore
         //
         public ConfigQuery CnfQuery { get; private set; } // 
 
-        public TableDef Parent = null;  // null or reference to parent TableDef of this staging table
+        public TableDef Staging = null;  // null or reference to Staging TableDef
         public TableDefPersistScope PersistType = TableDefPersistScope.Unknown;
         public TableDefStatus Status = TableDefStatus.Initialized; // start in Initialized state
 
-        public bool TableVerified { get; protected set; } // True if repository checked for table presence
-        public bool TableExists { get; protected set; }   // True if the repository contains this table
+        //public bool TableVerified { get; protected set; } // True if repository checked for table presence
+        public bool JustCreated { get; protected set; }   // True if the repository contains this table
+
+        public int WriteCount { get; protected set; }
+        
 
         public ResultSignature TableSig { get; private set; } // Data column signature of this table
 
@@ -191,6 +201,21 @@ namespace CollectorCore
                         .Index;
             return TableIndex(iIndex);
         }
+
+        //
+        //  Events
+        //
+        protected virtual void OnTableDefCompleted(TableDefCompletionEventArgs e)
+        {
+            EventHandler<TableDefCompletionEventArgs> handler = TableDefCompleted;
+            if (handler != null)
+            {
+                handler(this, e);
+            }
+        }
+
+      
+
 
 
         // =========================================================================================
@@ -241,23 +266,18 @@ namespace CollectorCore
             //  First check for an existing persisted table in the repository.  Return a reference to the table ResultSignature
             //  object if the table exists.  No table, return null and we will use the skeleton signature from the ConfigQuery.
             //
+            JustCreated = false;
             ResultSignature curSig = repository.TableExists(SchemaName, TableName);
-
-            if (curSig == null)
+            if (curSig != null)
             {
-                Status = TableDefStatus.NotPersisted;
-            }
-            else
-            {
-                ResultSignature newSig = repository.CompareSignatures(this, TableSig, curSig, true); // Compare the existing table signature with the new signature 
-                TableSig = newSig;  // Initialize the 
-                Status = TableDefStatus.Persisted;
+                TableSig = repository.CompareSignatures(this, TableSig, curSig, true); // Compare the existing table signature with the new signature 
             }
 
             //  Compare the current table signature with the skeleton signature and update the current table to reflect any additions
             //
             lock (TableLock)
             {
+                Status = (curSig == null) ? TableDefStatus.NotPersisted : TableDefStatus.Persisted;
                 Monitor.PulseAll(TableLock);  // Wake up anyone wating for this table      
             }
 
@@ -284,8 +304,15 @@ namespace CollectorCore
                     tReq.ResultSignature,
                     false); // Compare the existing table signature with the new signature 
                 TableSig = updSig; // The initial table signature is completed
-                repository.CreateTable(SchemaName, TableName, TableSig, CnfQuery); // Create/persist th destination table
-                Status = TableDefStatus.Persisted;
+                repository.CreateTable(SchemaName, TableName, TableSig, CnfQuery); // Create/persist the destination table
+
+                lock (TableLock)
+                {
+                    JustCreated = true;
+                    WriteCount = 0; // Clear the write count
+                    Status = TableDefStatus.Persisted;  // Mark the table as prepared
+                    Monitor.PulseAll(TableLock);    // Wake up all users
+                }
             }
 
             //
@@ -294,6 +321,13 @@ namespace CollectorCore
             TableSig = repository.CompareSignatures(this, TableSig, tReq.ResultSignature, true); // update the table and signature if needed
 
             repository.DataTableInsert(this, tReq); // Insert this data straigh into the destination table
+
+            lock(TableLock)
+            {
+                if (WriteCount == 0)
+                    tReq.RequestingTU.CompletionTasks += Close();
+                ++WriteCount;
+            }
 
             return true;
         }
@@ -513,8 +547,8 @@ namespace CollectorCore
             //
             SchemaName = schemaName;
             TableName = tableName;
-            TableVerified = false;   // Table existence has been checked 
-            TableExists = false;    // Table does exist
+            // TableVerified = false;   // Table existence has been checked 
+            JustCreated = false;    // Table doesn't exist
             PersistType = pType;
             CnfQuery = cnfQry;
         }
