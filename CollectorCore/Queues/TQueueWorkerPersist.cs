@@ -6,8 +6,9 @@ namespace CollectorCore
 
     public class TQueueWorkerPersist : TQueueWorkerBase, IDisposable
     {
-        protected RepDbControlBase RepControl = null;
-         
+
+        protected RepProviderBase Repository; 
+
         //  The TQueueWorkerPersist class will persist the DataTable that was created when the TargetRequest 
         //  query was processed against the Target.  The data will be persisted in a database table in the Repository.
         //
@@ -25,8 +26,8 @@ namespace CollectorCore
                     if (tReq.ResultSignature == null)
                         throw new ApplicationException("No result signatures for this TargetRequest");
 
-                    //
-                    //  Fetch the repository TableDef 
+                   
+
 
 
                 }
@@ -71,15 +72,18 @@ namespace CollectorCore
         //
         //  Constructor
         //
-        public TQueueWorkerPersist(MonitorControl mc, TQueueControllerBase tQueueCtl) : 
-            base(mc,tQueueCtl) { }
+        public TQueueWorkerPersist(MonitorControl mc, TQueueControllerBase tQueueCtl) :
+            base(mc, tQueueCtl)
+        {
+            Repository = RepProviderBase.LoadRepProvider(mc, mc.RepProvider.GetType(), _mc.RepTarget);  // Instantiate a repository object
+        }
 
         public void Dispose()
         {
-            if (RepControl != null)
+            if (Repository != null)  // Cleanup and dispose of the repository object
             {
-                RepControl.Dispose();
-                RepControl = null;
+                Repository.Dispose();
+                Repository = null;
             }
         }
     }

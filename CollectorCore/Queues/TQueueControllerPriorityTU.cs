@@ -73,9 +73,9 @@ namespace CollectorCore
                     _requestCount -= tReqList.Count;  // Decrement the total controller queued request count
             }
 
-            TQueuePriorityTU workTQueue = null;
+            TQueuePriority workTQueue = null;
             if (tReqList != null)
-                workTQueue = new TQueuePriorityTU(this, tReqList);
+                workTQueue = new TQueuePriority(this, tReqList);
             return workTQueue;
         }
 
@@ -102,13 +102,13 @@ namespace CollectorCore
         public void Dispose()
         {
             if (_targetQueue.Count > 0)
-                throw new ApplicationException("TQueueControllerFIFO queue not empty at Dispose");
+                throw new ApplicationException(string.Format("{0} queue not empty at Dispose", this.GetType().Name));
             _targetQueue = null;
         }
     }
 
 
-    public class TQueuePriorityTU : TQueueBase
+    public class TQueuePriority : TQueueBase
     {
         private ConcurrentQueue<TargetRequest>_workQueue = new ConcurrentQueue<TargetRequest>();
 
@@ -136,7 +136,7 @@ namespace CollectorCore
 
         //  Constructor
         //
-        public TQueuePriorityTU(TQueueControllerBase controller, ConcurrentQueue<TargetRequest> workQueue) : base(controller)
+        public TQueuePriority(TQueueControllerBase controller, ConcurrentQueue<TargetRequest> workQueue) : base(controller)
         {
             _workQueue = workQueue;  // Save the reference to our work queue
         }

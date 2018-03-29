@@ -17,9 +17,9 @@ namespace CollectorCore
         // Queue structures
         //
 
-        // List of queued TargetRequests by Target
-        private SortedList<int, SortedList<int, ConcurrentQueue<TargetRequest>>> _targetQueue = new SortedList<int, SortedList<int, ConcurrentQueue<TargetRequest>>>();
-
+        // List of queued TargetRequests by Task Seq
+        private SortedList<int, ConcurrentQueue<TargetRequest>> _taskTableQueue = new SortedList<int, ConcurrentQueue<TargetRequest>>();
+ 
 
         // ==================================================================================================
         //  
@@ -36,15 +36,12 @@ namespace CollectorCore
             lock (tqControllerLock)
             {
                 int runningSeq = tReq.RequestingTU.RunningSeq;  // Execution sequence value
-                int targetCode = tReq.Target.Code;  // Save the Target Code
 
                 //  Add the request to the target queue
                 //
-                if (!_targetQueue.ContainsKey(runningSeq))
-                    _targetQueue.Add(runningSeq, new SortedList<int, ConcurrentQueue<TargetRequest>>());
-                if (!_targetQueue[runningSeq].ContainsKey(targetCode))
-                    _targetQueue[runningSeq].Add(targetCode, new ConcurrentQueue<TargetRequest>());
-                _targetQueue[runningSeq][targetCode].Enqueue(tReq);
+                if (!_taskTableQueue.ContainsKey(runningSeq))
+                    _taskTableQueue.Add(runningSeq, new ConcurrentQueue<TargetRequest>());
+                _taskTableQueue[runningSeq].Enqueue(tReq);
 
                 ++_requestCount;  // Increment the total queued count
             }
@@ -64,18 +61,13 @@ namespace CollectorCore
             ConcurrentQueue<TargetRequest> tReqList = null;
             lock (tqControllerLock)
             {
-                if (_targetQueue.Count <= 0) return null;
-                tReqList = _targetQueue.ElementAt(0).Value.ElementAt(0).Value; // Get the next list of TargetRequests for the earliest Task
-                _targetQueue.ElementAt(0).Value.RemoveAt(0); // Remove the top-most queue from the Task sorted list
-                if (_targetQueue.ElementAt(0).Value.Count == 0) // Any more per target queues left in this Task?
-                    _targetQueue.RemoveAt(0); // No, Remove this Task entry
-                if (tReqList != null)
-                    _requestCount -= tReqList.Count;  // Decrement the total controller queued request count
+                if (_taskTableQueue.Count <= 0) return null;  // Return if nothing queued to persist
+                tReqList = _taskTableQueue.ElementAt(0).Value; // Get the next list of TargetRequests for the earliest Task
+                _taskTableQueue.RemoveAt(0); // No, Remove this Task entry
+                _requestCount -= tReqList.Count;  // Decrement the total controller queued request count
             }
 
-            TQueuePriorityTU workTQueue = null;
-            if (tReqList != null)
-                workTQueue = new TQueuePriorityTU(this, tReqList);
+            TQueuePriority workTQueue = new TQueuePriority(this, tReqList);  // Put the TargetRequest queue into a TQueuePriorityTable object
             return workTQueue;
         }
 
@@ -101,45 +93,45 @@ namespace CollectorCore
 
         public void Dispose()
         {
-            if (_targetQueue.Count > 0)
-                throw new ApplicationException("TQueueControllerFIFO queue not empty at Dispose");
-            _targetQueue = null;
+            if (_taskTableQueue.Count > 0)
+                throw new ApplicationException(string.Format("{0} queue not empty at Dispose", this.GetType().Name));
+            _taskTableQueue = null;
         }
     }
 
 
-    public class TQueuePriorityTable : TQueueBase
-    {
-        private ConcurrentQueue<TargetRequest>_workQueue = new ConcurrentQueue<TargetRequest>();
+    //public class TQueuePriorityTable : TQueueBase
+    //{
+    //    private ConcurrentQueue<TargetRequest>_workQueue = new ConcurrentQueue<TargetRequest>();
 
-        //  For the FIFO - Get queue count directly from the TQueueController
-        //
-        public override int RequestCount => _workQueue.Count;
+    //    //  For the FIFO - Get queue count directly from the TQueueController
+    //    //
+    //    public override int RequestCount => _workQueue.Count;
 
-        //
-        //  For the FIFO - Dequeue requests directly from the TQueueController
-        //
-        public override TargetRequest DequeueRequest()
-        {
-            TargetRequest tReq = null;
-            _workQueue.TryDequeue(out tReq);
-            return tReq; // In FIFO, the controller holds the only queue
-        }
+    //    //
+    //    //  For the FIFO - Dequeue requests directly from the TQueueController
+    //    //
+    //    public override TargetRequest DequeueRequest()
+    //    {
+    //        TargetRequest tReq = null;
+    //        _workQueue.TryDequeue(out tReq);
+    //        return tReq; // In FIFO, the controller holds the only queue
+    //    }
 
-        //  
-        //  For the FIFO - Enqueue the supplied TargetRequest to the Controller queue
-        //
-        public override void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
-        {
-            _workQueue.Enqueue(tReq); // Add this request to the queue
-        }
+    //    //  
+    //    //  For the FIFO - Enqueue the supplied TargetRequest to the Controller queue
+    //    //
+    //    public override void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
+    //    {
+    //        _workQueue.Enqueue(tReq); // Add this request to the queue
+    //    }
 
-        //  Constructor
-        //
-        public TQueuePriorityTable(TQueueControllerBase controller, ConcurrentQueue<TargetRequest> workQueue) : base(controller)
-        {
-            _workQueue = workQueue;  // Save the reference to our work queue
-        }
-    }
+    //    //  Constructor
+    //    //
+    //    public TQueuePriorityTable(TQueueControllerBase controller, ConcurrentQueue<TargetRequest> workQueue) : base(controller)
+    //    {
+    //        _workQueue = workQueue;  // Save the reference to our work queue
+    //    }
+    //}
 
 }

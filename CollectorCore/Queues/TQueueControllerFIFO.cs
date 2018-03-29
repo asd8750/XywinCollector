@@ -73,7 +73,7 @@ namespace CollectorCore
         public void Dispose()
         {
             if (!_requestQueue.IsEmpty)
-                throw new ApplicationException("TQueueControllerFIFO queue not empty at Dispose");
+                throw new ApplicationException(string.Format("{0} queue not empty at Dispose", this.GetType().Name));
             _requestQueue = null;
         }
     }

@@ -33,7 +33,5 @@ namespace CollectorCore.Sql
         //  Constructors
         //
         public TargetQuerySql(MonitorControl mc, ConfigQuery cnfQry) : base(mc, cnfQry) { }
-
-        public TargetQuerySql() : base() { }
     }
 }
