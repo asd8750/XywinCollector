@@ -175,7 +175,7 @@ namespace CollectorCore
         //  
         //  Enqueue the supplied TargetRequest to the proper TQueue for processing
         //
-        public virtual TargetRequest DequeueRequest()
+        public virtual TargetRequest DequeueRequest(bool peek = false)
         {
             throw new NotImplementedException();
         }

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -22,11 +23,27 @@ namespace CollectorCore
     }
 
 
-    //public class TaskUnitComparer : IComparer<TaskUnit>
-    //{
-    //    public int Compare(TaskUnit a, TaskUnit b)
-    //    { return a.Seq.CompareTo(b.Seq); }
-    //}
+    /// <summary>
+    /// This is a "generic" class to hold information to invoke a procedure at TaskUnit completion time
+    /// </summary>
+    public class TaskUnitCompletionTask
+    {
+        public Action<object> CompletionMethod;
+        public object ThisObject;
+        //public object Param1;
+
+        public void InvokeCompletionMethod()
+        {
+            CompletionMethod(ThisObject);
+        }
+
+        public TaskUnitCompletionTask(Action<object> cmplMethod, object thisObject)
+        {
+            ThisObject = thisObject;
+            //Param1 = param1;
+            CompletionMethod = cmplMethod;
+        }
+    }
 
 
     /// <summary>
@@ -54,7 +71,7 @@ namespace CollectorCore
 
         //  Events
         //
-        public event EventHandler<TableDefCompletionEventArgs> TableDefCompleted;
+        public ConcurrentStack<TaskUnitCompletionTask> TableDefCompletionTasks = new ConcurrentStack<TaskUnitCompletionTask>();
 
         //  Execution Properties
         //
@@ -69,6 +86,13 @@ namespace CollectorCore
 
         //  Methods
         //
+        public void AddCompletionTask(TaskUnitCompletionTask tCmpl)
+        {
+            TableDefCompletionTasks.Push(tCmpl);
+        }
+
+
+
         public void TaskUnitToQueue()
         {
             //  Make a note that the preceding TaskUnit has completed
@@ -204,13 +228,10 @@ namespace CollectorCore
 
             //  Perform any completion events
             //
-
-
-            //  Close any open TableDef at this point
-            //
-            if (TDef != null)
+            TaskUnitCompletionTask tuCmplTask = null;
+            while (TableDefCompletionTasks.TryPop(out tuCmplTask))
             {
-                TDef.Close();
+                tuCmplTask.InvokeCompletionMethod();   // Call completion tasks in reverse order
             }
 
             State = TaskUnitState.Completed;  // TaskUnit - DONE!

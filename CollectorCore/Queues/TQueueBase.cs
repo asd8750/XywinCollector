@@ -33,6 +33,7 @@ namespace CollectorCore
         //
         /// <summary>
         /// Return the number of objects on the queue
+        /// <param name="peek">True - Do not remove the top queue item - just return the item</param>
         /// </summary>
         public virtual int RequestCount
         { get { throw new NotImplementedException();} }
@@ -41,7 +42,7 @@ namespace CollectorCore
         /// Remove tne next TargetRequest from the queue and return it to the caller.
         /// </summary>
         /// <returns>Reerence to the TargetRquest from the queue</returns>
-        public virtual TargetRequest DequeueRequest()
+        public virtual TargetRequest DequeueRequest(bool peek = false)
         {
             throw new NotImplementedException();
         }

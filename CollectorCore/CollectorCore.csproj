@@ -70,6 +70,7 @@
     <Compile Include="Queues\TQueueControllerPriorityTU.cs" />
     <Compile Include="Queues\TQueueBase.cs" />
     <Compile Include="Control\TaskRequestPath.cs" />
+    <Compile Include="Queues\TQueuePriority.cs" />
     <Compile Include="Queues\TQueueWorkerBase.cs" />
     <Compile Include="Configuration\ConfigMonitor.cs" />
     <Compile Include="Configuration\ParseMonitorControl.cs" />

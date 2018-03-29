@@ -68,6 +68,8 @@ namespace CollectorCore
 
                         try
                         {
+                            PreTQueueProcess(CurrentTQueue);  // Make any preparations before startint the TQueue content processing
+
                             //  Process the all queued TargetRequest objects
                             //
                             lastReqStatus = TReqReturnStatus.Success; // Preload a success entry for the main loop
@@ -171,6 +173,10 @@ namespace CollectorCore
         //  Implementation specific methods  --  Override these methods as needed
         // ===============================================================================================================
         //
+
+        public virtual void PreTQueueProcess(TQueueBase tQueue)
+        { }
+
 
         /// <summary>
         /// Perform any actions needed to prepare the environment for processing this TargetRequest

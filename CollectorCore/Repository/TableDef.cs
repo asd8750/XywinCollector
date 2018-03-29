@@ -202,20 +202,7 @@ namespace CollectorCore
             return TableIndex(iIndex);
         }
 
-        //
-        //  Events
-        //
-        protected virtual void OnTableDefCompleted(TableDefCompletionEventArgs e)
-        {
-            EventHandler<TableDefCompletionEventArgs> handler = TableDefCompleted;
-            if (handler != null)
-            {
-                handler(this, e);
-            }
-        }
-
-      
-
+ 
 
 
         // =========================================================================================
@@ -306,12 +293,14 @@ namespace CollectorCore
                 TableSig = updSig; // The initial table signature is completed
                 repository.CreateTable(SchemaName, TableName, TableSig, CnfQuery); // Create/persist the destination table
 
+                tReq.RequestingTU.AddCompletionTask(new TaskUnitCompletionTask(CompletionTask, this));
+                JustCreated = true;
+                WriteCount = 0; // Clear the write count
+
                 lock (TableLock)
                 {
-                    JustCreated = true;
-                    WriteCount = 0; // Clear the write count
-                    Status = TableDefStatus.Persisted;  // Mark the table as prepared
-                    Monitor.PulseAll(TableLock);    // Wake up all users
+                    Status = TableDefStatus.Persisted; // Mark the table as prepared
+                    Monitor.PulseAll(TableLock); // Wake up all users
                 }
             }
 
@@ -324,8 +313,6 @@ namespace CollectorCore
 
             lock(TableLock)
             {
-                if (WriteCount == 0)
-                    tReq.RequestingTU.CompletionTasks += Close();
                 ++WriteCount;
             }
 
@@ -344,6 +331,14 @@ namespace CollectorCore
             return true;
         }
 
+
+        public void CompletionTask(object tDef)
+        {
+            if ((tDef as TableDef) == null)
+                throw new ApplicationException("TableDef Completion supplied non-TableDef parameter");
+            if (this != tDef)
+                throw new ApplicationException("TableDef Completion Task Type Mismatch");
+        }
 
         /// <summary>
         /// PreparePersistTable is invoked prior to the first persiste request.  The repository is checked for an existing table.
@@ -462,7 +457,7 @@ namespace CollectorCore
 
 
 
-            
+
         //private void PrepareNewTableDef(ConfigQuery cnfQry)
         //{
         //    //  Add the extra columns information from the query XML configuration object

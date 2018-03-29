@@ -30,12 +30,14 @@ namespace CollectorCore
         //  
         //  Dequeue an entry from the main queue
         //
-        public override TargetRequest DequeueRequest()
+        public override TargetRequest DequeueRequest(bool peek = false)
         {
             TargetRequest tReq = null;
-           // if (_requestQueue.Count > 0)            // Test for empty queue first
+            if (peek)
+                _requestQueue.TryPeek(out tReq); // Attempt to peek the next request
+            else
                 _requestQueue.TryDequeue(out tReq); // Attempt to dequeue the next request
-      
+
             return tReq;
         }
 
@@ -88,9 +90,9 @@ namespace CollectorCore
         //
         //  For the FIFO - Dequeue requests directly from the TQueueController
         //
-        public override TargetRequest DequeueRequest()
+        public override TargetRequest DequeueRequest(bool peek = false)
         {
-            return Controller.DequeueRequest(); // In FIFO, the controller holds the only queue
+            return Controller.DequeueRequest(peek); // In FIFO, the controller holds the only queue
         }
 
         //  

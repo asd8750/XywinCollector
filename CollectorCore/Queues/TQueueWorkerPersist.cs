@@ -7,11 +7,31 @@ namespace CollectorCore
     public class TQueueWorkerPersist : TQueueWorkerBase, IDisposable
     {
 
-        protected RepProviderBase Repository; 
+        protected RepProviderBase Repository;
+        protected TableDef PersistingTableDef = null;
+
 
         //  The TQueueWorkerPersist class will persist the DataTable that was created when the TargetRequest 
         //  query was processed against the Target.  The data will be persisted in a database table in the Repository.
         //
+
+
+        public override void PreTQueueProcess(TQueueBase tQueue)
+        {
+            TargetRequest tReq = tQueue.DequeueRequest(true); //  Get an earlier look at the first queue entry in the TQueue
+            if (tReq == null) return;  // Return if no items
+
+            PersistingTableDef = tReq.RequestingTU.TDef;  // Get the TableDef frorm the TaskUnit
+            PersistingTableDef.Open(Repository);   // Open the TableDef
+        }
+
+
+        public override TReqReturnStatus PreProcessTargetRequest(TargetRequest tReq)
+        {
+
+            return TReqReturnStatus.Success;
+        }
+
 
         public override TReqReturnStatus ProcessTargetRequest(TargetRequest tReq)
         {
@@ -25,10 +45,6 @@ namespace CollectorCore
                     //
                     if (tReq.ResultSignature == null)
                         throw new ApplicationException("No result signatures for this TargetRequest");
-
-                   
-
-
 
                 }
 
