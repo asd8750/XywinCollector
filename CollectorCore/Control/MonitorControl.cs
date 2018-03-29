@@ -104,7 +104,7 @@ namespace CollectorCore
         //  Query objects
         //
         //  List of query XML definitions
-        public Dictionary<string, ConfigQueryXmlDefinition> DefinedQueryDefs = 
+        public Dictionary<string, ConfigQueryXmlDefinition> DefinedQueryXmlDefs = 
             new Dictionary<string, ConfigQueryXmlDefinition>(StringComparer.CurrentCultureIgnoreCase); // List of Query definition files holding query source XML
 
         //  List of queries cross-referenced by definition file

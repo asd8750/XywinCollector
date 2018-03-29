@@ -180,9 +180,9 @@ namespace CollectorCore
 
                 //  The query contents of a full query XML definition file have been selected
                 //
-                else if (mc.DefinedQueryDefs.ContainsKey(qgName))
+                else if (mc.DefinedQueryXmlDefs.ContainsKey(qgName))
                 {
-                    mbrQrys = mc.DefinedQueryDefs[qgName].CnfQrys.Where(cq => Phases.Contains(cq.Phase)).ToList();
+                    mbrQrys = mc.DefinedQueryXmlDefs[qgName].CnfQrys.Where(cq => Phases.Contains(cq.Phase)).ToList();
                 }
 
                 //  Individually named single query

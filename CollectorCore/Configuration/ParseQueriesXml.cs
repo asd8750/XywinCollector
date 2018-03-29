@@ -16,7 +16,7 @@ namespace CollectorCore
         /// </summary>
         /// <param name="xQueries">Reference to the XElement holding the "queries" XML group element</param>
         /// <returns>List of ConfigQuery objects</returns>
-        public ConfigQueryXmlDefinition ParseQueryDefXml(string newName, string path, string defaultPath)
+        public ConfigQueryXmlDefinition ParseQueryXmlDef(string newName, string path, string defaultPath)
         {
             //
             //  Single statement macro functions

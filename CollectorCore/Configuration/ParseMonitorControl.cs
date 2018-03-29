@@ -435,7 +435,7 @@ namespace CollectorCore
                 //
 
                 //
-                //  =============== Q U E R Y D E F I N I T I O N S ===============================================================================
+                //  =============== Q U E R Y  X M L  D E F I N I T I O N S ===============================================================================
                 //
 
                 //  Parse external query definition XML files
@@ -445,10 +445,10 @@ namespace CollectorCore
                 if (xqDefs != null)
                 {
                     string qdDir = GetXmlAttr(xqDefs, "dir", "");
-                    _mc.DefinedQueryDefs =
+                    _mc.DefinedQueryXmlDefs =
                         xqDefs.Elements("queryDefinition")
 
-                              .Select((qdef, qidx) => ParseQueryDefXml(
+                              .Select((qdef, qidx) => ParseQueryXmlDef(
                                           GetXmlAttr(qdef, "name", ""),
                                           GetXmlAttr(qdef, "path", ""),
                                           qdDir))
@@ -497,8 +497,8 @@ namespace CollectorCore
                                                 )
                                                 .Where(
                                                     qry =>
-                                                        ((_mc.DefinedQueryDefs.ContainsKey(qry.QDef) &&
-                                                          _mc.DefinedQueryDefs[qry.QDef].ContainsKey(qry.Name)) || _mc.AddErrorMsg(
+                                                        ((_mc.DefinedQueryXmlDefs.ContainsKey(qry.QDef) &&
+                                                          _mc.DefinedQueryXmlDefs[qry.QDef].ContainsKey(qry.Name)) || _mc.AddErrorMsg(
                                                              string.Format(
                                                                  "Unknown query '{1}'[#{2}] in QueryGroup<{0}>",
                                                                  qry.QDef,
