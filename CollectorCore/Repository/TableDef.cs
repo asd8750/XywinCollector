@@ -40,10 +40,10 @@ namespace CollectorCore
 
     //  Event Handling Event Args
     //
-    public class TableDefCompletionEventArgs : EventArgs
-    {
-        public DateTime TimeReached { get; set; }
-    }
+    //public class TableDefCompletionEventArgs : EventArgs
+    //{
+    //    public DateTime TimeReached { get; set; }
+    //}
 
 
     /// <summary>
@@ -86,10 +86,10 @@ namespace CollectorCore
                     TableDef newTableDef =
                         (TableDef) Activator.CreateInstance(derivedType,
                             new object[]{
-                                tUnit.CnfQry,
                                 nameParts["SchemaName"], // schemaName,
                                 nameParts["TableName"], // tableName,
-                                pType
+                                pType,
+                                tUnit.CnfQry,
                                 //,tUnit
                             }); // Instantiate the QueryBase derived object
 
@@ -97,6 +97,15 @@ namespace CollectorCore
                     });
             return tDef;
         }
+
+
+        public static TableDef GetTableDef(string schemaName, string tableName)
+        {
+
+        }
+
+
+        //         public TableDef(ConfigQuery cnfQry, string schemaName, string tableName, TableDefPersistScope pType, TaskUnit tUnit = null)
 
 
         /// <summary>
@@ -161,7 +170,7 @@ namespace CollectorCore
         private object TableLock = new object(); // Object used just for locks
 
         //
-        //  Name and status
+        //  Names
         //
         public string TableName { get; private set; }
         public string SchemaName { get; private set; }
@@ -171,18 +180,18 @@ namespace CollectorCore
         //  Configuration 
         //
         public ConfigQuery CnfQuery { get; private set; } // 
-
         public TableDef Staging = null;  // null or reference to Staging TableDef
-        public TableDefPersistScope PersistType = TableDefPersistScope.Unknown;
+        public ResultSignature TableSig { get; private set; } // Data column signature of this table
+
+        //public TableDefPersistScope PersistType = TableDefPersistScope.Unknown;
+
+        //
+        //  TableDef Status
+        //
         public TableDefStatus Status = TableDefStatus.Initialized; // start in Initialized state
-
-        //public bool TableVerified { get; protected set; } // True if repository checked for table presence
         public bool JustCreated { get; protected set; }   // True if the repository contains this table
-
         public int WriteCount { get; protected set; }
         
-
-        public ResultSignature TableSig { get; private set; } // Data column signature of this table
 
 
         //
@@ -536,16 +545,16 @@ namespace CollectorCore
         //  Constructors
         //
 
-        public TableDef(ConfigQuery cnfQry, string schemaName, string tableName, TableDefPersistScope pType, TaskUnit tUnit = null)
+        public TableDef(string schemaName, string tableName, TableDefPersistScope pType, ConfigQuery cnfQry = null, TaskUnit tUnit = null)
         {
             //  Initialize the properties
             //
             SchemaName = schemaName;
             TableName = tableName;
-            // TableVerified = false;   // Table existence has been checked 
-            JustCreated = false;    // Table doesn't exist
-            PersistType = pType;
+ //           PersistType = pType;
             CnfQuery = cnfQry;
+
+            JustCreated = false;    // Table doesn't exist
         }
 
     }

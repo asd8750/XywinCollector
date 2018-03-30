@@ -67,7 +67,7 @@ namespace CollectorCore
 
         public ConfigQuery CnfQry { get; private set; } // Direct reference to the base query
 
-        public TableDef TDef = null;
+        public TableDef TblDef = null;
 
         //  Events
         //
@@ -130,9 +130,9 @@ namespace CollectorCore
                 };
                 TargetQueryBase curQry = TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
 
-                //  Create the TargetBase derived object that will received th results of our task queries
+                //  Create the TargetBase derived object that will received the results of our task queries
                 //
-                TDef = TableDef.GetTableDef(this);  // Get our TableDef reference for persisting
+                TblDef = TableDef.GetTableDef(this);  // Get our TableDef reference for persisting
 
                 //  Now pass the query to the collection of targets
                 //
@@ -146,8 +146,6 @@ namespace CollectorCore
                         {
                             Counts.CountNewTargets();
                             preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
-
-                            // public TextSubstitution(TaskUnit tUnit, string patternString, ConfigQueryXmlDefinition qDef, List<PreLoadValueCollectionItem> preLoadList)
 
                             using (TextSubstitution tsubQuery = new TextSubstitution(this, curQry.CnfQuery.QueryText, null, preLoadedValues))
                             {

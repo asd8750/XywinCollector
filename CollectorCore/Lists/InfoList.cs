@@ -92,6 +92,8 @@ namespace CollectorCore
     /// </summary>
     public class InfoListRepository : InfoList //, IDisposable
     {
+        public TableDef RepositoryTable = null;
+
         public string SchemaName { get; protected set; }
         public string TableName { get; protected set; }
         public readonly List<string> ColumnNames;
@@ -136,6 +138,9 @@ namespace CollectorCore
         {
             SchemaName = cnfIList.PathParts[1];
             TableName = cnfIList.PathParts[2];
+
+            RepositoryTable = TableDef.GetTableDef();
+
             Where = cnfIList.PathParts[4];
             ColumnNames = cnfIList.PathParts[3].Split(new char[]
             {
@@ -154,8 +159,7 @@ namespace CollectorCore
 
         public override DataTable FillValueCollection(RepDbControlBase connRep)
         {
-            List<PreLoadValueCollectionItem> valList = new List<PreLoadValueCollectionItem>();
-            valList.Add(new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = _mc.VcMonitorControl });
+            List<PreLoadValueCollectionItem> valList = new List<PreLoadValueCollectionItem>{ new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = _mc.VcMonitorControl } };
 
             using (TextSubstitution tsubQuery = new TextSubstitution(_mc, repQueryText, valList))
             {

@@ -2,10 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Xml;
 using System.Xml.Linq;
 using System.Xml.Serialization;
 
@@ -38,7 +34,7 @@ namespace CollectorCore
         public SerializableException(Exception originalException)
             : this()
         {
-            setValues(originalException);
+            SetValues(originalException);
         }
         #endregion
 
@@ -59,7 +55,7 @@ namespace CollectorCore
         #endregion
 
         #region Private Methods
-        private void setValues(Exception currentException)
+        private void SetValues(Exception currentException)
         {
             if (currentException != null )
             {
@@ -68,12 +64,12 @@ namespace CollectorCore
                 _Message = currentException.Message ?? string.Empty;
                 _Source = currentException.Source ?? string.Empty;
                 _StackTrace = currentException.StackTrace ?? string.Empty;
-                setData(currentException.Data);
+                SetData(currentException.Data);
                 _InnerException = (currentException.InnerException != null) ? new SerializableException(currentException.InnerException) : null;
             }
         }
 
-        private void setData(ICollection exceptionDataCollection)
+        private void SetData(ICollection exceptionDataCollection)
         {
             try
             {
@@ -84,7 +80,7 @@ namespace CollectorCore
             }
             catch (Exception ex)
             {
-                ;
+                throw new ApplicationException("SerializableException: ", ex);
             }
         }
         #endregion

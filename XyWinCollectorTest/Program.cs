@@ -31,8 +31,8 @@ namespace MonitorTest
         private static void Main(string[] args)
         {
             int paramNum = 0;
-            bool flgDiscover = false;
-            bool flgCollect = false;
+            //bool flgDiscover = false;
+            //bool flgCollect = false;
 
             string configFilePath = "";
             string strDefaultDir = Path.GetDirectoryName(Assembly.GetEntryAssembly().Location); // Default config dir is in the assembly folder
@@ -53,17 +53,17 @@ namespace MonitorTest
                         switch (argName)
                         {
                             case "-discover":
-                                flgDiscover = true; // Set the discover flag
+                                //flgDiscover = true; // Set the discover flag
                                 break;
 
                             case "-collect":
-                                flgCollect = true; // Set collect data flag
+                                //flgCollect = true; // Set collect data flag
                                 break;
 
                             case "-xmlDir":
                                 strDefaultDir = args[++idx];
                                 if (!Directory.Exists(strDefaultDir))
-                                    throw new ApplicationException(string.Format("Directory '{0}' does not exist"));
+                                    throw new ApplicationException(string.Format("Directory '{0}' does not exist", strDefaultDir));
                                 break;
 
                             default:

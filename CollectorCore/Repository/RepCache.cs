@@ -190,7 +190,7 @@ namespace CollectorCore
             SerializableException srlEx = (exceptionToSerialize != null)
                 ? new SerializableException(exceptionToSerialize)
                 : null;
-            return srlEx != null ? srlEx.SerializedXML : null;
+            return srlEx?.SerializedXML;
         }
 
 
@@ -362,7 +362,6 @@ namespace CollectorCore
         // ----- Inventory_Targets -------
         public static void LoadAllInventoryTargets()
         {
-            List<Inventory_Target> trgtList = null;
             lock (ccLock)
             {
                 CacheInventoryTargets = _rdCtx.Inventory_Targets.Where(iv => (iv.Status <= 1)).Select(it => it).ToList();

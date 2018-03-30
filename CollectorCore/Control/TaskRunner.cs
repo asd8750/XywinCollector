@@ -157,8 +157,7 @@ namespace CollectorCore
                 {
                     if (WorkThread != null)
                         throw new ApplicationException("Workthread property must be null");
-                    WorkThread = new Thread(TaskRunnerRunLoop);
-                    WorkThread.IsBackground = true;
+                    WorkThread = new Thread(TaskRunnerRunLoop){ IsBackground = true };
                     TDef.ActiveTasks.AddOrUpdate(Seq, this, (key, oldValue) => oldValue);
                     WorkThread.Start();
                 }
@@ -333,6 +332,7 @@ namespace CollectorCore
                         //  List any table Names
                         //
                         TDef.TaskUnit2TableName.Add(tuTdq.CnfQry.Name,TableDef.TableNameParts(tuTdq)["FullTableName"]);
+                        b2 = 1;
                     }
                 }
             }

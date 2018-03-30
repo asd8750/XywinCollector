@@ -70,8 +70,6 @@ namespace CollectorCore
         //
         public TaskRequestPath(string name, bool isDefaultPath, int defOrder, List<TQueueControllerBase> tqSteps)
         {
-            bool hasDefaultPath = false;
-
             Name = name;
             IsDefaultPath = isDefaultPath;
             DefOrder = defOrder;

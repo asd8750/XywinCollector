@@ -255,7 +255,7 @@ namespace CollectorCore
         public RepProviderBase(TargetBase repTarget)
         {
             RepTarget = repTarget;
-            RepConn = RepTarget.CreateTargetConnection(); // Get a connection to the rpository
+            RepConn = RepTarget.CreateTargetConnection(); // Get a connection to the repository
         }
 
         #region IDisposable Support
