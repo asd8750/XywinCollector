@@ -21,7 +21,7 @@ namespace CollectorCore
             TargetRequest tReq = tQueue.DequeueRequest(true); //  Get an earlier look at the first queue entry in the TQueue
             if (tReq == null) return;  // Return if no items
 
-            PersistingTableDef = tReq.RequestingTU.TblDef;  // Get the TableDef frorm the TaskUnit
+            PersistingTableDef = tReq.RequestingTU.RepTableDef;  // Get the TableDef frorm the TaskUnit
             PersistingTableDef.Open(Repository);   // Open the TableDef
         }
 

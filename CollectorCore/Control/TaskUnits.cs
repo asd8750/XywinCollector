@@ -116,15 +116,16 @@ namespace CollectorCore
                     throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Queued state");
                 State = TaskUnitState.Running;
 
-                RunningSeq =  NextRunningSeq++; // Assign the execuion seq number used for queue ordering
+                RunningSeq = NextRunningSeq++; // Assign the execuion seq number used for queue ordering
             }
+
             Interlocked.Increment(ref TRun.ActiveTUCount); // Increment active count
 
             if (TDStep != null)
             {
                 //  Setup the initial data collections needed by TextSubstitution
                 //
-                List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>() {
+                List<PreLoadValueCollectionItem> preLoadedValues = new List<PreLoadValueCollectionItem>(){
                     new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = TRun.MC.VcMonitorControl },
                     // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
                 };
@@ -137,11 +138,11 @@ namespace CollectorCore
                     foreach (List<DvrGroupRow> trgtGrpRows in trgtList.ByGroup(trgtList.ColumnNames.GetRange(0, 1).ToList())) // TODO: add InfoList
                     {
                         string targetName = (string) trgtGrpRows[0][0]; // The first column of the first row has the target name
-                        TargetBase curTrgt = curQry.GetTarget(targetName);  // Request the Target object
+                        TargetBase curTrgt = curQry.GetTarget(targetName); // Request the Target object
                         if (curTrgt != null)
                         {
                             Counts.CountNewTargets();
-                            preLoadedValues.Add(new PreLoadValueCollectionItem() { Name = "[Target]", RowList = trgtGrpRows });
+                            preLoadedValues.Add(new PreLoadValueCollectionItem(){ Name = "[Target]", RowList = trgtGrpRows });
 
                             using (TextSubstitution tsubQuery = new TextSubstitution(this, curQry.CnfQuery.QueryText, null, preLoadedValues))
                             {
@@ -154,14 +155,15 @@ namespace CollectorCore
                             }
 
                             preLoadedValues.RemoveAt(preLoadedValues.Count - 1); // Remove the last entry "[Target]"
-                            
+
                         }
                     }
                 }
 
             }
+
             Counts.Close(); // Close - No more requests can be submitted
-            State = TaskUnitState.Draining;  // Set to Draining state - Only existing queued work needs to complete at this point
+            State = TaskUnitState.Draining; // Set to Draining state - Only existing queued work needs to complete at this point
 
             TaskUnitRequestCompleted(); // Perform initial check for all work completed, especially if no TDStep defined
         }
@@ -191,7 +193,7 @@ namespace CollectorCore
         {
             if (State != TaskUnitState.Stopping)
                 throw new ApplicationException("TaskUnit:TaskUnitExecute - Not in Stopping state");
-            State = TaskUnitState.Final;  // 
+            State = TaskUnitState.Final; // 
 
             //  Record this tasks results
             //
@@ -225,10 +227,10 @@ namespace CollectorCore
             TaskUnitCompletionTask tuCmplTask = null;
             while (TableDefCompletionTasks.TryPop(out tuCmplTask))
             {
-                tuCmplTask.InvokeCompletionMethod();   // Call completion tasks in reverse order
+                tuCmplTask.InvokeCompletionMethod(); // Call completion tasks in reverse order
             }
 
-            State = TaskUnitState.Completed;  // TaskUnit - DONE!
+            State = TaskUnitState.Completed; // TaskUnit - DONE!
 
         }
 
@@ -247,14 +249,15 @@ namespace CollectorCore
             Counts = new TUCounters();
             RunningSeq = 0; // Set non-zero when it is selected for processing
 
-            RepTableDef = TableDef.GetTableDef(this);  // Get the repository TableDef associated with this TaskUnit
 
             if (tdStep != null)
             {
+                RepTableDef = TableDef.GetTableDef(this); // Get the repository TableDef associated with this TaskUnit
                 foreach (KeyValuePair<int, TaskDefinitionStep> kvp in tdStep.PreQuelTDQ)
                 {
                     PrecedingGates.Add(kvp.Key, null);
                 }
+
                 foreach (KeyValuePair<int, TaskDefinitionStep> kvp in tdStep.SequelTDQ)
                 {
                     SucceedingGates.Add(kvp.Key, null);

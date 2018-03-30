@@ -140,8 +140,8 @@ namespace CollectorCore.Sql
 
         //  Constructor 
         //
-        public TableDefSql(ConfigQuery cnfQry, string schemaName, string tableName, TableDefPersistScope pType, TaskUnit tUnit)
-            : base(cnfQry, schemaName, tableName, pType, tUnit)
+        public TableDefSql(string schemaName, string tableName, ConfigQuery cnfQry)
+            : base(schemaName, tableName, cnfQry)
         { }
     }
 }

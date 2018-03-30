@@ -98,7 +98,10 @@ namespace CollectorCore
         {
             RequestingTU = tskU;
             Target = target;
+
             QSrcText = qrySrcStr;
+            CurrentQueryText = qrySrcStr;
+
             TimeStart = DateTime.Now; // Start the timer when the object is created
             CaptureTime = (DateTime) (captureTime ?? DateTime.Now);  //TODO: Fix starttime
         }

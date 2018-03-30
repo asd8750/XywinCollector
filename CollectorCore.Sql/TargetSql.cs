@@ -169,11 +169,27 @@ namespace CollectorCore.Sql
         public TargetSql(MonitorControl mc, string targetName, int targetTypeCode, Dictionary<string, string> extraProps, object invObj)
             : base(mc, targetName, targetTypeCode, extraProps, invObj)
         {
+            if (extraProps == null) extraProps = new Dictionary<string, string>();
+
             //  Check for Persisted Properties
             //
-            ConnectionTimeout = (PersistedProperties.ContainsKey("ConnectionTimeout")) ? int.Parse(PersistedProperties["ConnectionTimeout"]) : mc.MConfig.SqlCommandTimeout;
-            PortNumber = (PersistedProperties.ContainsKey("Port")) ? int.Parse(PersistedProperties["Port"]) : 0; // Surface any persisted port number
-            InitialDB = (PersistedProperties.ContainsKey("DB")) ? PersistedProperties["DB"] : "master";
+            ConnectionTimeout = (PersistedProperties.ContainsKey("ConnectionTimeout"))
+                ? int.Parse(PersistedProperties["ConnectionTimeout"])
+                : (extraProps.ContainsKey("ConnectionTimeout")
+                    ? int.Parse(extraProps["ConnectionTimeout"])
+                    : mc.MConfig.SqlCommandTimeout);
+
+            PortNumber = (PersistedProperties.ContainsKey("Port"))
+                ? int.Parse(PersistedProperties["Port"])
+                : (extraProps.ContainsKey("Port")
+                    ? int.Parse(extraProps["Port"])
+                    : 0); // Surface any persisted port number
+
+            InitialDB = (PersistedProperties.ContainsKey("DB")) 
+                ? PersistedProperties["DB"]
+                : (extraProps.ContainsKey("DB")
+                    ? extraProps["DB"]
+                    : "master");
         }
     }
 
@@ -256,8 +272,8 @@ namespace CollectorCore.Sql
             {
                 try
                 {
-                    cmdDB.CommandTimeout = tReq.RequestingTU.TRun.MC.MConfig.SqlCommandTimeout;  // Set the query timeout period
-                    tReq.CurrentQueryText = cmdDB.CommandText;
+                    cmdDB.CommandTimeout = Target.MC.MConfig.SqlCommandTimeout;  // Set the query timeout period
+                    cmdDB.CommandText = tReq.CurrentQueryText;
                     using (SqlDataReader drDB = cmdDB.ExecuteReader())
                     {
                         var dt = new DataTable("Table");
@@ -277,7 +293,7 @@ namespace CollectorCore.Sql
 
                     return TReqReturnStatus.Success; // Return a good status
                 }
-                catch (Exception ex)
+                 catch (Exception ex)
                 {
                     tReq.WasSuccessful = false;
                     tReq.CaughtException = new ApplicationException(string.Format("TargetSql: {0} - {1}", myTarget.Name, tReq.QSrcText), ex);

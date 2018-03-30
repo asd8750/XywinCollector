@@ -49,8 +49,9 @@ namespace CollectorCore
         public RepDbControlBase MCDbConn { get; set; }
 
         public TargetBase RepTarget = null; // Reference to the repository target
+        public Type RepTargetType = null; // The Type of the repository Target object
         public RepProviderBase RepProvider = null; // Reference to the Repository
-
+        public Type RepProviderType = null; // The Type of the Repository provider object
 
         //  Value Collections
         //

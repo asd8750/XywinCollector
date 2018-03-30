@@ -138,9 +138,17 @@ namespace CollectorCore
                 //
                 DefInfoList = InfoList.CreateInfoList(MC, TDef.Name, TDef.InfoListName);
 
-                lock (MC.MCDbConn.RepDbLock)
+                //lock (MC.MCDbConn.RepDbLock)
+                //{
+                //    DefInfoList.FillValueCollection(MC.MCDbConn);
+                //}
+
+                //lock (null)
                 {
-                    DefInfoList.FillValueCollection(MC.MCDbConn);
+                    using (RepProviderBase repConn = RepProviderBase.LoadRepProvider(MC))
+                    {
+                        DefInfoList.FillValueCollection(repConn);
+                    }
                 }
 
                 //  All preparations are done, fire off the TaskRunner

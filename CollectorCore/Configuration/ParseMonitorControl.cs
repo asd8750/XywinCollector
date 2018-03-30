@@ -207,18 +207,22 @@ namespace CollectorCore
 
                 //  Load the repository provider object
                 //
-                Type repTargetType = _mc.ModMgr.GetDerivedClassType("TargetBase", _mc.MConfig.RepoSettings.ProviderName);
-                if (repTargetType == null)
+                _mc.RepTargetType = _mc.ModMgr.GetDerivedClassType("TargetBase", _mc.MConfig.RepoSettings.ProviderName);
+                if (_mc.RepTargetType == null)
                     throw new ApplicationException(
                         string.Format("Unknown TargetBase type -> {0}", _mc.MConfig.RepoSettings.ProviderName));
 
-                Type repProviderType = _mc.ModMgr.GetDerivedClassType("RepProviderBase", _mc.MConfig.RepoSettings.ProviderName);
-                if (repProviderType == null)
+                _mc.RepProviderType = _mc.ModMgr.GetDerivedClassType("RepProviderBase", _mc.MConfig.RepoSettings.ProviderName);
+                if (_mc.RepProviderType == null)
                     throw new ApplicationException(
                         string.Format("Unknown RepProviderBase type -> {0}", _mc.MConfig.RepoSettings.ProviderName));
 
-                _mc.RepTarget = TargetBase.GetTarget(_mc, repTargetType, _mc.MConfig.RepoSettings.InstanceName);
-                _mc.RepProvider = RepProviderBase.LoadRepProvider(_mc, repProviderType, _mc.RepTarget);
+                _mc.RepTarget = TargetBase.GetTarget(_mc, 
+                    _mc.RepTargetType, 
+                    _mc.MConfig.RepoSettings.InstanceName, 
+                    new Dictionary<string, string>(){{"DB", _mc.MConfig.RepoSettings.DatabaseName } }
+                    );
+                _mc.RepProvider = RepProviderBase.LoadRepProvider(_mc, _mc.RepProviderType, _mc.RepTarget);
 
               
                 //

@@ -131,35 +131,31 @@ namespace CollectorCore
                     ex);
 
                 Inventory_Target iTrgt = GetInventoryTarget(trgt.Code);
-                if (iTrgt == null)
-                    throw new ApplicationException("Cannot find Inventory.Targets");
-
-                //List<Inventory_Target> tList = LoadInventoryTargets(trgt.Name,
-                //    trgt.TypeCode);
-                //if (tList.Count == 1)
-                //{
-                //    Inventory_Target iTrgt = tList[0];
-
-                if (openFailures == 0)
+                if (iTrgt != null)
                 {
-                    iTrgt.DateLastConnected = DateTime.Now;
-                    iTrgt.FailCount = 0;
-                    if ((iTrgt.DateLastFailure != null) && ((DateTime.Now - iTrgt.DateLastFailure).TotalDays > 15))
+                    //throw new ApplicationException("Cannot find Inventory.Targets");
+
+                    if (openFailures == 0)
                     {
-                        //iTrgt.LastException = null;
+                        iTrgt.DateLastConnected = DateTime.Now;
+                        iTrgt.FailCount = 0;
+                        if ((iTrgt.DateLastFailure != null) && ((DateTime.Now - iTrgt.DateLastFailure).TotalDays > 15))
+                        {
+                            //iTrgt.LastException = null;
+                        }
                     }
-                }
-                else
-                {
-                    iTrgt.DateLastFailure = DateTime.Now;
-                    iTrgt.FailCount += 1;
-                    if (ex != null)
+                    else
                     {
-                        //TODO: SerializableException srlEx = new SerializableException(ex);
-                        //TODO: iTrgt.LastException = srlEx.SerializedXML;
+                        iTrgt.DateLastFailure = DateTime.Now;
+                        iTrgt.FailCount += 1;
+                        if (ex != null)
+                        {
+                            //TODO: SerializableException srlEx = new SerializableException(ex);
+                            //TODO: iTrgt.LastException = srlEx.SerializedXML;
+                        }
                     }
-                }
-                // }
+                    
+                }        
 
                 return trgtOpen;
             }

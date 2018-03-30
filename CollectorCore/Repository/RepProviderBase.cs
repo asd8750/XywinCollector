@@ -35,6 +35,12 @@ namespace CollectorCore
         //  Static Methods
         //
         // =========================================================================================
+        public static RepProviderBase LoadRepProvider(MonitorControl mc)
+        {
+            RepProviderBase repObj = LoadRepProvider(mc, mc.RepProviderType, mc.RepTarget);
+            return repObj;
+        }
+
         public static RepProviderBase LoadRepProvider(MonitorControl mc, Type providerType, TargetBase repTarget)
         {
             //  Now instantiate the repository object
@@ -45,8 +51,6 @@ namespace CollectorCore
 
             return newRepProvider;
         }
-
-
 
         // =========================================================================================
         //
@@ -206,7 +210,7 @@ namespace CollectorCore
         //  Method for Submitting Queries to the Repository
         //
         // =============================================================================================================
-        protected virtual object ExecuteScalarQuery(string sqlCntCmd)
+        public virtual object ExecuteScalarQuery(string sqlCntCmd)
         {
             object scObj = null; // resultant object
             RepQuery results = SubmitSqlToRepository(sqlCntCmd);
@@ -221,7 +225,7 @@ namespace CollectorCore
         }
 
 
-        protected virtual RepQuery SubmitSqlToRepository(string sqlCmd)
+        public virtual RepQuery SubmitSqlToRepository(string sqlCmd)
         {
             RepQuery results = new RepQuery(sqlCmd);
             if (!RepConn.IsOpen) RepConn.Open(); // Make sure the repository connection is open

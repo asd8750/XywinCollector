@@ -540,7 +540,7 @@ namespace CollectorCore
         //
         //  Constructors
         //
-        public TableDef(string schemaName, string tableName, TableDefPersistScope pType, ConfigQuery cnfQry = null)
+        public TableDef(string schemaName, string tableName, ConfigQuery cnfQry = null)
         {
             //  Initialize the properties
             //

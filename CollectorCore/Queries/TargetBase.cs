@@ -39,6 +39,8 @@ namespace CollectorCore
         public int TypeCode = 0; // Type code for the specific 
         public int MaxOpenAttempts { get; private set; } // Max number of open attempts
 
+        public MonitorControl MC = null;
+
         public Dictionary<string, string> PersistedProperties = new Dictionary<string, string>(); // Persisted target properties -- format per inherited class
 
         //  Global target state information
@@ -167,6 +169,7 @@ namespace CollectorCore
         // ==========================================================================================================
         protected TargetBase(MonitorControl mc, string targetName, int targetTypeCode, Dictionary<string, string> extraProps, object invObj)
         {
+            MC = mc;
             Name = targetName;  // Save the target full name
             TypeCode = targetTypeCode;
 

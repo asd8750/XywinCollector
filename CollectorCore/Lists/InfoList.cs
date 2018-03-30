@@ -62,7 +62,7 @@ namespace CollectorCore
         //
         //  Fill the InfoList with data from InfoList path
         //
-        public virtual DataTable FillValueCollection(RepDbControlBase connRep)
+        public virtual DataTable FillValueCollection(RepProviderBase connRep)
         {
             throw new ApplicationException("Base method FillValueCollection not implemented");
         }
@@ -101,16 +101,15 @@ namespace CollectorCore
 
         protected string repQueryText;
 
-        public override DataTable FillValueCollection(RepDbControlBase connRep)
+        public override DataTable FillValueCollection(RepProviderBase connRep)
         {
-            repQueryText = string.Format("SELECT [{0}] \n   FROM [{1}] \n  {2}",
+            repQueryText = string.Format("SELECT [{0}] \n  FROM {1} \n  {2}",
                 string.Join("],[", ColumnNames),
                 RepositoryTable.FullTableName,
                 (string.IsNullOrEmpty(Where)) ? "" : string.Format(" WHERE {0}", Where));
 
-            ValueCollection = 
-                
-                connRep.SubmitTableQuery(repQueryText)[0].QueryTable;
+            RepQuery repResults = connRep.SubmitSqlToRepository(repQueryText);
+            ValueCollection = repResults.ResultTable;
             return ValueCollection;
         }
 
@@ -158,13 +157,13 @@ namespace CollectorCore
     {
         protected string repQueryText;
 
-        public override DataTable FillValueCollection(RepDbControlBase connRep)
+        public override DataTable FillValueCollection(RepProviderBase connRep)
         {
             List<PreLoadValueCollectionItem> valList = new List<PreLoadValueCollectionItem>{ new PreLoadValueCollectionItem(){ Name = "[MC]", RowList = _mc.VcMonitorControl } };
 
             using (TextSubstitution tsubQuery = new TextSubstitution(_mc, repQueryText, valList))
             {
-                tsubQuery.Generate(qryStr => { ValueCollection = connRep.SubmitTableQuery(qryStr)[0].QueryTable; });
+                tsubQuery.Generate(qryStr => { ValueCollection = connRep.SubmitSqlToRepository(qryStr).ResultTable; });
             }
 
             return ValueCollection;
