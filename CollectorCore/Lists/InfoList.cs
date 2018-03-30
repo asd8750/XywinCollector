@@ -103,13 +103,14 @@ namespace CollectorCore
 
         public override DataTable FillValueCollection(RepDbControlBase connRep)
         {
-            repQueryText = string.Format("SELECT [{0}] \n   FROM [{1}].[{2}] \n  {3}",
+            repQueryText = string.Format("SELECT [{0}] \n   FROM [{1}] \n  {2}",
                 string.Join("],[", ColumnNames),
-                GetSchemaName(SchemaName),
-                TableName,
+                RepositoryTable.FullTableName,
                 (string.IsNullOrEmpty(Where)) ? "" : string.Format(" WHERE {0}", Where));
 
-            ValueCollection = connRep.SubmitTableQuery(repQueryText)[0].QueryTable;
+            ValueCollection = 
+                
+                connRep.SubmitTableQuery(repQueryText)[0].QueryTable;
             return ValueCollection;
         }
 
@@ -139,7 +140,7 @@ namespace CollectorCore
             SchemaName = cnfIList.PathParts[1];
             TableName = cnfIList.PathParts[2];
 
-            RepositoryTable = TableDef.GetTableDef();
+            RepositoryTable = TableDef.GetTableDef(mc, SchemaName, TableName);
 
             Where = cnfIList.PathParts[4];
             ColumnNames = cnfIList.PathParts[3].Split(new char[]

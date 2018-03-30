@@ -282,8 +282,9 @@ namespace CollectorCore
                 IEnumerable<IGrouping<int, TaskDefinitionStep>> grpTdqByOrder =
                     TDef.PhaseTaskStepList[curPhase].Values
                         .GroupBy(tdq => tdq.TCnfQuery.Order); // Group phase TDQ by ORDER
-                foreach (IGrouping<int, TaskDefinitionStep> kvPOrdTqd in grpTdqByOrder.OrderBy(pq => pq.Key)
-                ) // Loop through each ORDER value
+
+                // Loop through each ORDER value
+                foreach (IGrouping<int, TaskDefinitionStep> kvPOrdTqd in grpTdqByOrder.OrderBy(pq => pq.Key))          
                 {
                     void SetTaskLinks(int preTask, int pstTask)
                     {
@@ -331,8 +332,7 @@ namespace CollectorCore
 
                         //  List any table Names
                         //
-                        TDef.TaskUnit2TableName.Add(tuTdq.CnfQry.Name,TableDef.TableNameParts(tuTdq)["FullTableName"]);
-                        b2 = 1;
+                        TDef.TaskUnit2TableName.Add(tuTdq.CnfQry.Name, tuTdq.RepTableDef.FullTableName);
                     }
                 }
             }

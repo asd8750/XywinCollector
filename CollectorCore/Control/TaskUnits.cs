@@ -67,7 +67,7 @@ namespace CollectorCore
 
         public ConfigQuery CnfQry { get; private set; } // Direct reference to the base query
 
-        public TableDef TblDef = null;
+        public TableDef RepTableDef = null;
 
         //  Events
         //
@@ -129,10 +129,6 @@ namespace CollectorCore
                     // new PreLoadValueCollectionItem(){Name="[Task]", RowList=curTU.VcTask},
                 };
                 TargetQueryBase curQry = TDStep.TargetQuery; // Get the TskQueryBase derived object associated with this step
-
-                //  Create the TargetBase derived object that will received the results of our task queries
-                //
-                TblDef = TableDef.GetTableDef(this);  // Get our TableDef reference for persisting
 
                 //  Now pass the query to the collection of targets
                 //
@@ -250,6 +246,8 @@ namespace CollectorCore
             State = TaskUnitState.Pending;
             Counts = new TUCounters();
             RunningSeq = 0; // Set non-zero when it is selected for processing
+
+            RepTableDef = TableDef.GetTableDef(this);  // Get the repository TableDef associated with this TaskUnit
 
             if (tdStep != null)
             {
