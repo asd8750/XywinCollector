@@ -68,7 +68,7 @@ namespace CollectorCore
 
                         try
                         {
-                            PreTQueueProcess(CurrentTQueue);  // Make any preparations before startint the TQueue content processing
+                            PreprocessTQueue(CurrentTQueue);  // Make any preparations before startint the TQueue content processing
 
                             //  Process the all queued TargetRequest objects
                             //
@@ -174,7 +174,7 @@ namespace CollectorCore
         // ===============================================================================================================
         //
 
-        public virtual void PreTQueueProcess(TQueueBase tQueue)
+        public virtual void PreprocessTQueue(TQueueBase tQueue)
         { }
 
 

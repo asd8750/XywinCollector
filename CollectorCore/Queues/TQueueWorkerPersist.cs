@@ -16,7 +16,7 @@ namespace CollectorCore
         //
 
 
-        public override void PreTQueueProcess(TQueueBase tQueue)
+        public override void PreprocessTQueue(TQueueBase tQueue)
         {
             TargetRequest tReq = tQueue.DequeueRequest(true); //  Get an earlier look at the first queue entry in the TQueue
             if (tReq == null) return;  // Return if no items
@@ -28,7 +28,6 @@ namespace CollectorCore
 
         public override TReqReturnStatus PreProcessTargetRequest(TargetRequest tReq)
         {
-
             return TReqReturnStatus.Success;
         }
 
