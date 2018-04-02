@@ -146,15 +146,18 @@ namespace CollectorCore
             //  
             //  Add any system columns and the associated initial value
             //
-            foreach (ResultSignatureCol tabCol in tDef.TableSig.Columns.Where(p => p.Ordinal < 0)) // Check destination table for system columns
+            foreach (ResultSignatureCol tabCol in tDef.TableSig.Columns.Where(p => p.Ordinal < 0)
+            ) // Check destination table for system columns
             {
-                if (!tReq.ResultTable.Columns.Contains(tabCol.Name)) // Does the TargetRequest result table contain this column?
+                if (!tReq.ResultTable.Columns.Contains(tabCol.Name)
+                ) // Does the TargetRequest result table contain this column?
                 {
                     DataColumn newCol = null;
                     switch (tabCol.Label.ToLower()) // The TargetResult datatable lacks this column, add it
                     {
                         case "#timenow":
-                            newCol = new DataColumn(){
+                            newCol = new DataColumn()
+                            {
                                 DataType = Type.GetType(tabCol.ClrDataType),
                                 ColumnName = tabCol.Name,
                                 DefaultValue = DateTime.UtcNow
@@ -162,7 +165,8 @@ namespace CollectorCore
                             break;
 
                         case "#capturedatetime":
-                            newCol = new DataColumn(){
+                            newCol = new DataColumn()
+                            {
                                 DataType = Type.GetType(tabCol.ClrDataType),
                                 ColumnName = tabCol.Name,
                                 DefaultValue = tReq.CaptureTime
@@ -170,7 +174,8 @@ namespace CollectorCore
                             break;
 
                         case "#targetcode":
-                            newCol = new DataColumn(){
+                            newCol = new DataColumn()
+                            {
                                 DataType = Type.GetType(tabCol.ClrDataType),
                                 ColumnName = tabCol.Name,
                                 DefaultValue = tReq.Target.Code
@@ -178,7 +183,8 @@ namespace CollectorCore
                             break;
 
                         case "#targetname":
-                            newCol = new DataColumn(){
+                            newCol = new DataColumn()
+                            {
                                 DataType = Type.GetType(tabCol.ClrDataType),
                                 ColumnName = tabCol.Name,
                                 DefaultValue = tReq.Target.Name
@@ -220,14 +226,14 @@ namespace CollectorCore
                     tReq.CurrentQueryText = "";
                 }
 
-                if (insTransaction != null)  // Success -- Commit
+                if (insTransaction != null) // Success -- Commit
                     insTransaction.Commit();
             }
             catch (Exception ex)
             {
                 tReq.CaughtException = new ApplicationException("RepProviderSql: BulkInsert failed", ex);
                 if (insTransaction != null)
-                    insTransaction.Rollback();  // Failure -- Rollback
+                    insTransaction.Rollback(); // Failure -- Rollback
                 throw tReq.CaughtException; // Rethrow the exception
             }
         }
@@ -408,6 +414,144 @@ namespace CollectorCore
                 throw new ApplicationException("CreateTableSQL error", ex);
             }
         }
+
+
+
+        private void MergeTables(TableDef srcTable, TableDef DstTable)
+        {
+            StringBuilder sbCmd = new StringBuilder();
+            bool needComma = false;
+
+            //  
+            string sqlDelDups = @"
+DELETE DST
+    FROM {0} DST
+        INNER JOIN {1} SRC
+            ON (
+                (DST.ColA = SRC.ColA) {2}
+                );
+
+INSERT INTO {0} (ColA,...)
+    SELECT ColA,...
+        FROM {1};
+
+";
+
+
+
+            //  Populate column name lists
+            //
+            List<string> colSrc = new List<string>();
+            string iName = (cfq.PrimaryIndexOrdinal >= 0)
+                ? cfq.Indexes[cfq.PrimaryIndexOrdinal].Name
+                : "Unknown"; // Get the primary index name
+
+            //  Start the build of the MERGE statement
+            //
+            sbCmd.AppendLine("WITH SRC AS ");
+
+            //  Output the CTE select columns
+            //
+            sbCmd.AppendFormat("      ( SELECT \n", tempTableName);
+            needComma = false;
+            foreach (ResultSignatureCol sCol in TableSig.Columns)
+            {
+                if (rsltSig.Columns.Any(p => p.Name == sCol.Name) || (sCol.Ordinal < 0))
+                {
+                    sbCmd.AppendFormat("                    {0}",
+                        (needComma ? "," : " "));
+
+                    if (sCol.Ordinal >= 0)
+                        sbCmd.AppendFormat("[{0}] \n",
+                            sCol.Name);
+                    else
+                        sbCmd.AppendFormat("{0} AS [{1}] \n",
+                            sCol.TSqlParameterName,
+                            sCol.Name);
+                    needComma = true;
+                }
+            }
+
+            sbCmd.AppendFormat("           FROM {0} ) \n", tempTableName);
+
+
+            sbCmd.AppendFormat("    MERGE INTO {0} DST \n", FullTableName);
+            sbCmd.AppendLine("          USING SRC ON ");
+            needComma = false;
+
+            foreach (ConfigIndexColumn iCol in TableIndex(iName).Columns.Values) // TODO: 
+            {
+                if (iCol.Name == null)
+                    throw new ApplicationException("Test point 1");
+
+                sbCmd.AppendFormat("                {0}(SRC.[{1}] = DST.[{1}]) \n", (needComma ? " AND " : ""),
+                    iCol.Name);
+                needComma = true;
+            }
+
+            sbCmd.AppendLine("          WHEN MATCHED THEN");
+            sbCmd.AppendLine("              UPDATE SET ");
+            needComma = false;
+
+            foreach (ResultSignatureCol sCol in TableSig.Columns)
+            {
+                if (TableIndex(iName).Columns.ContainsKey(sCol.Label)) continue;
+                if (rsltSig.Columns.All(p => p.Name != sCol.Name) && (sCol.Ordinal >= 0))
+                    continue;
+                sbCmd.AppendFormat("                    {0}[{1}] = SRC.[{1}] \n",
+                    (needComma ? "," : ""),
+                    sCol.Name);
+                needComma = true;
+            }
+
+            sbCmd.AppendLine("          WHEN NOT MATCHED BY TARGET THEN ");
+            sbCmd.AppendLine("              INSERT (");
+            needComma = false;
+            foreach (ResultSignatureCol sCol in TableSig.Columns)
+            {
+                if (sCol.Ordinal >= 0)
+                {
+                    if (rsltSig.Columns.Any(p => p.Name == sCol.Name))
+                        sbCmd.AppendFormat("                    {0}[{1}] \n", (needComma ? "," : ""), sCol.Name);
+                    else
+                        continue;
+                }
+                else
+                    sbCmd.AppendFormat("                    {0}[{1}] \n", (needComma ? "," : ""), sCol.Name);
+
+                needComma = true;
+            }
+
+            sbCmd.AppendLine("                  ) ");
+
+            sbCmd.AppendLine("                  VALUES (");
+            needComma = false;
+            foreach (ResultSignatureCol sCol in TableSig.Columns)
+            {
+                if (sCol.Ordinal >= 0)
+                {
+                    if (rsltSig.Columns.Any(p => p.Name == sCol.Name))
+                        sbCmd.AppendFormat("                            {0}SRC.[{1}] \n",
+                            (needComma ? "," : ""),
+                            sCol.Name);
+                    else
+                        continue;
+                }
+                else
+                    sbCmd.AppendFormat("                            {0}SRC.[{1}] \n", (needComma ? "," : ""),
+                        sCol.Name);
+
+                needComma = true;
+            }
+
+            sbCmd.AppendLine("                           ); ");
+
+            MergeDataSqlBulk = sbCmd.ToString();
+            sbCmd.Clear();
+        }
+
+
+
 
         //
         //  Constructor
