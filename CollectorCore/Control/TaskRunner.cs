@@ -40,7 +40,7 @@ namespace CollectorCore
         public int Seq { get; private set; } // TaskRunner sequence, 
 
         public MonitorControl MC { get; private set; } // Reference to the MonitorControl structure
-        public TaskDefinition TDef; // TaskContext associated with these TaskUnits
+        public TaskDefinition TskDef; // TaskContext associated with these TaskUnits
         public TaskRequestPath RequestPath = null;
 
         public DateTime CaptureDateTime { get; private set; } // Date-time of the start of this work task
@@ -65,13 +65,8 @@ namespace CollectorCore
         //
         public TUCounters TotalCounts = new TUCounters(); // Global task counters, updated when individual sub-TaskUnits complete    
 
-
-
         //  Compilation properties
         //
-        //private int _nxtTDQ = 1; // Next TaskDefQuery sequence in this TaskRunner -- Set to zero for each new TaskRunner - Increases by one per TaskDefQuery
-        //private int _nxtTDQGates = -1; // Used to track phase start/end TaskGates -- Decrements by one -- all less than zero
-
         public TaskUnit EntryGate { get; private set; }
         public TaskUnit ExitGate { get; private set; }
 
@@ -80,29 +75,29 @@ namespace CollectorCore
         //
         //  Methods
         //
-        public void EnqueueTU(TaskUnit tu, bool parkedTU = false)
+        public void EnqueueTU(TaskUnit tUnit, bool parkedTU = false)
         {
             lock (TRLock)
             {
                 if (!parkedTU)
-                    TUQueue.Enqueue(tu); // Enqueue a TaskUnit for immediate execution
+                    TUQueue.Enqueue(tUnit); // Enqueue a TaskUnit for immediate execution
                 else
-                    TUQueuePark.Enqueue(tu); // Park a TaskUnit until a slot is open
+                    TUQueuePark.Enqueue(tUnit); // Park a TaskUnit until a slot is open
                 Monitor.PulseAll(TRLock);
             }
         }
 
         public TaskUnit DeQueueTU()
         {
-            TaskUnit tu = null;
+            TaskUnit tUnit = null;
             if (ActiveTUCount < MC.MaxConcurrentTaskUnits)
-                if (!TUQueuePark.TryDequeue(out tu)) // Remove a TaskUnit from the parked queue
+                if (!TUQueuePark.TryDequeue(out tUnit)) // Remove a TaskUnit from the parked queue
                 {
-                    if (!TUQueue.TryDequeue(out tu)) // Remove a TaskUnit from the execution queue
+                    if (!TUQueue.TryDequeue(out tUnit)) // Remove a TaskUnit from the execution queue
                         return null;
                 }
 
-            return tu; // Return it to the user
+            return tUnit; // Return it to the user
         }
 
 
@@ -117,9 +112,9 @@ namespace CollectorCore
 
                 //  Perform checks to make sure this object is ready for execution
                 //
-                if (TDef.ActiveTasks.Count > 0)
+                if (TskDef.ActiveTasks.Count > 0)
                     throw new ApplicationException(string.Format("A TaskRunner is already active"));
-                TDef.ActiveTasks.AddOrUpdate(this.Seq,
+                TskDef.ActiveTasks.AddOrUpdate(this.Seq,
                     this,
                     (key, value) => value); // Add to the Active TRunner list for this task
 
@@ -128,20 +123,14 @@ namespace CollectorCore
 
                 //  Perform last minute preparations
                 //
-
-                TDef.StartTime = DateTime.Now; // Record task start time
-                TDef.NextStartTime = TDef.StartTime + TDef.CnfTaskWork.Schedule.Repeat; // Set the next time for this task
-                TDef.ActiveTasks.AddOrUpdate(GetHashCode(), this, (key, value) => this); // Add this TaskRunner to the active list
-                Status = RepCache.CreateTaskStatus(MC.MConfig.Name, TDef, this, TDef.StartTime, null);
+                TskDef.StartTime = DateTime.Now; // Record task start time
+                TskDef.NextStartTime = TskDef.StartTime + TskDef.CnfTaskWork.Schedule.Repeat; // Set the next time for this task
+                TskDef.ActiveTasks.AddOrUpdate(GetHashCode(), this, (key, value) => this); // Add this TaskRunner to the active list
+                Status = RepCache.CreateTaskStatus(MC.MConfig.Name, TskDef, this, TskDef.StartTime, null);
 
                 //  Prepare the default input DataTable based on the scheduled task definition
                 //
-                DefInfoList = InfoList.CreateInfoList(MC, TDef.Name, TDef.InfoListName);
-
-                //lock (MC.MCDbConn.RepDbLock)
-                //{
-                //    DefInfoList.FillValueCollection(MC.MCDbConn);
-                //}
+                DefInfoList = InfoList.CreateInfoList(MC, TskDef.Name, TskDef.InfoListName);
 
                 //lock (null)
                 {
@@ -155,9 +144,9 @@ namespace CollectorCore
                 //   
                 RunnerState = TaskRunnerState.Pending; // Ready to Execute
 
-                if (!MC.DefinedRequestPaths.ContainsKey(TDef.CnfTask.RequestPathName))
-                    throw new ApplicationException(string.Format("Unknown TaskRequestPath name; {0}", TDef.CnfTask.RequestPathName));
-                RequestPath = MC.DefinedRequestPaths[TDef.CnfTask.RequestPathName];
+                if (!MC.DefinedRequestPaths.ContainsKey(TskDef.CnfTask.RequestPathName))
+                    throw new ApplicationException(string.Format("Unknown TaskRequestPath name; {0}", TskDef.CnfTask.RequestPathName));
+                RequestPath = MC.DefinedRequestPaths[TskDef.CnfTask.RequestPathName];
 
                 if (MC.MConfig.MaxSchedulerThreads == 0) //  || true)
                     TaskRunnerRunLoop(); // No extra scheduler threads - run inline
@@ -166,7 +155,7 @@ namespace CollectorCore
                     if (WorkThread != null)
                         throw new ApplicationException("Workthread property must be null");
                     WorkThread = new Thread(TaskRunnerRunLoop){ IsBackground = true };
-                    TDef.ActiveTasks.AddOrUpdate(Seq, this, (key, oldValue) => oldValue);
+                    TskDef.ActiveTasks.AddOrUpdate(Seq, this, (key, oldValue) => oldValue);
                     WorkThread.Start();
                 }
             }
@@ -208,24 +197,26 @@ namespace CollectorCore
             );
 
 
+            //  Loop until all TaskUnits within this TaskRunner are executed
+            //
             while (CompletedTUCount < TaskUnitList.Count)
             {
-                TaskUnit tskU = null;
-                while ((tskU = DeQueueTU()) != null)
+                TaskUnit tUnit = null;
+                while ((tUnit = DeQueueTU()) != null) // keep looping as long as there are eligible TaskUnits queued
                 {
-                    switch (tskU.State)
+                    switch (tUnit.State)
                     {
                         case TaskUnitState.Ready:
                             if (ActiveTUCount < MC.MaxConcurrentTaskUnits)
                             {
-                                tskU.TaskUnitExecute(); // Execute the dequeued TaskUnit
+                                tUnit.TaskUnitExecute(); // Execute the dequeued TaskUnit
                             }
                             else
-                                EnqueueTU(tskU, true); // Park this TaskUnit
+                                EnqueueTU(tUnit, true); // Park this TaskUnit
                             break;
 
                         case TaskUnitState.Stopping:
-                            tskU.TaskUnitCompleted(); // Perform TaskUnit execution cleanup 
+                            tUnit.TaskUnitCompleted(); // Perform TaskUnit execution cleanup 
                             Interlocked.Increment(ref CompletedTUCount); // Increment the completed TaskUnit Count
                             break;
 
@@ -254,7 +245,6 @@ namespace CollectorCore
             RepCache.SubmitChanges();
 
             RunnerState = TaskRunnerState.Completed; // Mark as completed
-
             MC.AddErrorMsg(string.Format("Task Runner Completed: {0}", Name));
         }
 
@@ -274,21 +264,21 @@ namespace CollectorCore
 
             //  Interate for each execution phase required in this task
             //
-            foreach (TaskPhase curPhase in TDef.PhaseTaskStepList
+            foreach (TaskPhase curPhase in TskDef.PhaseTaskStepList
                                                .Select(p => p.Key)
                                                .Distinct()
                                                .OrderBy(p => p)) // Loop once per phase
             {
                 //  Create a TaskUnit for each task in this phase
                 //
-                foreach (TaskDefinitionStep tdq in TDef.PhaseTaskStepList[curPhase].Values)
+                foreach (TaskDefinitionStep tdq in TskDef.PhaseTaskStepList[curPhase].Values)
                 {
                     TaskUnit tuTdq = new TaskUnit(this, tdq, tdq.Seq);
                     TaskUnitList.Add(tdq.Seq, tuTdq);
                 }
 
                 IEnumerable<IGrouping<int, TaskDefinitionStep>> grpTdqByOrder =
-                    TDef.PhaseTaskStepList[curPhase].Values
+                    TskDef.PhaseTaskStepList[curPhase].Values
                         .GroupBy(tdq => tdq.TCnfQuery.Order); // Group phase TDQ by ORDER
 
                 // Loop through each ORDER value
@@ -340,7 +330,7 @@ namespace CollectorCore
 
                         //  List any table Names
                         //
-                        TDef.TaskUnit2TableName.Add(tuTdq.CnfQry.Name, tuTdq.RepTableDef.FullTableName);
+                        TskDef.TaskUnit2TableName.Add(tuTdq.CnfQry.Name, tuTdq.RepTableDef.FullTableName);
                     }
                 }
             }
@@ -353,7 +343,7 @@ namespace CollectorCore
         public TaskRunner(MonitorControl mc, TaskDefinition tskDef)
         {
             MC = mc; // Save the entry parameters 
-            TDef = tskDef; // Save the reference to the TaskDefinition object
+            TskDef = tskDef; // Save the reference to the TaskDefinition object
             RunnerState = TaskRunnerState.Initializing; // This TaskRunner is being initialized
             Name = string.Format("{0}_[{1}]", tskDef.Name, Seq); // Generate the TaskRunner Name
             Seq = Interlocked.Increment(ref MC.NextTRunnerSeq); // Get this TaskRunner sequence number

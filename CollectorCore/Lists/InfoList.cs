@@ -113,25 +113,25 @@ namespace CollectorCore
             return ValueCollection;
         }
 
-        public string GetSchemaName(string proposedSchemaName)
-        {
-            string returnedSchemaName;
-            switch (proposedSchemaName.ToLower())
-            {
-                case "$global":
-                    returnedSchemaName = "Global";
-                    break;
+        //public string GetSchemaName(string proposedSchemaName)
+        //{
+        //    string returnedSchemaName;
+        //    switch (proposedSchemaName.ToLower())
+        //    {
+        //        case "$global":
+        //            returnedSchemaName = "Global";
+        //            break;
 
-                case "$site":
-                    returnedSchemaName = _mc.Site;
-                    break;
+        //        case "$site":
+        //            returnedSchemaName = _mc.Site;
+        //            break;
 
-                default:
-                    returnedSchemaName = proposedSchemaName;
-                    break;
-            }
-            return returnedSchemaName;
-        }
+        //        default:
+        //            returnedSchemaName = proposedSchemaName;
+        //            break;
+        //    }
+        //    return returnedSchemaName;
+        //}
 
         public InfoListRepository(MonitorControl mc, string name, ConfigInfoList cnfIList)
             : base(mc, name, cnfIList)

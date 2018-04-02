@@ -419,8 +419,6 @@ namespace CollectorCore
 
         private void MergeTables(TableDef srcTable, TableDef DstTable)
         {
-            StringBuilder sbCmd = new StringBuilder();
-            bool needComma = false;
 
             //  
             string sqlDelDups = @"
@@ -438,6 +436,8 @@ INSERT INTO {0} (ColA,...)
 ";
 
 
+            StringBuilder sbCmd = new StringBuilder();
+            bool needComma = false;
 
             //  Populate column name lists
             //
