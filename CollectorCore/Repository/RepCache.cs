@@ -434,7 +434,7 @@ namespace CollectorCore
 
         #endregion Inventory_Target Methods
 
-        //#region SQL Server Information
+        #region SQL Server Information
 
         //public static bool RepositoryTableExists(string schemaName, string tableName)
         //{
@@ -446,10 +446,10 @@ namespace CollectorCore
         //    return (exCnt > 0); // Set the existence flag   
         //}
 
-        //#endregion SQL Server Information
+        #endregion SQL Server Information
 
 
-        //#region SQL Server DDL
+        #region SQL Server DDL
 
         ////
         ////  Schema DDL commands
@@ -479,7 +479,7 @@ namespace CollectorCore
         //    return (exCnt > 0); // Set the existence flag                
         //}
 
-        //#endregion SQL Server DDL
+        #endregion SQL Server DDL
 
 
         #region SQL Server Query Submission

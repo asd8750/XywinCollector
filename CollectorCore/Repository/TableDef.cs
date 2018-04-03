@@ -181,7 +181,7 @@ namespace CollectorCore
         public ResultSignature TableSig { get; private set; } // Data column signature of this table
         public TableDef Staging = null;  // null or reference to Staging TableDef
 
-        //public TableDefPersistScope PersistType = TableDefPersistScope.Unknown;
+        
 
         //
         //  TableDef Status
