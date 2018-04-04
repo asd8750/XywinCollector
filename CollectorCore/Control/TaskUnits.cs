@@ -235,6 +235,60 @@ namespace CollectorCore
         }
 
 
+
+        /// <summary>
+        /// Generate the repository table name based on the given TaskUnit and any optional persist type.
+        /// </summary>
+        /// <param name="tUnit">TaskUNit associated with this query table</param>
+        /// <param name="persistType">(Optional) Override persistance scopr</param>
+        /// <returns>Returns a Dictionary with "SchemaName', "TableName" and "FullTableName"</returns>
+        public Dictionary<string, string> TableNameParts(TaskUnit tUnit, TableDefPersistScope? persistType = null)
+        {
+            string schemaName = ""; // Returned schema name
+            string tableName = ""; // Returned table nameVi
+
+            TableDefPersistScope pType = persistType ?? tUnit.CnfQry.PersistScope; // Get the query's specified persist scope
+            switch (pType) // Use supplied persistScope over query configured value
+            {
+                case TableDefPersistScope.Global:
+                    schemaName = "Global";
+                    tableName = tUnit.CnfQry.TableName;
+                    break;
+
+                case TableDefPersistScope.Site:
+                    schemaName = tUnit.TRun.MC.Site; // Get the site name
+                    tableName = tUnit.CnfQry.TableName;
+                    break;
+
+                case TableDefPersistScope.Session:
+                    schemaName = tUnit.TRun.MC.Site; // Get the site name
+                    tableName = string.Format("{0}@Session_{1}",
+                        tUnit.CnfQry.TableName,
+                        DateTime.Now.ToShortDateString());
+                    break; //TODO: Replace with session ID
+
+                case TableDefPersistScope.Staging:
+                case TableDefPersistScope.Task:
+                case TableDefPersistScope.Phase:
+                    schemaName = tUnit.TRun.MC.Site; // Get the site name
+                    tableName = string.Format("{0}@{1}_{2}",
+                        tUnit.CnfQry.TableName,
+                        pType.ToString(),
+                        tUnit.TRun.Seq);
+                    break;
+
+                default:
+                    throw new ApplicationException("Unknown TableDefPersistScope given");
+            }
+
+            return new Dictionary<string, string>{
+                { "SchemaName", schemaName },
+                { "TableName", tableName },
+                { "FullTableName", string.Format("[{0}].[{1}]", schemaName, tableName) }
+            }; // Return a list of table name parts
+        }
+
+
         // ===================================================================================================
         //
         //  Constructors
@@ -249,10 +303,22 @@ namespace CollectorCore
             Counts = new TUCounters();
             RunningSeq = 0; // Set non-zero when it is selected for processing
 
-
+            //  tdStep will be non-null for configured tasks, null for overhead TaskUnits
+            //
             if (tdStep != null)
             {
-                RepTableDef = TableDef.GetTableDef(this); // Get the repository TableDef associated with this TaskUnit
+                //  Get a reference to the TableDef that will receive data from this TaskUnit.
+                //
+
+                //  Determine the repository table name
+                //
+                TableDefPersistScope pType = tdStep.TCnfQuery.PersistScope; // Get the query's specified persist scope
+                Dictionary<string, string> nameParts = TableNameParts(this, pType);
+
+                RepTableDef = TableDef.GetTableDef(TRun.MC, nameParts["SchemaName"], nameParts["TableName"], tdStep.TCnfQuery);  // Request the TableDef object
+
+                //  Initialize the TaskUnit preceeding/succeeding TaskUnit chaining
+                //
                 foreach (KeyValuePair<int, TaskDefinitionStep> kvp in tdStep.PreQuelTDQ)
                 {
                     PrecedingGates.Add(kvp.Key, null);
