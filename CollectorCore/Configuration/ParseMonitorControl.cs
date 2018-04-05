@@ -193,14 +193,6 @@ namespace CollectorCore
                     throw new ApplicationException("No repository specified");
                 }
 
-                //
-                //  Prepare the Repository database connections
-                //
-                RepCache.Setup(_mc);
-
-                _mc.MCDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoSettings.ProviderName);
-                _mc.MCDbConn.Open(_mc.RepoConnectionString); // Repository SQLConnection for use by the mainline task
-
                 //  Initialize the module manager
                 //
                 _mc.ModMgr.DiscoverNewDerivedClasses();
@@ -224,6 +216,14 @@ namespace CollectorCore
                     );
                 _mc.RepProvider = RepProviderBase.LoadRepProvider(_mc, _mc.RepProviderType, _mc.RepTarget);
 
+
+                //
+                //  Prepare the Repository database connections
+                //
+                RepCache.Setup(_mc);
+
+                _mc.MCDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoSettings.ProviderName);
+                _mc.MCDbConn.Open(_mc.RepoConnectionString); // Repository SQLConnection for use by the mainline task
               
                 //
                 //  Initial cache loading

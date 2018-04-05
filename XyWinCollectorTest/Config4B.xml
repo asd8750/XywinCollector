@@ -6,7 +6,7 @@
 		<identification name="config4dev" site="ASD" description="Trial configuration A"/>
     <email smtpServer="10.1.0.50" adminAddress="admin@whatever.com" />
 
-    <repository providerName="SQLServer" server="(Local)\SQL16" database="FSSV4" >
+    <repository providerName="SQLServer" server="(Local)\SQL17" database="FSSV4" >
       <filter name="targets">
         <![CDATA[
           WHERE ([Type] = 2) AND (FailCount < 3) AND (Status <= 1)

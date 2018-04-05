@@ -436,118 +436,118 @@ INSERT INTO {0} (ColA,...)
 ";
 
 
-            StringBuilder sbCmd = new StringBuilder();
-            bool needComma = false;
+            //StringBuilder sbCmd = new StringBuilder();
+            //bool needComma = false;
 
-            //  Populate column name lists
-            //
-            List<string> colSrc = new List<string>();
-            string iName = (cfq.PrimaryIndexOrdinal >= 0)
-                ? cfq.Indexes[cfq.PrimaryIndexOrdinal].Name
-                : "Unknown"; // Get the primary index name
+            ////  Populate column name lists
+            ////
+            //List<string> colSrc = new List<string>();
+            //string iName = (cfq.PrimaryIndexOrdinal >= 0)
+            //    ? cfq.Indexes[cfq.PrimaryIndexOrdinal].Name
+            //    : "Unknown"; // Get the primary index name
 
-            //  Start the build of the MERGE statement
-            //
-            sbCmd.AppendLine("WITH SRC AS ");
+            ////  Start the build of the MERGE statement
+            ////
+            //sbCmd.AppendLine("WITH SRC AS ");
 
-            //  Output the CTE select columns
-            //
-            sbCmd.AppendFormat("      ( SELECT \n", tempTableName);
-            needComma = false;
-            foreach (ResultSignatureCol sCol in TableSig.Columns)
-            {
-                if (rsltSig.Columns.Any(p => p.Name == sCol.Name) || (sCol.Ordinal < 0))
-                {
-                    sbCmd.AppendFormat("                    {0}",
-                        (needComma ? "," : " "));
+            ////  Output the CTE select columns
+            ////
+            //sbCmd.AppendFormat("      ( SELECT \n", tempTableName);
+            //needComma = false;
+            //foreach (ResultSignatureCol sCol in TableSig.Columns)
+            //{
+            //    if (rsltSig.Columns.Any(p => p.Name == sCol.Name) || (sCol.Ordinal < 0))
+            //    {
+            //        sbCmd.AppendFormat("                    {0}",
+            //            (needComma ? "," : " "));
 
-                    if (sCol.Ordinal >= 0)
-                        sbCmd.AppendFormat("[{0}] \n",
-                            sCol.Name);
-                    else
-                        sbCmd.AppendFormat("{0} AS [{1}] \n",
-                            sCol.TSqlParameterName,
-                            sCol.Name);
-                    needComma = true;
-                }
-            }
+            //        if (sCol.Ordinal >= 0)
+            //            sbCmd.AppendFormat("[{0}] \n",
+            //                sCol.Name);
+            //        else
+            //            sbCmd.AppendFormat("{0} AS [{1}] \n",
+            //                sCol.TSqlParameterName,
+            //                sCol.Name);
+            //        needComma = true;
+            //    }
+            //}
 
-            sbCmd.AppendFormat("           FROM {0} ) \n", tempTableName);
+            //sbCmd.AppendFormat("           FROM {0} ) \n", tempTableName);
 
 
-            sbCmd.AppendFormat("    MERGE INTO {0} DST \n", FullTableName);
-            sbCmd.AppendLine("          USING SRC ON ");
-            needComma = false;
+            //sbCmd.AppendFormat("    MERGE INTO {0} DST \n", FullTableName);
+            //sbCmd.AppendLine("          USING SRC ON ");
+            //needComma = false;
 
-            foreach (ConfigIndexColumn iCol in TableIndex(iName).Columns.Values) // TODO: 
-            {
-                if (iCol.Name == null)
-                    throw new ApplicationException("Test point 1");
+            //foreach (ConfigIndexColumn iCol in TableIndex(iName).Columns.Values) // TODO: 
+            //{
+            //    if (iCol.Name == null)
+            //        throw new ApplicationException("Test point 1");
 
-                sbCmd.AppendFormat("                {0}(SRC.[{1}] = DST.[{1}]) \n", (needComma ? " AND " : ""),
-                    iCol.Name);
-                needComma = true;
-            }
+            //    sbCmd.AppendFormat("                {0}(SRC.[{1}] = DST.[{1}]) \n", (needComma ? " AND " : ""),
+            //        iCol.Name);
+            //    needComma = true;
+            //}
 
-            sbCmd.AppendLine("          WHEN MATCHED THEN");
-            sbCmd.AppendLine("              UPDATE SET ");
-            needComma = false;
+            //sbCmd.AppendLine("          WHEN MATCHED THEN");
+            //sbCmd.AppendLine("              UPDATE SET ");
+            //needComma = false;
 
-            foreach (ResultSignatureCol sCol in TableSig.Columns)
-            {
-                if (TableIndex(iName).Columns.ContainsKey(sCol.Label)) continue;
-                if (rsltSig.Columns.All(p => p.Name != sCol.Name) && (sCol.Ordinal >= 0))
-                    continue;
-                sbCmd.AppendFormat("                    {0}[{1}] = SRC.[{1}] \n",
-                    (needComma ? "," : ""),
-                    sCol.Name);
-                needComma = true;
-            }
+            //foreach (ResultSignatureCol sCol in TableSig.Columns)
+            //{
+            //    if (TableIndex(iName).Columns.ContainsKey(sCol.Label)) continue;
+            //    if (rsltSig.Columns.All(p => p.Name != sCol.Name) && (sCol.Ordinal >= 0))
+            //        continue;
+            //    sbCmd.AppendFormat("                    {0}[{1}] = SRC.[{1}] \n",
+            //        (needComma ? "," : ""),
+            //        sCol.Name);
+            //    needComma = true;
+            //}
 
-            sbCmd.AppendLine("          WHEN NOT MATCHED BY TARGET THEN ");
-            sbCmd.AppendLine("              INSERT (");
-            needComma = false;
-            foreach (ResultSignatureCol sCol in TableSig.Columns)
-            {
-                if (sCol.Ordinal >= 0)
-                {
-                    if (rsltSig.Columns.Any(p => p.Name == sCol.Name))
-                        sbCmd.AppendFormat("                    {0}[{1}] \n", (needComma ? "," : ""), sCol.Name);
-                    else
-                        continue;
-                }
-                else
-                    sbCmd.AppendFormat("                    {0}[{1}] \n", (needComma ? "," : ""), sCol.Name);
+            //sbCmd.AppendLine("          WHEN NOT MATCHED BY TARGET THEN ");
+            //sbCmd.AppendLine("              INSERT (");
+            //needComma = false;
+            //foreach (ResultSignatureCol sCol in TableSig.Columns)
+            //{
+            //    if (sCol.Ordinal >= 0)
+            //    {
+            //        if (rsltSig.Columns.Any(p => p.Name == sCol.Name))
+            //            sbCmd.AppendFormat("                    {0}[{1}] \n", (needComma ? "," : ""), sCol.Name);
+            //        else
+            //            continue;
+            //    }
+            //    else
+            //        sbCmd.AppendFormat("                    {0}[{1}] \n", (needComma ? "," : ""), sCol.Name);
 
-                needComma = true;
-            }
+            //    needComma = true;
+            //}
 
-            sbCmd.AppendLine("                  ) ");
+            //sbCmd.AppendLine("                  ) ");
 
-            sbCmd.AppendLine("                  VALUES (");
-            needComma = false;
-            foreach (ResultSignatureCol sCol in TableSig.Columns)
-            {
-                if (sCol.Ordinal >= 0)
-                {
-                    if (rsltSig.Columns.Any(p => p.Name == sCol.Name))
-                        sbCmd.AppendFormat("                            {0}SRC.[{1}] \n",
-                            (needComma ? "," : ""),
-                            sCol.Name);
-                    else
-                        continue;
-                }
-                else
-                    sbCmd.AppendFormat("                            {0}SRC.[{1}] \n", (needComma ? "," : ""),
-                        sCol.Name);
+            //sbCmd.AppendLine("                  VALUES (");
+            //needComma = false;
+            //foreach (ResultSignatureCol sCol in TableSig.Columns)
+            //{
+            //    if (sCol.Ordinal >= 0)
+            //    {
+            //        if (rsltSig.Columns.Any(p => p.Name == sCol.Name))
+            //            sbCmd.AppendFormat("                            {0}SRC.[{1}] \n",
+            //                (needComma ? "," : ""),
+            //                sCol.Name);
+            //        else
+            //            continue;
+            //    }
+            //    else
+            //        sbCmd.AppendFormat("                            {0}SRC.[{1}] \n", (needComma ? "," : ""),
+            //            sCol.Name);
 
-                needComma = true;
-            }
+            //    needComma = true;
+            //}
 
-            sbCmd.AppendLine("                           ); ");
+            //sbCmd.AppendLine("                           ); ");
 
-            MergeDataSqlBulk = sbCmd.ToString();
-            sbCmd.Clear();
+            //MergeDataSqlBulk = sbCmd.ToString();
+            //sbCmd.Clear();
         }
 
 
