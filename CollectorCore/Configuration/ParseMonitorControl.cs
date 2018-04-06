@@ -77,6 +77,23 @@ namespace CollectorCore
                     _mc.MConfig.AdminEmailAddress = GetXmlAttr(xIdent, "adminEmail", string.Empty);
                 }
 
+
+                //
+                //  Parse the repository location information 
+                //
+                if (xGlobal.Element("repository") != null)
+                {
+                    XElement xRepo = xGlobal.Element("repository");
+                    _mc.MConfig.RepoSettings.ProviderName = GetXmlAttr(xRepo, "providerName", "NotSet");
+                    _mc.MConfig.RepoSettings.InstanceName = GetXmlAttr(xRepo, "server", "NotSet");
+                    _mc.MConfig.RepoSettings.DatabaseName = GetXmlAttr(xRepo, "database", "NotSet");
+                }
+                else
+                {
+                    throw new ApplicationException("No repository specified");
+                }
+
+                
                 //
                 //  Parse email configuration
                 //
@@ -87,6 +104,16 @@ namespace CollectorCore
                     _mc.MConfig.AdminEmailAddress = GetXmlAttr(xEmail, "smtpServer", string.Empty);
                     // Parse the email address of the administrator
                     _mc.MConfig.AdminEmailAddress = GetXmlAttr(xEmail, "adminAddress", string.Empty);
+                }
+
+                //
+                //  Get the list of valid base classes to be managed by ModuleManager
+                //
+                if ((xGlobal.Element("baseClasses") != null) && (xGlobal.Element("baseClasses").Elements("baseClass") != null))
+                {
+                    _mc.DefinedBaseClasses = xGlobal.Element("baseClasses")
+                                                    .Elements("baseClass")
+                                                    .Select(bc => GetXmlAttr(bc, "name", "")).ToList();
                 }
 
 
@@ -147,19 +174,7 @@ namespace CollectorCore
                 //
                 //  Find all derived monitoring classes in the loaded assemblies
                 //
-                _mc.ModMgr = new ModuleManager(_mc,
-                    new List<string>{
-                        "TargetBase",
-                        "TargetConnectionBase",
-                        "TableDef",
-                        "TargetQueryBase",
-                        "RepDbControlBase",
-                        "RepProviderBase",
-                        "PatternDirective",
-                        "TQueueControllerBase",
-                        "TQueueWorkerBase",
-                        "TQueueBase"
-                    }); // Initialize the loaded module manager
+                _mc.ModMgr = new ModuleManager(_mc, _mc.DefinedBaseClasses); // Initialize the loaded module manager
 
 
                 //  Prepare the list of all pattern template directives and types
@@ -179,31 +194,12 @@ namespace CollectorCore
                 //
 
                 //
-                //  Parse the repository location information and open the repository
-                //
-                if (xGlobal.Element("repository") != null)
-                {
-                    XElement xRepo = xGlobal.Element("repository");
-                    _mc.MConfig.RepoSettings.ProviderName = GetXmlAttr(xRepo, "providerName", "NotSet");
-                    _mc.MConfig.RepoSettings.InstanceName = GetXmlAttr(xRepo, "server", "NotSet");
-                    _mc.MConfig.RepoSettings.DatabaseName = GetXmlAttr(xRepo, "database", "NotSet");
-                }
-                else
-                {
-                    throw new ApplicationException("No repository specified");
-                }
-
-                //
                 //  Prepare the Repository database connections
                 //
                 RepCache.Setup(_mc);
-
                 _mc.MCDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoSettings.ProviderName);
                 _mc.MCDbConn.Open(_mc.RepoConnectionString); // Repository SQLConnection for use by the mainline task
-
-                //  Initialize the module manager
-                //
-                _mc.ModMgr.DiscoverNewDerivedClasses();
+                _mc.ModMgr.DiscoverNewDerivedClasses(); //  Initialize the module manager
 
                 //  Load the repository provider object
                 //
@@ -224,12 +220,7 @@ namespace CollectorCore
                     );
                 _mc.RepProvider = RepProviderBase.LoadRepProvider(_mc, _mc.RepProviderType, _mc.RepTarget);
 
-              
-                //
-                //  Initial cache loading
-                //
-                //TargetBase.PreloadTargetTypeCodes();  // Get all known Target types to date
-                //RepCache.LoadInventoryTargets();    // Load the list of inventory targets
+
 
                 //
                 //  SETTINGS -- Parse the global config setting information

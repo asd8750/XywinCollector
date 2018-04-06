@@ -88,6 +88,7 @@ namespace CollectorCore
         //
         //  Modules, providers, and derived objects
         //
+        public List<string> DefinedBaseClasses = new List<string>();  // List of valid base classes scanned from the config
         public Dictionary<string, string> DefinedProviderNames = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase); // List of provider names
 
         public Dictionary<string, Assembly> DefinedAssemblies = new Dictionary<string, Assembly>(StringComparer.CurrentCultureIgnoreCase);  // OLD: Assembly info

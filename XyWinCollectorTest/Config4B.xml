@@ -15,6 +15,19 @@
     </repository>/>
     <!-- <repository providerName="SQLServer" server="PBG1SQL01S514\SQL14" database="FSSqlServerStatusDev3" /> -->
     <!-- <repository providerName="SQLServer" server="PBG1SQL01V335\DBA_120_V335" database="FSSqlServerStatusV3" /> -->
+
+    <baseClasses>
+      <baseClass name="TargetBase" />
+      <baseClass name="TargetConnectionBase" />
+      <baseClass name="TableDef" />
+      <baseClass name="TargetQueryBase" />
+      <baseClass name="RepDbControlBase" />
+      <baseClass name="RepProviderBase" />
+      <baseClass name="PatternDirective" />
+      <baseClass name="TQueueControllerBase" />
+      <baseClass name="TQueueWorkerBase" />
+      <baseClass name="TQueueBase" />
+    </baseClasses>
     
 		<settings>
       <provider name="SQLServer" />

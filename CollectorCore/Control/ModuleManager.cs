@@ -8,18 +8,23 @@ using CollectorCore.Repository;
 
 namespace CollectorCore
 {
+    /// <summary>
+    /// The DerivedClassInfo class hold information about specific loaded application
+    /// classes that have been derived from a set of standard base classes desiganted in the
+    /// configuration XML file.
+    /// </summary>
     public class DerivedClassInfo
     {
-        public string BaseName { get; protected set; }
-        public string ParentName { get; protected set; }
-        public string Name { get; protected set; }
-        public string ProviderName { get; protected set; }
-        public int ID { get; protected internal set; }
-        public Type ClassType { get; protected set; }
+        public string Name { get; protected set; }  // Name of this class
+        public string ParentName { get; protected set; } // Name of the immediate parent this class has been directly derived from.
+        public string BaseName { get; protected set; }  // Name base class that this class has decended from
+        public string ProviderName { get; protected set; }  // Provider name associated with, if relevant
+        public int ID { get; protected internal set; }  // The id value of this class
+        public Type ClassType { get; protected set; }  // The CLR type of this class
 
         internal DerivedClassInfo(string baseName, string name, string parentName, string providerName, int id, Type classType)
         {
-            this.BaseName = baseName;
+            this.BaseName = baseName;  // Populate this object
             this.ParentName = parentName;
             this.Name = name;
             this.ProviderName = providerName;
@@ -28,6 +33,11 @@ namespace CollectorCore
         }
     }
 
+    
+    /// <summary>
+    /// The ModuleManager contains the methods that create and manage the list of DerivedClassInfo objects.
+    /// It also examines all loaded modules and searches for any derived classes our the configured base classes.
+    /// </summary>
     public class ModuleManager 
     {
         // =================================================================== 
@@ -192,10 +202,7 @@ namespace CollectorCore
 
             LoadAllReferencedAssemblys();
             SearchAssemblyForDerivedClasses();
-            //DiscoverNewDerivedClasses();
         }
-
-        public ModuleManager()
-        { }
+        
     }
 }
