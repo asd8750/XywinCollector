@@ -46,8 +46,8 @@ namespace CollectorCore
             string AttrNullNotNull(XElement xEle, string aName, string defValue) => (xEle.Attribute(aName) != null ? xEle.Attribute(aName).Value : defValue);
 
             string GetXmlAttr(XElement xEle, string aName, string defVal) => AttrNullNotNull(xEle, aName, defVal);
-
             string GetDefValue(XElement xEleDef, XElement xEle, string aName, string defVal) => GetXmlAttr(xEle, aName, GetXmlAttr(xEleDef, aName, defVal));
+            //bool GetBoolValue(XElement xEleDef, XElement xEle, string aName, string defVal) => bool.Parse(GetXmlAttr(xEle, aName, GetXmlAttr(xEleDef, aName, defVal)));
 
             //
             //  =============== G L O B A L   S E T T I N G S ===============================================================================
@@ -113,7 +113,8 @@ namespace CollectorCore
                 {
                     _mc.DefinedBaseClasses = xGlobal.Element("baseClasses")
                                                     .Elements("baseClass")
-                                                    .Select(bc => GetXmlAttr(bc, "name", "")).ToList();
+                                                    .Select(bc => GetXmlAttr(bc, "name", ""))
+                                                    .ToList();
                 }
 
 
