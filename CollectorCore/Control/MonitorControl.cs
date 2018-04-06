@@ -270,7 +270,7 @@ namespace CollectorCore
         public MonitorControl(string xmlPath, string defaultPath) : this()
         {
             Parser.ParseConfigXML(xmlPath, defaultPath); // Parse the monitor control XML config file
-            Parser.ParseStandardQueries(MConfig.PathStandardQueries, "");
+ //           Parser.ParseStandardQueries(MConfig.PathStandardQueries, "");
 
             Dictionary<string, string> monitorInfo = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase){
                 { "Site", Site },
