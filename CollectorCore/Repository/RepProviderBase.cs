@@ -151,7 +151,7 @@ namespace CollectorCore
         // =============================================================================================================
         public virtual void DataTableInsert(TableDef tDef, TargetRequest tReq)
         {
-
+            throw new ApplicationException("Method not implemented");
         }
 
 

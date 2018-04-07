@@ -254,7 +254,6 @@ namespace CollectorCore.Sql
                 DbConn.Close();
                 DbConn.Dispose();
             }
-            base.Close();
             DbConn = null; 
         }
 
