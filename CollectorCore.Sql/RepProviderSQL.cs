@@ -417,7 +417,7 @@ namespace CollectorCore
 
 
 
-        private void MergeTables(TableDef srcTable, TableDef DstTable)
+        public void MergeTables(TableDef srcTable, TableDef dstTable, bool keepDupRows = true)
         {
 
             //  

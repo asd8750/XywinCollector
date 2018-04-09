@@ -165,7 +165,14 @@ namespace CollectorCore
                     foreach (DerivedClassInfo dci in _MC.DefinedDerivedProviderClasses[ldmBaseName].Values)
                     {
                         if (dci.ID == 0)
-                            dci.ID = GetModuleID(ldmBaseName, dci.Name);
+                        {
+                            var codeList = RepCache.GetInventoryCodelists(ldmBaseName, dci.Name).FirstOrDefault();
+                            if (codeList == null)
+                            {
+                                codeList = RepCache.CreateInventoryCodeList(ldmBaseName, dci.Name);
+                                dci.ID = codeList.ItemCode;
+                            }
+                        }
                     }
             }
         }
@@ -177,17 +184,17 @@ namespace CollectorCore
         /// <param name="baseClassName">Base class name of the parent class</param>
         /// <param name="className">Class name of this module</param>
         /// <returns>ID for this module</returns>
-        private int GetModuleID(string baseClassName, string className)
-        {
-            //  Look for an existing CodeList for this module
-            //
-            var codeList = RepCache.GetInventoryCodelists(baseClassName, className).FirstOrDefault();
+        //private int GetModuleID(string baseClassName, string className)
+        //{
+        //    //  Look for an existing CodeList for this module
+        //    //
+        //    var codeList = RepCache.GetInventoryCodelists(baseClassName, className).FirstOrDefault();
 
-            if (codeList == null)
-                codeList = RepCache.CreateInventoryCodeList(baseClassName, className);
+        //    if (codeList == null)
+        //        codeList = RepCache.CreateInventoryCodeList(baseClassName, className);
 
-            return codeList.ItemCode;  // Return the item code
-        }
+        //    return codeList.ItemCode;  // Return the item code
+        //}
 
         // =================================================================== 
         //

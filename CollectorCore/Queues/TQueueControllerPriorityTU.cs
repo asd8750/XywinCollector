@@ -16,10 +16,8 @@ namespace CollectorCore
 
         // Queue structures
         //
-
         // List of queued TargetRequests by Target
         private SortedList<int, SortedList<int, ConcurrentQueue<TargetRequest>>> _targetQueue = new SortedList<int, SortedList<int, ConcurrentQueue<TargetRequest>>>();
-
 
         // ==================================================================================================
         //  
@@ -106,40 +104,5 @@ namespace CollectorCore
             _targetQueue = null;
         }
     }
-
-
-    //public class TQueuePriority : TQueueBase
-    //{
-    //    private ConcurrentQueue<TargetRequest>_workQueue = new ConcurrentQueue<TargetRequest>();
-
-    //    //  For the FIFO - Get queue count directly from the TQueueController
-    //    //
-    //    public override int RequestCount => _workQueue.Count;
-
-    //    //
-    //    //  For the FIFO - Dequeue requests directly from the TQueueController
-    //    //
-    //    public override TargetRequest DequeueRequest()
-    //    {
-    //        TargetRequest tReq = null;
-    //        _workQueue.TryDequeue(out tReq);
-    //        return tReq; // In FIFO, the controller holds the only queue
-    //    }
-
-    //    //  
-    //    //  For the FIFO - Enqueue the supplied TargetRequest to the Controller queue
-    //    //
-    //    public override void EnqueueRequest(TargetRequest tReq, TimeSpan? delayTime = null)
-    //    {
-    //        _workQueue.Enqueue(tReq); // Add this request to the queue
-    //    }
-
-    //    //  Constructor
-    //    //
-    //    public TQueuePriority(TQueueControllerBase controller, ConcurrentQueue<TargetRequest> workQueue) : base(controller)
-    //    {
-    //        _workQueue = workQueue;  // Save the reference to our work queue
-    //    }
-    //}
 
 }

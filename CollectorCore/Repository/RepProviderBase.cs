@@ -154,6 +154,10 @@ namespace CollectorCore
             throw new ApplicationException("Method not implemented");
         }
 
+        public virtual void MergeTables(TableDef srcTable, TableDef dstTable, bool replaceDupRows = true)
+        {
+            throw new ApplicationException("Method not implemented");
+        }
 
 
 
