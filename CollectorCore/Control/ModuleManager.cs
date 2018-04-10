@@ -1,10 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Dynamic;
 using System.Linq;
 using System.Reflection;
-using System.Text;
-using CollectorCore.Repository;
+
 
 namespace CollectorCore
 {
@@ -81,9 +79,9 @@ namespace CollectorCore
         {
             if (!LoadedAssemblies.ContainsKey(asmName))
             {
-                Assembly asmbly = Assembly.Load(asmName);
-                LoadedAssemblies.Add(asmName, asmbly);
-                foreach (AssemblyName refAsmName in asmbly.GetReferencedAssemblies())
+                Assembly assmbly = Assembly.Load(asmName);
+                LoadedAssemblies.Add(asmName, assmbly);
+                foreach (AssemblyName refAsmName in assmbly.GetReferencedAssemblies())
                 {
                     if (!LoadedAssemblies.ContainsKey(refAsmName.FullName))
                     {
@@ -177,24 +175,6 @@ namespace CollectorCore
             }
         }
 
-
-        /// <summary>
-        /// Get the Module ID value from the CodeList table ItemCode for this module
-        /// </summary>
-        /// <param name="baseClassName">Base class name of the parent class</param>
-        /// <param name="className">Class name of this module</param>
-        /// <returns>ID for this module</returns>
-        //private int GetModuleID(string baseClassName, string className)
-        //{
-        //    //  Look for an existing CodeList for this module
-        //    //
-        //    var codeList = RepCache.GetInventoryCodelists(baseClassName, className).FirstOrDefault();
-
-        //    if (codeList == null)
-        //        codeList = RepCache.CreateInventoryCodeList(baseClassName, className);
-
-        //    return codeList.ItemCode;  // Return the item code
-        //}
 
         // =================================================================== 
         //
