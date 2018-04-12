@@ -90,7 +90,7 @@ namespace CollectorCore
         public TQueueWorkerPersist(MonitorControl mc, TQueueControllerBase tQueueCtl) :
             base(mc, tQueueCtl)
         {
-            Repository = RepProviderBase.LoadRepProvider(mc, mc.RepProvider.GetType(), _mc.RepTarget);  // Instantiate a repository object
+            Repository = RepProviderBase.LoadRepProvider(mc);  // Instantiate a repository object
         }
 
         public void Dispose()

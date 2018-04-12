@@ -35,7 +35,7 @@
       <resources  maxMemoryMB="2000" />
 			<target  maxOpenAttempts="3" />
       <stdQueries path="C:\Projects\XyWin\XyWinCollector\DataCollector\MirrorCollector\RepositorySQL.xml" />
-      <scheduler maxSchedulerThreads="3" />
+      <scheduler maxSchedulerThreads="2" />
 		</settings>
 
     <providers>
@@ -257,7 +257,7 @@
 
     <task name="DBBackup"
 			  infoList="ActiveInstances7"
-			  enabled="false" >
+			  enabled="true" >
       <work schedule="Every8hr"         phase="Configure" queryGroup="DbInfo-Instance"  enabled="true"/>
       <work schedule="SchedBackupInfo"  phase="Configure" queryGroup="DbInfo-Backup"  enabled="true" infoList="BackupSetInfo_V2"/>
       <work schedule="Hourly"           phase="Configure" queryGroup="DbInfo-AlwaysOn"  enabled="true"/>
@@ -267,7 +267,7 @@
     <task name="DBInfoWmi"
 			  infoList="ActiveServers1"
         queryGroup="WMI"
-			  enabled="true" >
+			  enabled="false" >
       <work schedule="Daily"  phase="Configure" queue="WmiQueue" />
     </task>
 

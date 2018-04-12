@@ -40,7 +40,7 @@ namespace CollectorCore
         {
             string tSqlCommand = string.Format("CREATE SCHEMA [{0}] AUTHORIZATION [dbo]",
                 schemaName);
-            SubmitSqlToRepository(tSqlCommand); // Submit a query to the repository that returns no data
+            ExecuteSqlCommand(tSqlCommand); // Submit a query to the repository that returns no data
         }
 
 
@@ -69,8 +69,8 @@ namespace CollectorCore
                 schemaName,
                 tableName);
 
-            RepQuery rSig = SubmitSqlToRepository(strSig); // Send a query to return the table schema only
-            return (rSig.Signature); // Return the schema count
+            using (RepQuery rSig = SubmitSqlToRepository(strSig)) // Send a query to return the table schema only
+                return (rSig.Signature); // Return the schema count
         }
 
 
@@ -81,7 +81,7 @@ namespace CollectorCore
                 tableName);
 
             if (TableExists(schemaName, tableName) != null)
-                SubmitSqlToRepository(sqlTableDrop);
+                ExecuteSqlCommand(sqlTableDrop);
         }
 
 
@@ -97,9 +97,8 @@ namespace CollectorCore
                 schemaName,
                 tableName);
 
-            RepQuery results = SubmitSqlToRepository(sqlGetSig); // Submit the table informational query
-
-            return (ResultSignature) results.Signature;
+            using (RepQuery results = SubmitSqlToRepository(sqlGetSig)) // Submit the table informational query
+                return results.Signature;
         }
 
 
@@ -110,7 +109,7 @@ namespace CollectorCore
                     tDef.FullTableName,
                     rsCol.Name,
                     rsCol.PersistDataSpec);
-            RepQuery results = SubmitSqlToRepository(sqlAddCol); // Submit the table change command
+            ExecuteSqlCommand(sqlAddCol); // Submit the table change command
         }
 
 
@@ -121,7 +120,7 @@ namespace CollectorCore
                     tDef.FullTableName,
                     rsCol.Name,
                     rsCol.MaxLength);
-            RepQuery results = SubmitSqlToRepository(sqlAlterCol); // Submit the table informational query
+            ExecuteSqlCommand(sqlAlterCol); // Submit the table informational query
         }
 
 
@@ -146,8 +145,7 @@ namespace CollectorCore
             //  
             //  Add any system columns and the associated initial value
             //
-            foreach (ResultSignatureCol tabCol in tDef.TableSig.Columns.Where(p => p.Ordinal < 0)
-            ) // Check destination table for system columns
+            foreach (ResultSignatureCol tabCol in tDef.TableSig.Columns.Where(p => p.Ordinal < 0)) 
             {
                 if (!tReq.ResultTable.Columns.Contains(tabCol.Name)
                 ) // Does the TargetRequest result table contain this column?
@@ -338,7 +336,7 @@ namespace CollectorCore
                 sbTrans.AppendLine("COMMIT TRANSACTION; ");
                 string CreateTableIndexSql = sbTrans.ToString();
 
-                SubmitSqlToRepository(CreateTableIndexSql);
+                ExecuteSqlCommand(CreateTableIndexSql);
             }
 
             catch (Exception ex)
@@ -407,7 +405,7 @@ namespace CollectorCore
                 sbTrans.AppendLine("COMMIT TRANSACTION; ");
                 string CreateTableIndexSql = sbTrans.ToString();
 
-                SubmitSqlToRepository(CreateTableIndexSql);
+                ExecuteSqlCommand(CreateTableIndexSql);
             }
             catch (Exception ex)
             {
@@ -432,7 +430,6 @@ DELETE DST
 INSERT INTO {0} (ColA,...)
     SELECT ColA,...
         FROM {1};
-
 ";
 
 

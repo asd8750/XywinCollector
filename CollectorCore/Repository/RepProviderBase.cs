@@ -8,7 +8,7 @@ namespace CollectorCore
     /// <summary>
     /// Class to define a basic query to and from the repository
     /// </summary>
-    public class RepQuery
+    public class RepQuery : IDisposable
     {
         public string QueryText = String.Empty;  // Query text
         public DataTable ResultTable = null;
@@ -17,9 +17,22 @@ namespace CollectorCore
         public bool WasSuccessful = false;
         public Exception CapturedException = null;
 
+        public DataTable DetachDataTable()
+        {
+            DataTable _dt = ResultTable;
+            ResultTable = null;
+            return _dt;
+        }
+
         public RepQuery(string sqlCmd)
         {
             QueryText = sqlCmd; 
+        }
+
+        public void Dispose()
+        {
+            ResultTable?.Clear();  // Release all data rows and columns
+            ResultTable?.Dispose();
         }
     }
 
@@ -214,16 +227,23 @@ namespace CollectorCore
         //  Method for Submitting Queries to the Repository
         //
         // =============================================================================================================
+        public virtual void ExecuteSqlCommand(string sqlCmd)
+        {
+            using (RepQuery results = SubmitSqlToRepository(sqlCmd))  // Execute the command, no result needed
+                ;
+        }
+
+
         public virtual object ExecuteScalarQuery(string sqlCntCmd)
         {
             object scObj = null; // resultant object
-            RepQuery results = SubmitSqlToRepository(sqlCntCmd);
-            if ((bool) results.WasSuccessful)
-            {
-                if (results.RowCount > 0) // 
-                    scObj = results.ResultTable.Rows[0][0]; // Get the returned schema count
-                results.ResultTable.Clear(); // Clear the datatable
-            }
+            using (RepQuery results = SubmitSqlToRepository(sqlCntCmd))
+                if ((bool)results.WasSuccessful)
+                {
+                    if (results.RowCount > 0) // 
+                        scObj = results.ResultTable.Rows[0][0]; // Get the returned schema count
+                    results.ResultTable.Clear(); // Clear the datatable
+                }
 
             return scObj; // Return the count value from the query
         }
@@ -244,6 +264,7 @@ namespace CollectorCore
                     results.ResultTable = tReq.ResultTable; // Any returned DataTable
                     results.Signature = tReq.ResultSignature; // Data signature
                     results.RowCount = tReq.ResultTable?.Rows.Count ?? 0; // Number of rows
+                    tReq.ResultTable = null;
                 }
                 else
                 {

@@ -108,8 +108,10 @@ namespace CollectorCore
                 RepositoryTable.FullTableName,
                 (string.IsNullOrEmpty(Where)) ? "" : string.Format(" WHERE {0}", Where));
 
-            RepQuery repResults = connRep.SubmitSqlToRepository(repQueryText);
-            ValueCollection = repResults.ResultTable;
+            using (RepQuery repResults = connRep.SubmitSqlToRepository(repQueryText))
+            {
+                ValueCollection = repResults.DetachDataTable(); // Obtain the result table, detach from RepQuery
+            }
             return ValueCollection;
         }
 
@@ -163,7 +165,11 @@ namespace CollectorCore
 
             using (TextSubstitution tsubQuery = new TextSubstitution(_mc, repQueryText, valList))
             {
-                tsubQuery.Generate(qryStr => { ValueCollection = connRep.SubmitSqlToRepository(qryStr).ResultTable; });
+                tsubQuery.Generate(qryStr =>
+                                       {
+                                       using (RepQuery results = connRep.SubmitSqlToRepository(qryStr))
+                                           ValueCollection = results.DetachDataTable();
+                                       });
             }
 
             return ValueCollection;
