@@ -119,6 +119,7 @@ namespace CollectorCore
                 RunningSeq = NextRunningSeq++; // Assign the execuion seq number used for queue ordering
             }
 
+            TRun.MC.AddErrorMsg(string.Format("--TaskUnit Started: {0} [{1}]", TRun.Name, this.CompileSeq));
             Interlocked.Increment(ref TRun.ActiveTUCount); // Increment active count
 
             if (TDStep != null)
@@ -231,6 +232,7 @@ namespace CollectorCore
             }
 
             State = TaskUnitState.Completed; // TaskUnit - DONE!
+            TRun.MC.AddErrorMsg(string.Format("--TaskUnit Completed: {0} [{1}]", TRun.Name, this.CompileSeq));
 
         }
 

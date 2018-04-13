@@ -65,6 +65,7 @@ namespace CollectorCore
             return newRepProvider;
         }
 
+
         // =========================================================================================
         //
         //  Instance Methods
@@ -78,6 +79,8 @@ namespace CollectorCore
         //  Constants
         //
         public virtual List<string> VariableLengthDataTypes => throw new NotImplementedException();
+
+        public virtual Dictionary<string, ResultSignatureCol> StdSysCols => throw new NotImplementedException();
 
 
         //
@@ -190,9 +193,9 @@ namespace CollectorCore
         }
 
 
-        public virtual ResultSignature CompareSignatures(TableDef tDef, ResultSignature curSig, ResultSignature newSig, bool persistChanges = false)
+        public virtual ResultSignature CompareSignatures(TableDef tDef, ResultSignature curSig, ResultSignature newSig, 
+                                                         bool persistChanges = false)
         {
-
             // Add the query's columns to the table column signature
             //
             foreach (ResultSignatureCol tCol in newSig.Columns)
@@ -204,7 +207,10 @@ namespace CollectorCore
                     if (string.IsNullOrEmpty(newCol.Label)) newCol.Label = newCol.Name;
                     curSig.AddColumn(newCol);
                     if (persistChanges)
-                        AddTableColumn(tDef, newCol); // Have the repository add the column to the persisted table
+                    {
+                        AddTableColumn(tDef, newCol); // Have the repository add the column to the persisted table                        
+                    }
+
                 }
 
                 else if (VariableLengthDataTypes.Any(p => tCol.PersistDataSpec
@@ -217,6 +223,7 @@ namespace CollectorCore
                             AlterTableColumn(tDef, tCol);
                     }
                 }
+
             }
 
             return curSig; // Return the new table signature
@@ -230,7 +237,10 @@ namespace CollectorCore
         public virtual void ExecuteSqlCommand(string sqlCmd)
         {
             using (RepQuery results = SubmitSqlToRepository(sqlCmd))  // Execute the command, no result needed
-                ;
+            {
+                if (results.CapturedException != null)
+                    throw new ApplicationException("ExecuteSqlCommand: ", results.CapturedException);
+            }
         }
 
 

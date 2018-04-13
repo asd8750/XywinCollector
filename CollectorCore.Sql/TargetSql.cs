@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.Linq;
 using AlgerSoftwareDesigns.AlgerLib;
 
 
@@ -9,6 +10,33 @@ namespace CollectorCore.Sql
 {
     public sealed class TargetSql : TargetBase
     {
+        //
+        //  List of pre-defined system columns that can appear in a table
+        //
+        public static Dictionary<string, ResultSignatureCol> StdSysCols => new Dictionary
+            <string, ResultSignatureCol>(StringComparer.CurrentCultureIgnoreCase){
+                {
+                    "#CaptureDateTime", new ResultSignatureCol(name: "z_CaptureDateTime", label: "#CaptureDateTime",
+                        srcDataSpec: "datetime", persistDataSpec: "datetime", srcDataType: "datetime", clrTypeName: "System.DateTime",
+                        ordinal: (int) SysColumns.CaptureDateTime, maxLength: 0)
+                },
+                {
+                    "#timeNow", new ResultSignatureCol(name: "z_timeNow", label: "#timeNow",
+                        srcDataSpec: "datetime", persistDataSpec: "datetime", srcDataType: "datetime", clrTypeName: "System.DateTime",
+                        ordinal: (int) SysColumns.TimeNow, maxLength: 0)
+                },
+                {
+                    "#TargetCode", new ResultSignatureCol("z_TargetCode", "#TargetCode",
+                        "int", "int", "int", "System.Int32",
+                        ordinal: (int) SysColumns.TargetCode, maxLength: 0)
+                },
+                {
+                    "#TargetName", new ResultSignatureCol("z_TargetName", "#TargetName",
+                        "varchar(256)", "varchar(256)", "varchar", "System.String",
+                        ordinal: (int) SysColumns.TargetName, maxLength: 256)
+                }
+            };
+
         //
         //  Properties
         //
@@ -158,8 +186,18 @@ namespace CollectorCore.Sql
                         sCol.PersistDataSpec = sCol.SrcDataSpec;
                         break;
                 }
+
+                List<ResultSignatureCol> newSCCol = StdSysCols.Values.Where(sc => sCol.Name == sc.Name).ToList();
+                if (newSCCol.Count > 0)
+                {
+                    sCol.IsSystemCol = true;
+                    sCol.Label = newSCCol[0].Label;
+                    sCol.ClrDataType = newSCCol[0].ClrDataType;
+                }
+
                 newSig.AddColumn(sCol);
             }
+
             return newSig; // Return the unpersisted ResultSignature
         }
 

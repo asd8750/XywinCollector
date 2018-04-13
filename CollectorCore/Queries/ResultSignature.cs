@@ -52,32 +52,32 @@ namespace CollectorCore
         //  Public Static Constructs
         //
         // ========================================================================================================
-        //
-        //  List of pre-defined system columns that can appear in a table
-        //
-        public static readonly Dictionary<string, ResultSignatureCol> StdSysCols = new Dictionary
-            <string, ResultSignatureCol>(StringComparer.CurrentCultureIgnoreCase){
-                {
-                    "#CaptureDateTime", new ResultSignatureCol(name: "z_CaptureDateTime", label: "#CaptureDateTime",
-                        srcDataSpec: "datetime", persistDataSpec: "datetime", srcDataType: "datetime", clrTypeName: "DateTime",
-                        ordinal: (int) SysColumns.CaptureDateTime, maxLength: 0)
-                },
-                {
-                    "#timeNow", new ResultSignatureCol(name: "z_timeNow", label: "#timeNow",
-                        srcDataSpec: "datetime", persistDataSpec: "datetime", srcDataType: "datetime", clrTypeName: "DateTime",
-                        ordinal: (int) SysColumns.TimeNow, maxLength: 0)
-                },
-                {
-                    "#TargetCode", new ResultSignatureCol("z_TargetCode", "#TargetCode",
-                        "int", "int", "int", "int",
-                        ordinal: (int) SysColumns.TargetCode, maxLength: 0)
-                },
-                {
-                    "#TargetName", new ResultSignatureCol("z_TargetName", "#TargetName",
-                        "varchar(256)", "varchar(256)", "varchar", "string",
-                        ordinal: (int) SysColumns.TargetName, maxLength: 256)
-                }
-            };
+        ////
+        ////  List of pre-defined system columns that can appear in a table
+        ////
+        //public static readonly Dictionary<string, ResultSignatureCol> StdSysCols = new Dictionary
+        //    <string, ResultSignatureCol>(StringComparer.CurrentCultureIgnoreCase){
+        //        {
+        //            "#CaptureDateTime", new ResultSignatureCol(name: "z_CaptureDateTime", label: "#CaptureDateTime",
+        //                srcDataSpec: "datetime", persistDataSpec: "datetime", srcDataType: "datetime", clrTypeName: "DateTime",
+        //                ordinal: (int) SysColumns.CaptureDateTime, maxLength: 0)
+        //        },
+        //        {
+        //            "#timeNow", new ResultSignatureCol(name: "z_timeNow", label: "#timeNow",
+        //                srcDataSpec: "datetime", persistDataSpec: "datetime", srcDataType: "datetime", clrTypeName: "DateTime",
+        //                ordinal: (int) SysColumns.TimeNow, maxLength: 0)
+        //        },
+        //        {
+        //            "#TargetCode", new ResultSignatureCol("z_TargetCode", "#TargetCode",
+        //                "int", "int", "int", "int",
+        //                ordinal: (int) SysColumns.TargetCode, maxLength: 0)
+        //        },
+        //        {
+        //            "#TargetName", new ResultSignatureCol("z_TargetName", "#TargetName",
+        //                "varchar(256)", "varchar(256)", "varchar", "string",
+        //                ordinal: (int) SysColumns.TargetName, maxLength: 256)
+        //        }
+        //    };
 
         // ========================================================================================================
         //
@@ -142,7 +142,7 @@ namespace CollectorCore
             return newResult;
         }
 
-     
+
 
         public ResultSignatureCol AddColumn(ResultSignatureCol newCol)
         {

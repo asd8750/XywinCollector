@@ -36,16 +36,18 @@ namespace CollectorCore
         {
             try
             {
-                //  Test for results that have returned rows
+                //  Perform some validation checks on the result object
                 //
-                if ((tReq.ResultTable != null) && (tReq.ResultTable.Rows.Count > 0))
-                {
-                    //  Perform some validation checks on the result object
-                    //
-                    if (tReq.ResultSignature == null)
-                        throw new ApplicationException("No result signatures for this TargetRequest");
+                if ((tReq.ResultTable == null) || (tReq.ResultTable.Rows.Count <= 0))
+                    return TReqReturnStatus.Success;  // Null or zero rows
 
-                }
+                if (tReq.ResultSignature == null)
+                    throw new ApplicationException("No result signatures for this TargetRequest");
+
+                //  Now write the data to the repository table
+                //
+                PersistingTableDef.WriteData(Repository, tReq);
+
 
                 return TReqReturnStatus.Success;
             }
@@ -54,7 +56,8 @@ namespace CollectorCore
             {
                 tReq.CaughtException =
                     new ApplicationException(
-                        string.Format("TQueueWorkerPersist SqlException: {0} - {1}", tReq.Target.Name,
+                        string.Format("TQueueWorkerPersist SqlException: {0} - {1}",
+                            tReq.Target.Name,
                             tReq.CurrentQueryText),
                         ex); // Save this exception
 

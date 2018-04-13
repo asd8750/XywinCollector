@@ -179,9 +179,10 @@ namespace CollectorCore
         //
         public ConfigQuery CnfQuery { get; private set; } // Reference to the ConfigQuery associated with TargetQuery.  Used to create table
         public ResultSignature TableSig { get; private set; } // Data column signature of this table
-        public TableDef Staging = null;  // null or reference to Staging TableDef
 
+        public TableDef Staging = null;  // null or reference to Staging TableDef
         
+
 
         //
         //  TableDef Status
@@ -249,6 +250,8 @@ namespace CollectorCore
         /// </summary>
         public bool Open(RepProviderBase repository)
         {
+            bool persisted = false;
+
             //  The first thread to open the table will proceed to the main portion of this method.  Subsequent
             //  caller threads will be held in a lock/wait/pule loop until the table finishes opening.  After that,
             //  this method returns 'true'
@@ -256,21 +259,32 @@ namespace CollectorCore
             if (!IsFirstOrWait(TableDefStatus.Initialized, TableDefStatus.Opening))
                 return true;  // Return with open table
 
+            //  Build the initial table signature from the system columns specified in the query
+            //
+            TableSig = new ResultSignature();  // Add a blank signature
+            foreach (ResultSignatureCol sysCol in CnfQuery.SysColumns.Where(sc => sc.SysCol != null).Select(sc => sc.SysCol))
+            {
+                ResultSignatureCol newCol = sysCol.Copy();  // Shallow copy the object
+                newCol.IsSystemCol = true;
+                TableSig.AddColumn(newCol);
+            }
+
             //  First check for an existing persisted table in the repository.  Return a reference to the table ResultSignature
             //  object if the table exists.  No table, return null and we will use the skeleton signature from the ConfigQuery.
             //
-            JustCreated = false;
             ResultSignature curSig = repository.TableExists(SchemaName, TableName);
-            if (curSig != null)
+            persisted = (curSig != null); // Test if table exists in the repository
+
+            if (persisted)
             {
-                TableSig = repository.CompareSignatures(this, TableSig, curSig, true); // Compare the existing table signature with the new signature 
+                TableSig = repository.CompareSignatures(this, curSig, TableSig, true); // Compare the existing table signature with the new signature 
             }
 
             //  Compare the current table signature with the skeleton signature and update the current table to reflect any additions
             //
             lock (TableLock)
             {
-                Status = (curSig == null) ? TableDefStatus.NotPersisted : TableDefStatus.Persisted;
+                Status = (persisted) ? TableDefStatus.Persisted : TableDefStatus.NotPersisted;
                 Monitor.PulseAll(TableLock);  // Wake up anyone wating for this table      
             }
 
@@ -303,7 +317,6 @@ namespace CollectorCore
 
                 //  Now create the initial index
                 //
-
                 lock (TableLock)
                 {
                     Status = TableDefStatus.Persisted; // Mark the table as prepared
@@ -356,12 +369,16 @@ namespace CollectorCore
         }
 
 
-        public void CompletionTask(object tDef)
+        public void CompletionTask(object cmplObj)
         {
-            if ((tDef as TableDef) == null)
+            TableDef tDef = cmplObj as TableDef;
+
+            if (tDef == null)
                 throw new ApplicationException("TableDef Completion supplied non-TableDef parameter");
             if (this != tDef)
                 throw new ApplicationException("TableDef Completion Task Type Mismatch");
+            
+           
         }
 
         /// <summary>

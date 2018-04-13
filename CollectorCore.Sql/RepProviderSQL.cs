@@ -16,6 +16,7 @@ namespace CollectorCore
     /// </summary>
     public class RepProviderSQL : RepProviderBase
     {
+      
         //  Constants
         //
         // SQL Server variable length datatypes
@@ -24,6 +25,7 @@ namespace CollectorCore
 
         public override List<string> VariableLengthDataTypes => VarLenDataTypes; // Return reference to the list
 
+        public override Dictionary<string, ResultSignatureCol> StdSysCols => TargetSql.StdSysCols; // Reference the SQL specific standard col info
 
         //  Schema Methods
         //
@@ -61,7 +63,8 @@ namespace CollectorCore
             //
             int tabCnt = 0; // Number of matching tables
             tabCnt = (int) ExecuteScalarQuery(strExists); // Get the schema count
-            if (tabCnt == 0) return null; // No table found
+            if (tabCnt == 0)
+                return null; // No table found
 
             //  Next, determine the table column signature
             //
@@ -145,7 +148,7 @@ namespace CollectorCore
             //  
             //  Add any system columns and the associated initial value
             //
-            foreach (ResultSignatureCol tabCol in tDef.TableSig.Columns.Where(p => p.Ordinal < 0)) 
+            foreach (ResultSignatureCol tabCol in tDef.TableSig.Columns.Where(p => p.IsSystemCol))
             {
                 if (!tReq.ResultTable.Columns.Contains(tabCol.Name)
                 ) // Does the TargetRequest result table contain this column?
@@ -154,36 +157,32 @@ namespace CollectorCore
                     switch (tabCol.Label.ToLower()) // The TargetResult datatable lacks this column, add it
                     {
                         case "#timenow":
-                            newCol = new DataColumn()
-                            {
-                                DataType = Type.GetType(tabCol.ClrDataType),
+                            newCol = new DataColumn(){
+                                DataType = System.Type.GetType(tabCol.ClrDataType),
                                 ColumnName = tabCol.Name,
                                 DefaultValue = DateTime.UtcNow
                             };
                             break;
 
                         case "#capturedatetime":
-                            newCol = new DataColumn()
-                            {
-                                DataType = Type.GetType(tabCol.ClrDataType),
+                            newCol = new DataColumn(){
+                                DataType = System.Type.GetType(tabCol.ClrDataType),
                                 ColumnName = tabCol.Name,
                                 DefaultValue = tReq.CaptureTime
                             };
                             break;
 
                         case "#targetcode":
-                            newCol = new DataColumn()
-                            {
-                                DataType = Type.GetType(tabCol.ClrDataType),
+                            newCol = new DataColumn(){
+                                DataType = System.Type.GetType(tabCol.ClrDataType),
                                 ColumnName = tabCol.Name,
                                 DefaultValue = tReq.Target.Code
                             };
                             break;
 
                         case "#targetname":
-                            newCol = new DataColumn()
-                            {
-                                DataType = Type.GetType(tabCol.ClrDataType),
+                            newCol = new DataColumn(){
+                                DataType = System.Type.GetType(tabCol.ClrDataType),
                                 ColumnName = tabCol.Name,
                                 DefaultValue = tReq.Target.Name
                             };
@@ -199,9 +198,10 @@ namespace CollectorCore
             //
             //  Bulk insert the datatable to the repository table
             //
-            TargetConnectionSQL
-                RepConnSql = (TargetConnectionSQL) RepConn; // Cast the RepConn as reference to the SQL derived version
+            TargetConnectionSQL RepConnSql = (TargetConnectionSQL) RepConn; // Cast the RepConn as reference to the SQL derived version
 
+            if (!RepConnSql.IsOpen)
+                RepConnSql.Open();
             SqlTransaction insTransaction = RepConnSql.DbConn.BeginTransaction(); // Start a transaction
             try
             {
@@ -237,6 +237,7 @@ namespace CollectorCore
         }
 
 
+
         public override void CreateTable(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry)
         {
             string sqlCreateTable = ""; // Hold the completed strings here
@@ -244,6 +245,13 @@ namespace CollectorCore
             StringBuilder sbTrans = new StringBuilder(); // hold the full transaction text
             StringBuilder sbStmt = new StringBuilder(); // Hold the current statement
 
+            //  Make sure the schema exists
+            //
+            if (!SchemaExists(schemaName))
+                CreateSchema(schemaName);
+
+            //  Start constructing the Table TSQL
+            //
             try
             {
                 bool needComma = false;

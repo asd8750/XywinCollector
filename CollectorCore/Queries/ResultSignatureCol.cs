@@ -19,9 +19,10 @@ namespace CollectorCore
         public bool IsNullable = true;              // True if column can hold a null
         public bool IsArray = false;                // True if an array, result value is then serialized into XML for persisting
         public bool IsKey = false;
+        public bool IsSystemCol = false;            // True if this is a Repository system col
 
-        public bool IsSysColumn                     // True if the column is a systemn column
-        { get { return (Ordinal < 0); } }
+        //public bool IsSysColumn                     // True if the column is a systemn column
+        //{ get { return (Ordinal < 0); } }
 
 
         //  Return a T-SQL parameter name for this column

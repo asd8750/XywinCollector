@@ -93,7 +93,7 @@
 
       <infoList name="ActiveInstances8" >
         <![CDATA[
-        SELECT TOP 5 Name,ID,[Type]
+        SELECT TOP 5 Name,ID,FailCount,[Type]
           FROM {$repository:Inventory.Targets}
           WHERE ([Type] = 2) AND (FailCount < 3) AND (Status <= 1)
 			    ]]>
@@ -256,7 +256,7 @@
 	<tasks  maxConcurrentTasks="1" maxConcurrentTaskUnits="1"  requestPath="SQL">
 
     <task name="DBBackup"
-			  infoList="ActiveInstances7"
+			  infoList="ActiveInstances8"
 			  enabled="true" >
       <work schedule="Every8hr"         phase="Configure" queryGroup="DbInfo-Instance"  enabled="true"/>
       <work schedule="SchedBackupInfo"  phase="Configure" queryGroup="DbInfo-Backup"  enabled="true" infoList="BackupSetInfo_V2"/>
