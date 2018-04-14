@@ -56,34 +56,9 @@ namespace CollectorCore
         //  Static Methods
         //
         // =========================================================================================
-        //public static TableDef GetTableDef(TaskUnit tUnit, TableDefPersistScope? persistType = null)
-        //{
-        //    //  Validate the parameters
-        //    //
-        //    if (tUnit == null)
-        //        throw new ApplicationException("Null tUnit supplied to GetTableDef"); // Validate the arguments
-
-        //    MonitorControl mc = tUnit.TRun.MC;
-
-        //    //  Determine the repository table name
-        //    //
-        //    TableDefPersistScope pType = persistType ?? tUnit.CnfQry.PersistScope; // Get the query's specified persist scope
-        //    Dictionary<string, string> nameParts = TableNameParts(tUnit, pType);
-
-        //    TableDef tDef = GetTableDef(mc, nameParts["SchemaName"], nameParts["TableName"], tUnit.CnfQry);  // Request the TableDef object
-
-        //    return tDef;
-        //}
-
 
         public static TableDef GetTableDef(MonitorControl mc, string schemaName, string tableName, ConfigQuery cnfQry = null)
         {
-            //  Select the proper repository TableDef derived class
-            //
-            //Type derivedType = mc.ModMgr.GetDerivedClassType("TableDef", mc.MConfig.RepoSettings.ProviderName);
-            //if (derivedType == null)
-            //    throw new ApplicationException(string.Format("Unknown TableDef type -> {0}", mc.MConfig.RepoSettings.ProviderName));
-
             //  Instantiate the TableDef object
             //
             TableDef tDef = (TableDef)mc.GetCachedObject("Repository",  // was "TableDef"
@@ -91,72 +66,10 @@ namespace CollectorCore
                 () =>
                     {
                     TableDef newTableDef = new TableDef(schemaName, tableName, cnfQry);
-                        //(TableDef)Activator.CreateInstance(derivedType,
-                        //    new object[]{
-                        //        schemaName,
-                        //        tableName,
-                        //        cnfQry,
-                        //    }); // Instantiate the QueryBase derived object
-
                     return newTableDef;
                     });
             return tDef;
         }
-
-
-
-
-        ///// <summary>
-        ///// Generate the repository table name based on the given TaskUnit and any optional persist type.
-        ///// </summary>
-        ///// <param name="tUnit">TaskUNit associated with this query table</param>
-        ///// <param name="persistType">(Optional) Override persistance scopr</param>
-        ///// <returns>Returns a Dictionary with "SchemaName', "TableName" and "FullTableName"</returns>
-        //public static Dictionary<string, string> TableNameParts(TaskUnit tUnit, TableDefPersistScope? persistType = null)
-        //{
-        //    string schemaName = ""; // Returned schema name
-        //    string tableName = ""; // Returned table nameVi
-
-        //    TableDefPersistScope pType = persistType ?? tUnit.CnfQry.PersistScope; // Get the query's specified persist scope
-        //    switch (pType) // Use supplied persistScope over query configured value
-        //    {
-        //        case TableDefPersistScope.Global:
-        //            schemaName = "Global";
-        //            tableName = tUnit.CnfQry.TableName;
-        //            break;
-
-        //        case TableDefPersistScope.Site:
-        //            schemaName = tUnit.TRun.MC.Site; // Get the site name
-        //            tableName = tUnit.CnfQry.TableName;
-        //            break;
-
-        //        case TableDefPersistScope.Session:
-        //            schemaName = tUnit.TRun.MC.Site; // Get the site name
-        //            tableName = string.Format("{0}@Session_{1}",
-        //                tUnit.CnfQry.TableName,
-        //                DateTime.Now.ToShortDateString());
-        //            break; //TODO: Replace with session ID
-
-        //        case TableDefPersistScope.Staging:
-        //        case TableDefPersistScope.Task:
-        //        case TableDefPersistScope.Phase:
-        //            schemaName = tUnit.TRun.MC.Site; // Get the site name
-        //            tableName = string.Format("{0}@{1}_{2}",
-        //                tUnit.CnfQry.TableName,
-        //                pType.ToString(),
-        //                tUnit.TRun.Seq);
-        //            break;
-
-        //        default:
-        //            throw new ApplicationException("Unknown TableDefPersistScope given");
-        //    }
-
-        //    return new Dictionary<string, string>{
-        //        { "SchemaName", schemaName },
-        //        { "TableName", tableName },
-        //        { "FullTableName", string.Format("[{0}].[{1}]", schemaName, tableName) }
-        //    }; // Return a list of table name parts
-        //}
 
 
         // =========================================================================================
@@ -182,7 +95,6 @@ namespace CollectorCore
 
         public TableDef Staging = null;  // null or reference to Staging TableDef
         
-
 
         //
         //  TableDef Status
@@ -211,7 +123,6 @@ namespace CollectorCore
         }
 
  
-
 
         // =========================================================================================
         //
@@ -330,7 +241,7 @@ namespace CollectorCore
             {
                 //  Queue a completion task to perform any final operation after the TaskUnit is completed
                 //
-                tReq.RequestingTU.AddCompletionTask(new TaskUnitCompletionTask(CompletionTask, this));
+                tReq.RequestingTU.AddCompletionTask(new QueuedTask(TableDefCompletion, this, tReq.RequestingTU));
                 JustCreated = true;
                 WriteCount = 0; // Clear the write count
 
@@ -369,17 +280,34 @@ namespace CollectorCore
         }
 
 
-        public void CompletionTask(object cmplObj)
+
+        public void TableDefCompletion(List<object> pList)
         {
-            TableDef tDef = cmplObj as TableDef;
+            TableDef tDef = pList[0] as TableDef;
+            TaskUnit tUnit = ((pList.Count > 1) ? pList[1] : null) as TaskUnit;
 
             if (tDef == null)
                 throw new ApplicationException("TableDef Completion supplied non-TableDef parameter");
             if (this != tDef)
                 throw new ApplicationException("TableDef Completion Task Type Mismatch");
-            
-           
         }
+
+
+
+        public void StagingTableDefCompletion(List<object> pList)
+        {
+            TableDef tDef = pList[0] as TableDef;
+            TableDef tDefStg = ((pList.Count > 1) ? pList[1] : null) as TableDef;
+            TaskUnit tUnit = ((pList.Count > 2) ? pList[2] : null) as TaskUnit;
+
+            if (tDef == null)
+                throw new ApplicationException("TableDef Completion supplied non-TableDef parameter");
+            if (this != tDef)
+                throw new ApplicationException("TableDef Completion Task Type Mismatch");
+        }
+
+
+
 
         /// <summary>
         /// PreparePersistTable is invoked prior to the first persiste request.  The repository is checked for an existing table.

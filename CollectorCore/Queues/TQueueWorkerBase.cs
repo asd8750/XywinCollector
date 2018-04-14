@@ -42,8 +42,8 @@ namespace CollectorCore
         /// <summary>
         /// The ProcessQueuedWork method is the core of the TQueueWorker process that takes queued TargetRequest objects and 
         /// submits them in turn to the associated TQueueWorkerBase derived class to get processed.  Once processed
-        /// the TQueueWorker returns a status along with any exception objects generated during worker processing.
-        /// Depending on the reurned status, the TargetRequest is then passed to the next TQueueController in the 
+        /// the TQueueWorker returns a completion status along with any exception objects generated during worker processing.
+        /// On a success status, the TargetRequest is passed to the next TQueueController in the 
         /// TaskRequestPath directing this tasks requests.  On error, the request is passed directly to the
         /// last step in the TaskRequestPath.  (i.e. Completion)
         /// 
@@ -78,6 +78,8 @@ namespace CollectorCore
                             {
                                 if ((tReq = CurrentTQueue.DequeueRequest()) != null)
                                 {
+                                    PreProcessTargetRequest(tReq);  // Perform any preprocessing here
+                                    //
                                     lastReqStatus = ProcessTargetRequest(tReq);
                                     LastRequestTime = DateTime.Now; // We have processed a request
 

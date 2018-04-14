@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -24,29 +23,6 @@ namespace CollectorCore
 
 
     /// <summary>
-    /// This is a "generic" class to hold information to invoke a procedure at TaskUnit completion time
-    /// </summary>
-    public class TaskUnitCompletionTask
-    {
-        public Action<object> CompletionMethod;
-        public object ThisObject;
-        //public object Param1;
-
-        public void InvokeCompletionMethod()
-        {
-            CompletionMethod(ThisObject);
-        }
-
-        public TaskUnitCompletionTask(Action<object> cmplMethod, object thisObject)
-        {
-            ThisObject = thisObject;
-            //Param1 = param1;
-            CompletionMethod = cmplMethod;
-        }
-    }
-
-
-    /// <summary>
     /// TaskUnit is the basic task block that will be scheduled and executed by the TaskScheduler.
     /// </summary>
     public class TaskUnit
@@ -67,11 +43,13 @@ namespace CollectorCore
 
         public ConfigQuery CnfQry { get; private set; } // Direct reference to the base query
 
-        public TableDef RepTableDef = null;
+        public TableDef RepTableDef = null;  // Reference to the resulting TableDef
+        public TableDef RepStagingTableDef = null;  // Reference to the staging TableDef
+
 
         //  Events
         //
-        public ConcurrentStack<TaskUnitCompletionTask> TableDefCompletionTasks = new ConcurrentStack<TaskUnitCompletionTask>();
+        public QueuedTasksControl TUQueuedTasks = new QueuedTasksControl();
 
         //  Execution Properties
         //
@@ -86,11 +64,10 @@ namespace CollectorCore
 
         //  Methods
         //
-        public void AddCompletionTask(TaskUnitCompletionTask tCmpl)
+        public void AddCompletionTask(QueuedTask qTask)
         {
-            TableDefCompletionTasks.Push(tCmpl);
+            TUQueuedTasks.AddCompletionTask(qTask);  // Add a new queued task
         }
-
 
 
         public void TaskUnitToQueue()
@@ -225,11 +202,7 @@ namespace CollectorCore
 
             //  Perform any completion events
             //
-            TaskUnitCompletionTask tuCmplTask = null;
-            while (TableDefCompletionTasks.TryPop(out tuCmplTask))
-            {
-                tuCmplTask.InvokeCompletionMethod(); // Call completion tasks in reverse order
-            }
+            TUQueuedTasks.InvokeQueuedTasks();  // Run all the completion tasks
 
             State = TaskUnitState.Completed; // TaskUnit - DONE!
             TRun.MC.AddErrorMsg(string.Format("--TaskUnit Completed: {0} [{1}]", TRun.Name, this.CompileSeq));
@@ -309,15 +282,20 @@ namespace CollectorCore
             //
             if (tdStep != null)
             {
-                //  Get a reference to the TableDef that will receive data from this TaskUnit.
-                //
-
                 //  Determine the repository table name
                 //
                 TableDefPersistScope pType = tdStep.TCnfQuery.PersistScope; // Get the query's specified persist scope
                 Dictionary<string, string> nameParts = TableNameParts(this, pType);
-
                 RepTableDef = TableDef.GetTableDef(TRun.MC, nameParts["SchemaName"], nameParts["TableName"], tdStep.TCnfQuery);  // Request the TableDef object
+
+                //  Check for the need of a staging import table
+                //
+                if ((pType == TableDefPersistScope.Global) || (pType == TableDefPersistScope.Site))
+                {
+                    nameParts = TableNameParts(this, TableDefPersistScope.Staging);
+                    RepStagingTableDef = TableDef.GetTableDef(TRun.MC, nameParts["SchemaName"], nameParts["TableName"], tdStep.TCnfQuery);  // Request the TableDef object
+                    TUQueuedTasks.AddCompletionTask(new QueuedTask(RepStagingTableDef.StagingTableDefCompletion, RepTableDef, RepStagingTableDef, this));
+                }
 
                 //  Initialize the TaskUnit preceeding/succeeding TaskUnit chaining
                 //

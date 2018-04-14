@@ -48,7 +48,6 @@ namespace CollectorCore
                 //
                 PersistingTableDef.WriteData(Repository, tReq);
 
-
                 return TReqReturnStatus.Success;
             }
 

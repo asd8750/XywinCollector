@@ -62,6 +62,7 @@
     <Compile Include="Configuration\ParseInfoList.cs" />
     <Compile Include="Configuration\ParseQueues.cs" />
     <Compile Include="Configuration\ParseStandardQueries.cs" />
+    <Compile Include="Control\QueuedTasks.cs" />
     <Compile Include="Control\TaskScheduler.cs" />
     <Compile Include="Control\TaskRunner.cs" />
     <Compile Include="Control\TaskUnits.cs" />
