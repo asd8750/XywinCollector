@@ -37,14 +37,6 @@ namespace CollectorCore
         Global = 1 // Permanent - Visible to all sites
     }
 
-    //  Event Handling Event Args
-    //
-    //public class TableDefCompletionEventArgs : EventArgs
-    //{
-    //    public DateTime TimeReached { get; set; }
-    //}
-
-
     /// <summary>
     /// 
     /// </summary>
@@ -201,25 +193,16 @@ namespace CollectorCore
 
             return true;  // Table now considered open
         }
+     
 
 
-
-        /// <summary>
-        /// Write the datatable within the TargetRequest 
-        /// </summary>
-        /// <param name="tReq"></param>
-        /// <returns></returns>
-        public bool WriteData(RepProviderBase repository, TargetRequest tReq)
+        public void PersistTable(RepProviderBase repository, TargetRequest tReq)
         {
-            ResultSignature updSig = null;
-
-            //  Make sure the table is actually persisted before we write data
-            //
             if (IsFirstOrWait(TableDefStatus.NotPersisted, TableDefStatus.Persisting))
             {
                 //  No table exists, create the table
                 //
-                updSig = repository.CompareSignatures(this,
+                ResultSignature updSig = repository.CompareSignatures(this,
                     TableSig,
                     tReq.ResultSignature,
                     false); // Compare the existing table signature with the new signature 
@@ -234,6 +217,42 @@ namespace CollectorCore
                     Monitor.PulseAll(TableLock); // Wake up all users
                 }
             }
+        }
+
+
+
+        /// <summary>
+        /// Write the datatable within the TargetRequest 
+        /// </summary>
+        /// <param name="tReq"></param>
+        /// <returns></returns>
+        public bool WriteData(RepProviderBase repository, TargetRequest tReq)
+        {
+            ResultSignature updSig = null;
+
+            if (Status == TableDefStatus.NotPersisted) 
+                PersistTable(repository, tReq);  //  Make sure the table is actually persisted before we write data
+
+
+            //if (IsFirstOrWait(TableDefStatus.NotPersisted, TableDefStatus.Persisting))
+            //{
+            //    //  No table exists, create the table
+            //    //
+            //    updSig = repository.CompareSignatures(this,
+            //        TableSig,
+            //        tReq.ResultSignature,
+            //        false); // Compare the existing table signature with the new signature 
+            //    TableSig = updSig; // The initial table signature is completed
+            //    repository.CreateTable(SchemaName, TableName, TableSig, CnfQuery); // Create/persist the destination table
+
+            //    //  Now create the initial index
+            //    //
+            //    lock (TableLock)
+            //    {
+            //        Status = TableDefStatus.Persisted; // Mark the table as prepared
+            //        Monitor.PulseAll(TableLock); // Wake up all users
+            //    }
+            //}
 
             //  Performa any tasks before the first TargetRequest results are persisted to the table
             //
@@ -250,7 +269,6 @@ namespace CollectorCore
                     Status = TableDefStatus.Persisted; // Mark the table as prepared
                     Monitor.PulseAll(TableLock); // Wake up all users
                 }
-
             }
 
 
