@@ -57,7 +57,7 @@ namespace CollectorCore
                 $"[{schemaName}].[{tableName}]",  // Full table name
                 () =>
                     {
-                    TableDef newTableDef = new TableDef(schemaName, tableName, cnfQry);
+                    TableDef newTableDef = new TableDef(mc, schemaName, tableName, cnfQry);
                     return newTableDef;
                     });
             return tDef;
@@ -71,6 +71,7 @@ namespace CollectorCore
         // =========================================================================================
 
         private object TableLock = new object(); // Object used just for locks
+        private MonitorControl _mc = null;  // Referencce to the MonitorControl object
 
         //
         //  Names
@@ -196,7 +197,7 @@ namespace CollectorCore
      
 
 
-        public void PersistTable(RepProviderBase repository, TargetRequest tReq)
+        public void PersistTableSignature(RepProviderBase repository, TargetRequest tReq)
         {
             if (IsFirstOrWait(TableDefStatus.NotPersisted, TableDefStatus.Persisting))
             {
@@ -231,28 +232,8 @@ namespace CollectorCore
             ResultSignature updSig = null;
 
             if (Status == TableDefStatus.NotPersisted) 
-                PersistTable(repository, tReq);  //  Make sure the table is actually persisted before we write data
+                PersistTableSignature(repository, tReq);  //  Make sure the table is actually persisted before we write data
 
-
-            //if (IsFirstOrWait(TableDefStatus.NotPersisted, TableDefStatus.Persisting))
-            //{
-            //    //  No table exists, create the table
-            //    //
-            //    updSig = repository.CompareSignatures(this,
-            //        TableSig,
-            //        tReq.ResultSignature,
-            //        false); // Compare the existing table signature with the new signature 
-            //    TableSig = updSig; // The initial table signature is completed
-            //    repository.CreateTable(SchemaName, TableName, TableSig, CnfQuery); // Create/persist the destination table
-
-            //    //  Now create the initial index
-            //    //
-            //    lock (TableLock)
-            //    {
-            //        Status = TableDefStatus.Persisted; // Mark the table as prepared
-            //        Monitor.PulseAll(TableLock); // Wake up all users
-            //    }
-            //}
 
             //  Performa any tasks before the first TargetRequest results are persisted to the table
             //
@@ -260,7 +241,7 @@ namespace CollectorCore
             {
                 //  Queue a completion task to perform any final operation after the TaskUnit is completed
                 //
-                tReq.RequestingTU.AddCompletionTask(new QueuedTask(TableDefCompletion, this, tReq.RequestingTU));
+                tReq.RequestingTU.AddCompletionTask(new QueuedTask(Completion_TableDef, this, tReq.RequestingTU));
                 JustCreated = true;
                 WriteCount = 0; // Clear the write count
 
@@ -277,11 +258,10 @@ namespace CollectorCore
             TableSig = repository.CompareSignatures(this, TableSig, tReq.ResultSignature, true); // update the table and signature if needed
             repository.DataTableInsert(this, tReq); // Insert this data straight into the destination table
 
-            lock(TableLock)
+            lock (TableLock)
             {
                 ++WriteCount;
             }
-
             return true;
         }
 
@@ -290,38 +270,42 @@ namespace CollectorCore
         /// Close the table for additional data insertions.  If staging is active, merge staging data with main table
         /// </summary>
         /// <returns></returns>
-        public bool Close()
+        public bool Close(bool dropTable = false)
         {
-            //TODO: If staged, complete 
-
+            lock (TableLock)
+            {
+                _mc.DropCachedObject("TableDef", this.FullTableName); // Remove this TableDef from 
+            }
             return true;
         }
 
 
 
-        public void TableDefCompletion(List<object> pList)
+        public void Completion_TableDef(List<object> pList)
         {
-            TableDef tDef = pList[0] as TableDef;
+            MonitorControl mc = pList[0] as MonitorControl;  // Reference to the MontiroControl block
             TaskUnit tUnit = ((pList.Count > 1) ? pList[1] : null) as TaskUnit;
+            //TableDef tDef = ((pList.Count > 1) ? pList[1] : null) as TableDef;
 
-            if (tDef == null)
-                throw new ApplicationException("TableDef Completion supplied non-TableDef parameter");
-            if (this != tDef)
-                throw new ApplicationException("TableDef Completion Task Type Mismatch");
+            if (mc == null)
+                throw new ApplicationException("CompletionTableDef first param must be MnoitorControl");
+            if (tUnit == null)
+                throw new ApplicationException("CompletionTableDef second param must be TaskUnit");
         }
 
 
 
-        public void StagingTableDefCompletion(List<object> pList)
+        public void Completion_StagingTable(List<object> pList)
         {
-            TableDef tDef = pList[0] as TableDef;
-            TableDef tDefStg = ((pList.Count > 1) ? pList[1] : null) as TableDef;
-            TaskUnit tUnit = ((pList.Count > 2) ? pList[2] : null) as TaskUnit;
+            MonitorControl mc = pList[0] as MonitorControl;  // Reference to the MontiroControl block
+            TaskUnit tUnit = ((pList.Count > 1) ? pList[1] : null) as TaskUnit;
+            TableDef tDefStg = ((pList.Count > 2) ? pList[2] : null) as TableDef;
+            //TaskUnit tUnit = ((pList.Count > 2) ? pList[2] : null) as TaskUnit;
 
-            if (tDef == null)
-                throw new ApplicationException("TableDef Completion supplied non-TableDef parameter");
-            if (this != tDef)
-                throw new ApplicationException("TableDef Completion Task Type Mismatch");
+            if (mc == null)
+                throw new ApplicationException("CompletionTableDef first param must be MnoitorControl");
+            if (tUnit == null)
+                throw new ApplicationException("CompletionTableDef second param must be TaskUnit");
         }
 
 
@@ -522,10 +506,11 @@ namespace CollectorCore
         //
         //  Constructors
         //
-        public TableDef(string schemaName, string tableName, ConfigQuery cnfQry = null)
+        public TableDef(MonitorControl mc, string schemaName, string tableName, ConfigQuery cnfQry = null)
         {
             //  Initialize the properties
             //
+            _mc = mc;
             SchemaName = schemaName;
             TableName = tableName;
             CnfQuery = cnfQry;

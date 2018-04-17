@@ -288,14 +288,28 @@ namespace CollectorCore
                 Dictionary<string, string> nameParts = TableNameParts(this, pType);
                 RepTableDef = TableDef.GetTableDef(TRun.MC, nameParts["SchemaName"], nameParts["TableName"], tdStep.TCnfQuery);  // Request the TableDef object
 
+                //  Set any end of processing tasks for this table
+                //
+                switch (pType)
+                {
+                    case TableDefPersistScope.Global:
+                    case TableDefPersistScope.Site:
+                        nameParts = TableNameParts(this, TableDefPersistScope.Staging);
+                        RepStagingTableDef = TableDef.GetTableDef(TRun.MC, nameParts["SchemaName"], nameParts["TableName"], tdStep.TCnfQuery);  // Request the TableDef object
+                        TUQueuedTasks.AddCompletionTask(new QueuedTask(RepStagingTableDef.Completion_StagingTable, RepTableDef, RepStagingTableDef, this));
+                        break;
+
+                    case TableDefPersistScope.Task:
+                        TUQueuedTasks.AddCompletionTask(new QueuedTask(RepTableDef.CompletionDropTable, RepTableDef));
+                        break;
+                }
+
+
                 //  Check for the need of a staging import table
                 //
-                if ((pType == TableDefPersistScope.Global) || (pType == TableDefPersistScope.Site))
-                {
-                    nameParts = TableNameParts(this, TableDefPersistScope.Staging);
-                    RepStagingTableDef = TableDef.GetTableDef(TRun.MC, nameParts["SchemaName"], nameParts["TableName"], tdStep.TCnfQuery);  // Request the TableDef object
-                    TUQueuedTasks.AddCompletionTask(new QueuedTask(RepStagingTableDef.StagingTableDefCompletion, RepTableDef, RepStagingTableDef, this));
-                }
+                //if ((pType == TableDefPersistScope.Global) || (pType == TableDefPersistScope.Site))
+                //{
+                //}
 
                 //  Initialize the TaskUnit preceeding/succeeding TaskUnit chaining
                 //

@@ -15,7 +15,6 @@ namespace CollectorCore
         //  query was processed against the Target.  The data will be persisted in a database table in the Repository.
         //
 
-
         public override void PreprocessTQueue(TQueueBase tQueue)
         {
             TargetRequest tReq = tQueue.DequeueRequest(true); //  Get an earlier look at the first queue entry in the TQueue

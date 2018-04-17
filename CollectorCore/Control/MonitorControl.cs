@@ -221,6 +221,33 @@ namespace CollectorCore
 
 
         /// <summary>
+        /// Remove the named object from the cached object pool
+        /// </summary>
+        /// <param name="objClass"></param>
+        /// <param name="objName"></param>
+        public void DropCachedObject(string objClass, string objName)
+        {
+            lock (ObjectCacheLock)
+            {
+                if (_objectCache.ContainsKey(objClass))
+                {
+                    Object tmpObj = null;
+                    if (_objectCache[objClass].ContainsKey(objName))
+                    {
+                        _objectCache[objClass].TryRemove(objName, out tmpObj);
+                        tmpObj = null;
+                    }
+                    else
+                    {
+                        throw new ApplicationException(
+                            string.Format("DropCachedObject: Cannot find {0} object: {1}", objClass, objName));
+                    }
+                }
+            }
+        }
+
+
+        /// <summary>
         /// Add an error message to the collection then return a bool status
         /// </summary>
         /// <param name="errMsg"></param>
@@ -234,6 +261,7 @@ namespace CollectorCore
                 ErrMsgs.Add(errMsgLine);
                 Console.WriteLine(errMsgLine);
             }
+
             return retStatus;
         }
 
