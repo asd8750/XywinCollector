@@ -123,6 +123,8 @@ namespace CollectorCore
             throw new ApplicationException("Method not implemented");
         }
 
+       
+
 
         public virtual void DropTable(string schemaName, string tableName)
         {

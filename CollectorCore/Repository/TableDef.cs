@@ -197,7 +197,7 @@ namespace CollectorCore
      
 
 
-        public void PersistTableSignature(RepProviderBase repository, TargetRequest tReq)
+        public void SynchronizeRepositoryTable(RepProviderBase repository, TargetRequest tReq)
         {
             if (IsFirstOrWait(TableDefStatus.NotPersisted, TableDefStatus.Persisting))
             {
@@ -231,8 +231,8 @@ namespace CollectorCore
         {
             ResultSignature updSig = null;
 
-            if (Status == TableDefStatus.NotPersisted) 
-                PersistTableSignature(repository, tReq);  //  Make sure the table is actually persisted before we write data
+            if (Status == TableDefStatus.NotPersisted)
+                SynchronizeRepositoryTable(repository, tReq);  //  Make sure the table is actually persisted before we write data
 
 
             //  Performa any tasks before the first TargetRequest results are persisted to the table
@@ -281,26 +281,39 @@ namespace CollectorCore
 
 
 
+        // =========================================================================================
+        //
+        //  QUEUED COMPLETION Methods
+        //
+        // =========================================================================================
+
+        /// <summary>
+        /// Invoked at the completion of the Task that wrote to this table
+        /// </summary>
+        /// <param name="pList"></param>
         public void Completion_TableDef(List<object> pList)
         {
             MonitorControl mc = pList[0] as MonitorControl;  // Reference to the MontiroControl block
             TaskUnit tUnit = ((pList.Count > 1) ? pList[1] : null) as TaskUnit;
-            //TableDef tDef = ((pList.Count > 1) ? pList[1] : null) as TableDef;
 
             if (mc == null)
                 throw new ApplicationException("CompletionTableDef first param must be MnoitorControl");
             if (tUnit == null)
                 throw new ApplicationException("CompletionTableDef second param must be TaskUnit");
+
+            Close();
         }
 
 
-
+        /// <summary>
+        /// Invoked at the completion of the Task that used this for a staging operation into a more permanent table
+        /// </summary>
+        /// <param name="pList"></param>
         public void Completion_StagingTable(List<object> pList)
         {
             MonitorControl mc = pList[0] as MonitorControl;  // Reference to the MontiroControl block
             TaskUnit tUnit = ((pList.Count > 1) ? pList[1] : null) as TaskUnit;
             TableDef tDefStg = ((pList.Count > 2) ? pList[2] : null) as TableDef;
-            //TaskUnit tUnit = ((pList.Count > 2) ? pList[2] : null) as TaskUnit;
 
             if (mc == null)
                 throw new ApplicationException("CompletionTableDef first param must be MnoitorControl");
