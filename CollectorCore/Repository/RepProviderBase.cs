@@ -113,27 +113,30 @@ namespace CollectorCore
         //  Table Methods
         //
         // =============================================================================================================
-        public virtual ResultSignature TableExists(string schemaName, string tableName)
+        public virtual bool TableExists(string fullTableName)
         {
-            throw new ApplicationException("Method not implemented");
+            throw new ApplicationException("TableExists Method not implemented");
         }
 
         public virtual void CreateTable(string schemaName, string tableName, ResultSignature tSig, ConfigQuery cnfQry)
         {
-            throw new ApplicationException("Method not implemented");
+            throw new ApplicationException("CreateTable Method not implemented");
         }
 
-       
-
-
-        public virtual void DropTable(string schemaName, string tableName)
+        public virtual ResultSignature GetTableSignature(TableDef tDef)
         {
-            throw new ApplicationException("Method not implemented");
+            throw new ApplicationException("GetTableSignature(tdef) Method not implemented");
         }
 
         public virtual ResultSignature GetTableSignature(string schemaName, string tableName)
         {
-            throw new ApplicationException("Method not implemented");
+            throw new ApplicationException("GetTableSignature(s,t) Method not implemented");
+        }
+
+
+        public virtual void DropTable(string fullTableName)
+        {
+            throw new ApplicationException("DropTable Method not implemented");
         }
 
 

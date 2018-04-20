@@ -14,13 +14,13 @@ namespace CollectorCore
     public enum TableDefStatus
     {
         Initialized = 0,
-        Opening,
+
         NotPersisted,
-        Persisting,
         Persisted,
-        Receiving,
-        Closed,
-        Finished
+
+        Writeable,
+
+        Closed
     }
 
 
@@ -53,8 +53,8 @@ namespace CollectorCore
         {
             //  Instantiate the TableDef object
             //
-            TableDef tDef = (TableDef)mc.GetCachedObject("Repository",  // was "TableDef"
-                $"[{schemaName}].[{tableName}]",  // Full table name
+            TableDef tDef = (TableDef) mc.GetCachedObject("Repository", // was "TableDef"
+                $"[{schemaName}].[{tableName}]", // Full table name
                 () =>
                     {
                     TableDef newTableDef = new TableDef(mc, schemaName, tableName, cnfQry);
@@ -71,7 +71,7 @@ namespace CollectorCore
         // =========================================================================================
 
         private object TableLock = new object(); // Object used just for locks
-        private MonitorControl _mc = null;  // Referencce to the MonitorControl object
+        private MonitorControl _mc = null; // Referencce to the MonitorControl object
 
         //
         //  Names
@@ -86,16 +86,19 @@ namespace CollectorCore
         public ConfigQuery CnfQuery { get; private set; } // Reference to the ConfigQuery associated with TargetQuery.  Used to create table
         public ResultSignature TableSig { get; private set; } // Data column signature of this table
 
-        public TableDef Staging = null;  // null or reference to Staging TableDef
-        
+        public TableDef Staging = null; // null or reference to Staging TableDef
+
 
         //
         //  TableDef Status
         //
         public TableDefStatus Status = TableDefStatus.Initialized; // start in Initialized state
-        public bool JustCreated { get; protected set; }   // True if the repository contains this table
+        public bool StatusChanging = false; // Set true when the status is being changed
+
+        public TaskUnit OwnerTU{ get; private set; } // Reference to the owning 
+
+        //public bool JustCreated { get; protected set; }   // True if the repository contains this table
         public int WriteCount { get; protected set; }
-        
 
 
         //
@@ -115,7 +118,7 @@ namespace CollectorCore
             return TableIndex(iIndex);
         }
 
- 
+
 
         // =========================================================================================
         //
@@ -127,19 +130,22 @@ namespace CollectorCore
         {
             lock (TableLock)
             {
-                if (Status == firstStatus) // We are the first if "firstStatus" is present
+                if ((StatusChanging == false))
                 {
-                    Status = waitStatus; // Set to "waitStatus" for subsequent callers
-                    return true;
+                    if (Status == firstStatus) // We are the first if "firstStatus" is present
+                    {
+                        StatusChanging = true; // Set as true;
+                        Status = waitStatus; // Set to "waitStatus" for subsequent callers
+                        return true;
+                    }
                 }
-            }
-
-            while (Status == waitStatus)
-            {
-                lock (TableLock)
+                else
                 {
-                    Monitor.Wait(TableLock, new TimeSpan(0, 0, 0, 0, 250)); // Wait a quarter second
-                    Monitor.PulseAll(TableLock);
+                    while (StatusChanging)
+                    {
+                        Monitor.Wait(TableLock, new TimeSpan(0, 0, 0, 0, 250)); // Wait a quarter second
+                        Monitor.PulseAll(TableLock);
+                    }
                 }
             }
 
@@ -148,27 +154,84 @@ namespace CollectorCore
 
 
 
+        public bool IsOpen
+        {
+            get
+            {
+                lock (TableLock)
+                {
+                    if (OwnerTU == null) return false;
+ 
+                    switch (Status)
+                    {
+                        case TableDefStatus.Initialized:
+                            return false;
+
+                        case TableDefStatus.NotPersisted:
+                        case TableDefStatus.Persisted:
+                        case TableDefStatus.Writeable:
+                            return true;
+
+                        case TableDefStatus.Closed:
+                            return false;
+
+                        default:
+                            return false;
+                    }
+                }
+            }
+        }
+
+
         /// <summary>
         /// Check the repository for existance of this table.  If it exists, retrieve the signature and 
         /// merge it into the TableDef skeletin signature.
         /// </summary>
-        public bool Open(RepProviderBase repository)
+        public void Open(RepProviderBase repository, TargetRequest tReq)
         {
             bool persisted = false;
+
+            lock (TableLock)
+            {
+                //
+                //  Make sure that this TableDef is owned by this TaskUnit or is closed and unowned.
+                //
+                if (OwnerTU == null)
+                {
+                    OwnerTU = tReq.RequestingTU; //  Assign this TableDef to the requesting TU
+                    StatusChanging = true;  // Definitely the first requester, mark this as changing
+                }
+                else if (OwnerTU != tReq.RequestingTU) // Cannot be requested by another TaskUnit
+                {
+                    throw new ApplicationException("TableDef is owned by another TaskUnit");
+                }
+                else
+                {
+                    while (StatusChanging)  // Loop until the main thread finishes preparing the table
+                    {
+                        Monitor.Wait(TableLock, new TimeSpan(0, 0, 0, 0, 250)); // Wait a quarter second
+                        Monitor.PulseAll(TableLock);
+                    }
+                    if (Status != TableDefStatus.Writeable)
+                        throw new ApplicationException("Open: Not in Writeable state");
+                    return;
+                }
+            }
+
 
             //  The first thread to open the table will proceed to the main portion of this method.  Subsequent
             //  caller threads will be held in a lock/wait/pule loop until the table finishes opening.  After that,
             //  this method returns 'true'
             //
             if (!IsFirstOrWait(TableDefStatus.Initialized, TableDefStatus.Opening))
-                return true;  // Return with open table
+                return true; // Return with open table
 
             //  Build the initial table signature from the system columns specified in the query
             //
-            TableSig = new ResultSignature();  // Add a blank signature
+            TableSig = new ResultSignature(); // Add a blank signature
             foreach (ResultSignatureCol sysCol in CnfQuery.SysColumns.Where(sc => sc.SysCol != null).Select(sc => sc.SysCol))
             {
-                ResultSignatureCol newCol = sysCol.Copy();  // Shallow copy the object
+                ResultSignatureCol newCol = sysCol.Copy(); // Shallow copy the object
                 newCol.IsSystemCol = true;
                 TableSig.AddColumn(newCol);
             }
@@ -189,12 +252,12 @@ namespace CollectorCore
             lock (TableLock)
             {
                 Status = (persisted) ? TableDefStatus.Persisted : TableDefStatus.NotPersisted;
-                Monitor.PulseAll(TableLock);  // Wake up anyone wating for this table      
+                Monitor.PulseAll(TableLock); // Wake up anyone wating for this table      
             }
 
-            return true;  // Table now considered open
+            return true; // Table now considered open
         }
-     
+
 
 
         public void SynchronizeRepositoryTable(RepProviderBase repository, TargetRequest tReq)
@@ -232,7 +295,7 @@ namespace CollectorCore
             ResultSignature updSig = null;
 
             if (Status == TableDefStatus.NotPersisted)
-                SynchronizeRepositoryTable(repository, tReq);  //  Make sure the table is actually persisted before we write data
+                SynchronizeRepositoryTable(repository, tReq); //  Make sure the table is actually persisted before we write data
 
 
             //  Performa any tasks before the first TargetRequest results are persisted to the table
@@ -262,6 +325,7 @@ namespace CollectorCore
             {
                 ++WriteCount;
             }
+
             return true;
         }
 
@@ -270,12 +334,17 @@ namespace CollectorCore
         /// Close the table for additional data insertions.  If staging is active, merge staging data with main table
         /// </summary>
         /// <returns></returns>
-        public bool Close(bool dropTable = false)
+        public bool Close(RepProviderBase repository, TaskUnit ownerTU, bool dropTable = false)
         {
             lock (TableLock)
             {
-                _mc.DropCachedObject("TableDef", this.FullTableName); // Remove this TableDef from 
+                if (dropTable)
+                {
+                    _mc.DropCachedObject("TableDef", this.FullTableName); // Remove this TableDef from 
+                    repository.DropTable(FullTableName);
+                }
             }
+
             return true;
         }
 
@@ -293,7 +362,7 @@ namespace CollectorCore
         /// <param name="pList"></param>
         public void Completion_TableDef(List<object> pList)
         {
-            MonitorControl mc = pList[0] as MonitorControl;  // Reference to the MontiroControl block
+            MonitorControl mc = pList[0] as MonitorControl; // Reference to the MontiroControl block
             TaskUnit tUnit = ((pList.Count > 1) ? pList[1] : null) as TaskUnit;
 
             if (mc == null)
@@ -311,7 +380,7 @@ namespace CollectorCore
         /// <param name="pList"></param>
         public void Completion_StagingTable(List<object> pList)
         {
-            MonitorControl mc = pList[0] as MonitorControl;  // Reference to the MontiroControl block
+            MonitorControl mc = pList[0] as MonitorControl; // Reference to the MontiroControl block
             TaskUnit tUnit = ((pList.Count > 1) ? pList[1] : null) as TaskUnit;
             TableDef tDefStg = ((pList.Count > 2) ? pList[2] : null) as TableDef;
 
@@ -528,7 +597,7 @@ namespace CollectorCore
             TableName = tableName;
             CnfQuery = cnfQry;
 
-            JustCreated = false;    // Table doesn't exist
+            JustCreated = false; // Table doesn't exist
         }
 
     }

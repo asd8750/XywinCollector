@@ -52,38 +52,26 @@ namespace CollectorCore
         //  Table Methods - Small 
         //
         // =============================================================================================================
-        public override ResultSignature TableExists(string schemaName, string tableName)
+        public override bool TableExists(string fullTableName)
         {
             string strExists = string.Format(
-                @"SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '{0}' AND  TABLE_NAME = '{1}' ",
-                schemaName,
-                tableName);
+                @"SELECT CASE WHEN OBJECT_ID(N'{0}', N'U') IS NOT NULL THEN 1 ELSE 0 END",
+                fullTableName);
 
-            //  First, test for table existance
+            //  Test for table existance
             //
-            int tabCnt = 0; // Number of matching tables
-            tabCnt = (int) ExecuteScalarQuery(strExists); // Get the schema count
-            if (tabCnt == 0)
-                return null; // No table found
-
-            //  Next, determine the table column signature
-            //
-            string strSig = string.Format(@"SELECT * FROM [{0}].[{1}] WHERE (1=0); ",
-                schemaName,
-                tableName);
-
-            using (RepQuery rSig = SubmitSqlToRepository(strSig)) // Send a query to return the table schema only
-                return (rSig.Signature); // Return the schema count
+            int tabCnt = (int) ExecuteScalarQuery(strExists); // Get the schema count
+            return (tabCnt > 0);  // Return true if the table was found
         }
 
 
-        public override void DropTable(string schemaName, string tableName)
-        {
-            string sqlTableDrop = string.Format("DROP TABLE [{0}].[{1}]; ",
-                schemaName,
-                tableName);
 
-            if (TableExists(schemaName, tableName) != null)
+    public override void DropTable(string fulltableName)
+        {
+            string sqlTableDrop = string.Format("DROP TABLE {0}; ",
+                fulltableName);
+
+            if (TableExists(fulltableName) != null)
                 ExecuteSqlCommand(sqlTableDrop);
         }
 
@@ -94,6 +82,11 @@ namespace CollectorCore
         //  Table Methods - Signature
         //
         // ============================================================================================================
+        public override ResultSignature GetTableSignature(TableDef tDef)
+        {
+            return GetTableSignature(tDef.SchemaName, tDef.TableName);
+        }
+
         public override ResultSignature GetTableSignature(string schemaName, string tableName)
         {
             string sqlGetSig = string.Format(@"SELECT FROM [{0}].[{1}] WHERE 1=0 ",
