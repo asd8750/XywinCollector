@@ -255,7 +255,7 @@ namespace CollectorCore
                 Monitor.PulseAll(TableLock); // Wake up anyone wating for this table      
             }
 
-            return true; // Table now considered open
+            return; // Table now considered open
         }
 
 
