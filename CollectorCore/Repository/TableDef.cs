@@ -130,7 +130,7 @@ namespace CollectorCore
         {
             lock (TableLock)
             {
-                if ((StatusChanging == false))
+                if (!StatusChanging)
                 {
                     if (Status == firstStatus) // We are the first if "firstStatus" is present
                     {
@@ -184,10 +184,10 @@ namespace CollectorCore
 
 
         /// <summary>
-        /// Check the repository for existance of this table.  If it exists, retrieve the signature and 
-        /// merge it into the TableDef skeletin signature.
+        /// Open the repository table for writing/appending.  Check the repository for existance of this table. 
+        /// If it exists, retrieve the signature and merge it into the TableDef skeletin signature.
         /// </summary>
-        public void Open(RepProviderBase repository, TargetRequest tReq)
+        public void OpenWrite(RepProviderBase repository, TaskUnit tUnit)
         {
             bool persisted = false;
 
@@ -201,11 +201,7 @@ namespace CollectorCore
                     OwnerTU = tReq.RequestingTU; //  Assign this TableDef to the requesting TU
                     StatusChanging = true;  // Definitely the first requester, mark this as changing
                 }
-                else if (OwnerTU != tReq.RequestingTU) // Cannot be requested by another TaskUnit
-                {
-                    throw new ApplicationException("TableDef is owned by another TaskUnit");
-                }
-                else
+                else if (OwnerTU == tReq.RequestingTU) // Cannot be requested by another TaskUnit
                 {
                     while (StatusChanging)  // Loop until the main thread finishes preparing the table
                     {
@@ -216,6 +212,10 @@ namespace CollectorCore
                         throw new ApplicationException("Open: Not in Writeable state");
                     return;
                 }
+                else
+                {
+                    throw new ApplicationException("TableDef is owned by another TaskUnit");
+                }
             }
 
 
@@ -223,39 +223,39 @@ namespace CollectorCore
             //  caller threads will be held in a lock/wait/pule loop until the table finishes opening.  After that,
             //  this method returns 'true'
             //
-            if (!IsFirstOrWait(TableDefStatus.Initialized, TableDefStatus.Opening))
-                return true; // Return with open table
-
-            //  Build the initial table signature from the system columns specified in the query
-            //
-            TableSig = new ResultSignature(); // Add a blank signature
-            foreach (ResultSignatureCol sysCol in CnfQuery.SysColumns.Where(sc => sc.SysCol != null).Select(sc => sc.SysCol))
+            if (IsFirstOrWait(TableDefStatus.Initialized, TableDefStatus.Opening))
             {
-                ResultSignatureCol newCol = sysCol.Copy(); // Shallow copy the object
-                newCol.IsSystemCol = true;
-                TableSig.AddColumn(newCol);
+
+                //  Build the initial table signature from the system columns specified in the query
+                //
+                TableSig = new ResultSignature(); // Add a blank signature
+                foreach (ResultSignatureCol sysCol in CnfQuery.SysColumns.Where(sc => sc.SysCol != null).Select(sc => sc.SysCol))
+                {
+                    ResultSignatureCol newCol = sysCol.Copy(); // Shallow copy the object
+                    newCol.IsSystemCol = true;
+                    TableSig.AddColumn(newCol);
+                }
+
+                //  First check for an existing persisted table in the repository.  Return a reference to the table ResultSignature
+                //  object if the table exists.  No table, return null and we will use the skeleton signature from the ConfigQuery.
+                //
+                ResultSignature curSig = repository.TableExists(SchemaName, TableName);
+                persisted = (curSig != null); // Test if table exists in the repository
+
+                if (persisted)
+                {
+                    TableSig = repository.CompareSignatures(this, curSig, TableSig, true); // Compare the existing table signature with the new signature 
+                }
+
+                //  Compare the current table signature with the skeleton signature and update the current table to reflect any additions
+                //
+                lock (TableLock)
+                {
+                    Status = (persisted) ? TableDefStatus.Persisted : TableDefStatus.NotPersisted;
+                    Monitor.PulseAll(TableLock); // Wake up anyone wating for this table      
+                }
             }
 
-            //  First check for an existing persisted table in the repository.  Return a reference to the table ResultSignature
-            //  object if the table exists.  No table, return null and we will use the skeleton signature from the ConfigQuery.
-            //
-            ResultSignature curSig = repository.TableExists(SchemaName, TableName);
-            persisted = (curSig != null); // Test if table exists in the repository
-
-            if (persisted)
-            {
-                TableSig = repository.CompareSignatures(this, curSig, TableSig, true); // Compare the existing table signature with the new signature 
-            }
-
-            //  Compare the current table signature with the skeleton signature and update the current table to reflect any additions
-            //
-            lock (TableLock)
-            {
-                Status = (persisted) ? TableDefStatus.Persisted : TableDefStatus.NotPersisted;
-                Monitor.PulseAll(TableLock); // Wake up anyone wating for this table      
-            }
-
-            return; // Table now considered open
         }
 
 
