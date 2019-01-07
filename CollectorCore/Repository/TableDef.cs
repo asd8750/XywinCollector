@@ -187,7 +187,7 @@ namespace CollectorCore
         /// Open the repository table for writing/appending.  Check the repository for existance of this table. 
         /// If it exists, retrieve the signature and merge it into the TableDef skeletin signature.
         /// </summary>
-        public void OpenWrite(RepProviderBase repository, TaskUnit tUnit)
+        public void Open(RepProviderBase repository, TaskUnit tUnit)
         {
             bool persisted = false;
 
@@ -198,10 +198,10 @@ namespace CollectorCore
                 //
                 if (OwnerTU == null)
                 {
-                    OwnerTU = tReq.RequestingTU; //  Assign this TableDef to the requesting TU
+                    OwnerTU = tUnit; // Assign this TableDef to the requesting TU
                     StatusChanging = true;  // Definitely the first requester, mark this as changing
                 }
-                else if (OwnerTU == tReq.RequestingTU) // Cannot be requested by another TaskUnit
+                else if (OwnerTU == tUnit)  // Cannot be requested by another TaskUnit
                 {
                     while (StatusChanging)  // Loop until the main thread finishes preparing the table
                     {
@@ -217,7 +217,6 @@ namespace CollectorCore
                     throw new ApplicationException("TableDef is owned by another TaskUnit");
                 }
             }
-
 
             //  The first thread to open the table will proceed to the main portion of this method.  Subsequent
             //  caller threads will be held in a lock/wait/pule loop until the table finishes opening.  After that,
@@ -296,7 +295,6 @@ namespace CollectorCore
 
             if (Status == TableDefStatus.NotPersisted)
                 SynchronizeRepositoryTable(repository, tReq); //  Make sure the table is actually persisted before we write data
-
 
             //  Performa any tasks before the first TargetRequest results are persisted to the table
             //

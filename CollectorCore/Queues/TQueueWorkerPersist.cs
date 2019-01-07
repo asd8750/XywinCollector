@@ -30,14 +30,12 @@ namespace CollectorCore
             if (tReq == null) return; // Return if no items
 
             PersistingTableDef = tReq.RequestingTU.RepTableDef; // Get the TableDef frorm the TaskUnit
-            PersistingTableDef.OpenWrite(Repository); // Open the TableDef
+            PersistingTableDef.Open(Repository, tReq.RequestingTU); // Open the TableDef for writing by this TaskUnit only
         }
 
 
         public override TReqReturnStatus PreProcessTargetRequest(TargetRequest tReq)
         {
-            if (PersistingTableDef.Status != TableDefStatus.Receiving) { }
-
 
             return TReqReturnStatus.Success;
         }
@@ -61,9 +59,6 @@ namespace CollectorCore
                 {
 
                 }
-
-
-
 
                 //  Now write the data to the repository table
                 //
