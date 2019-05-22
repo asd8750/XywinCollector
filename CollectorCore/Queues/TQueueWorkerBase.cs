@@ -64,7 +64,7 @@ namespace CollectorCore
                     {
 
                         if ((CurrentTQueue = Controller.GetNextTQueue()) == null) //  Look for the next TQueue with waiting requests
-                            break; // If no queues found with work, then exit this loop  
+                            break; // If no TQueues found with work, then exit this loop  
 
                         try
                         {
@@ -211,14 +211,6 @@ namespace CollectorCore
         {
             return TReqReturnStatus.Success;
         }
-
-
-        /// <summary>
-        /// Perform any operations needed prior to processing requests from the TQueue
-        /// </summary>
-        /// <param name="tQueueBase">Reference to the TQueue</param>
-        /// <returns>Return the Queue status</returns>
-
 
 
         // ===============================================================================================================

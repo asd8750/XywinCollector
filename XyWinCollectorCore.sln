@@ -4,6 +4,9 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 VisualStudioVersion = 15.0.27004.2002
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CollectorCore", "CollectorCore\CollectorCore.csproj", "{838AD087-FA69-49EA-BB1B-D1CB7544CD6D}"
+	ProjectSection(ProjectDependencies) = postProject
+		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE} = {16130B53-BFBA-4F80-B7F7-C3C60CE048FE}
+	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CollectorCore.Sql", "CollectorCore.Sql\CollectorCore.Sql.csproj", "{2C34FE3C-AB90-43A9-9271-FA4CE16B4249}"
 EndProject
@@ -12,6 +15,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CollectorCore.WMI", "CollectorCore.WMI\CollectorCore.WMI.csproj", "{288612CE-89A2-4C74-8DCE-E6F2FDE639BB}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "XyWinCollectorTest", "XyWinCollectorTest\XyWinCollectorTest.csproj", "{3AE71278-C03E-480E-BC21-1E44861739AE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AlgerLib", "..\..\AlgerLib\AlgerUtils\AlgerLib.csproj", "{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -50,6 +55,12 @@ Global
 		{3AE71278-C03E-480E-BC21-1E44861739AE}.Debug-PBG1SQL01S514|Any CPU.Build.0 = Debug|Any CPU
 		{3AE71278-C03E-480E-BC21-1E44861739AE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3AE71278-C03E-480E-BC21-1E44861739AE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Debug-PBG1SQL01S514|Any CPU.ActiveCfg = Debug-PBG1SQL01S514|Any CPU
+		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Debug-PBG1SQL01S514|Any CPU.Build.0 = Debug-PBG1SQL01S514|Any CPU
+		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{16130B53-BFBA-4F80-B7F7-C3C60CE048FE}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
