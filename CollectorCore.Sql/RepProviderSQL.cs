@@ -52,7 +52,10 @@ namespace CollectorCore
         //  Table Methods -
         //
         // =============================================================================================================
-        public TableDef override 
+        public override TableDef CreateTableDef(string schemaName, string tableName)
+        {
+            return TableDefSql.CreateTableDef(schemaName, tableName);
+        }
 
 
 

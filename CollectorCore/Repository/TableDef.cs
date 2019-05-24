@@ -13,14 +13,14 @@ namespace CollectorCore
     // ================================================================================================================
     public enum TableDefStatus
     {
-        Initialized = 0,
+        Initializing = 0,   // Just created and being initialized by the requestor
 
-        NotPersisted,
-        Persisted,
+        NotPersisted,       // Ready for use, not yet persisted to the repository
+        Persisted,          // REady for use, also appears in the repository
 
-        Writeable,
+        Writeable,          // In-use by the table persisting classes
 
-        Closed
+        Closed          // Closed, no longer available for use
     }
 
 
@@ -49,7 +49,7 @@ namespace CollectorCore
         //
         // =========================================================================================
 
-        public static TableDef GetTableDef(MonitorControl mc, string schemaName, string tableName, ConfigQuery cnfQry = null)
+        protected static TableDef GetTableDef(MonitorControl mc,  string schemaName, string tableName, ConfigQuery cnfQry = null)
         {
             //  Instantiate the TableDef object
             //
@@ -74,7 +74,7 @@ namespace CollectorCore
         protected object TableLock = new object(); // Object used just for locks
         protected object LockHolder = null;  // Object reference to the current lock holder
 
-        private MonitorControl _mc = null; // Referencce to the MonitorControl object
+        //private MonitorControl _mc = null; // Referencce to the MonitorControl object
 
         //
         //  Names
