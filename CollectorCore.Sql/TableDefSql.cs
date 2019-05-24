@@ -7,6 +7,9 @@ namespace CollectorCore.Sql
 
     public class TableDefSql : TableDef
     {
+        public override string FullTableName => string.Format("[{0}].[{1}]", SchemaName, TableName);
+
+
         //protected override ResultSignature GetTableResultSignature(RepDbControlBase connRep)
         //{
         //    string srcText = string.Format("SELECT * FROM {0} WHERE 1=0", FullTableName);

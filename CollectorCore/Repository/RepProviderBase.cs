@@ -113,6 +113,11 @@ namespace CollectorCore
         //  Table Methods
         //
         // =============================================================================================================
+        public virtual TableDef CreateTableDef(string schemaName, string tableName)
+        {
+            throw new ApplicationException("CreateTableDef Method not implemented");
+        }
+
         public virtual bool TableExists(string fullTableName)
         {
             throw new ApplicationException("TableExists Method not implemented");

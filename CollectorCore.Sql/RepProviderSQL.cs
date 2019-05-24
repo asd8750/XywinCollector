@@ -49,9 +49,13 @@ namespace CollectorCore
 
         // =============================================================================================================
         //
-        //  Table Methods - Small 
+        //  Table Methods -
         //
         // =============================================================================================================
+        public TableDef override 
+
+
+
         public override bool TableExists(string fullTableName)
         {
             string strExists = string.Format(
@@ -66,7 +70,7 @@ namespace CollectorCore
 
 
 
-    public override void DropTable(string fulltableName)
+        public override void DropTable(string fulltableName)
         {
             string sqlTableDrop = string.Format("DROP TABLE {0}; ",
                 fulltableName);

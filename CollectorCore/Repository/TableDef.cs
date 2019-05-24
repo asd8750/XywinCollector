@@ -53,13 +53,14 @@ namespace CollectorCore
         {
             //  Instantiate the TableDef object
             //
-            TableDef tDef = (TableDef) mc.GetCachedObject("Repository", // was "TableDef"
+            TableDef tDef = (TableDef)mc.GetCachedObject("Repository", // was "TableDef"
                 $"[{schemaName}].[{tableName}]", // Full table name
                 () =>
                     {
-                    TableDef newTableDef = new TableDef(mc, schemaName, tableName, cnfQry);
-                    return newTableDef;
-                    });
+                        TableDef newTableDef = new TableDef(mc, schemaName, tableName, cnfQry);
+                        return newTableDef;
+                    }
+                );
             return tDef;
         }
 
@@ -70,15 +71,17 @@ namespace CollectorCore
         //
         // =========================================================================================
 
-        private object TableLock = new object(); // Object used just for locks
+        protected object TableLock = new object(); // Object used just for locks
+        protected object LockHolder = null;  // Object reference to the current lock holder
+
         private MonitorControl _mc = null; // Referencce to the MonitorControl object
 
         //
         //  Names
         //
-        public string TableName { get; private set; }
-        public string SchemaName { get; private set; }
-        public string FullTableName => string.Format("[{0}].[{1}]", SchemaName, TableName);
+        public virtual string TableName { get; private set; }
+        public virtual string SchemaName { get; private set; }
+        public virtual string FullTableName => throw new NotImplementedException();
 
         //
         //  Configuration 
@@ -87,13 +90,13 @@ namespace CollectorCore
         public ResultSignature TableSig { get; private set; } // Data column signature of this table
 
         public TableDef Staging = null; // null or reference to Staging TableDef
-
+         
 
         //
         //  TableDef Status
         //
         public TableDefStatus Status = TableDefStatus.Initialized; // start in Initialized state
-        public bool StatusChanging = false; // Set true when the status is being changed
+        //public bool StatusChanging = false; // Set true when the status is being changed
 
         public TaskUnit OwnerTU{ get; private set; } // Reference to the owning 
 
