@@ -10,17 +10,6 @@ using CollectorCore.Repository;
 
 namespace CollectorCore
 {
-    public class DbQueryResults
-    {
-        public DataTable QueryTable = null;
-        public ResultSignature QuerySignature = null;
-
-        public DbQueryResults(DataTable qTable, ResultSignature qSig)
-        {
-            QueryTable = qTable;
-            QuerySignature = qSig;
-        }
-    }
 
     public class RepDbTable
     {

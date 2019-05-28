@@ -70,6 +70,7 @@
     <Compile Include="Control\TaskScheduler.cs" />
     <Compile Include="Control\TaskRunner.cs" />
     <Compile Include="Control\TaskUnits.cs" />
+    <Compile Include="DataProvider\DataProviderBase.cs" />
     <Compile Include="Queues\TQueueControllerBase.cs" />
     <Compile Include="Queues\TQueueControllerPriorityTable.cs" />
     <Compile Include="Queues\TQueueControllerPriorityTU.cs" />
