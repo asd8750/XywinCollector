@@ -27,6 +27,15 @@ namespace CollectorCore
 
         public override Dictionary<string, ResultSignatureCol> StdSysCols => TargetSql.StdSysCols; // Reference the SQL specific standard col info
 
+
+        // =========================================================================================
+        //
+        //  Connection Methods
+        //
+        // =========================================================================================
+
+
+
         //  Schema Methods
         //
         public override bool SchemaExists(string schemaName)

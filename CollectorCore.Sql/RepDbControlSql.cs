@@ -355,7 +355,7 @@ namespace CollectorCore.Sql
 
         //  Connection Management Methods
         //
-        public string BuildConnectionString(MonitorControl mc)
+        public override string BuildConnectionString(MonitorControl mc)
         {
             string _connString = string.Format(
                 "server={0}{1}; database={2}; Trusted_Connection=True; Integrated Security=SSPI; Connection Timeout={3}",
@@ -365,7 +365,7 @@ namespace CollectorCore.Sql
                 mc.MConfig.RepoSettings.ConnectTimeout
             );
 
-            mc.MConfig.RepoSettings.ConnectionString = _connString; // Save the connection string we built
+            // mc.MConfig.RepoSettings.ConnectionString = _connString; // Save the connection string we built
 
             return _connString;
         }

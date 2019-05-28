@@ -91,6 +91,7 @@
     <Compile Include="Queries\TargetConnectionBase.cs" />
     <Compile Include="Repository\RepDbControlBase.cs" />
     <Compile Include="Repository\RepProviderBase.cs" />
+    <Compile Include="Repository\RepQuery.cs" />
     <Compile Include="TextPatterns\PatternRoot.cs" />
     <Compile Include="TextPatterns\PatternDirectives.cs" />
     <Compile Include="TextPatterns\PatternTable.cs" />

@@ -586,181 +586,181 @@ namespace CollectorCore
 
         #region SQL Server Signature Generation
 
-        static public int SaveSignature(this ResultSignature currentSig)
-        {
-            lock (ccLock)
-            {
-                int newOrdinal = 0;
+        //static public int SaveSignature(this ResultSignature currentSig)
+        //{
+        //    lock (ccLock)
+        //    {
+        //        int newOrdinal = 0;
 
-                //  Create and save the QueryResult record
-                //
-                QueryResult newResult = new QueryResult
-                {
-                    ColumnCount = currentSig.Columns.Count,
-                    DateUpdated = DateTime.Now
-                };
-                InsertOnSubmitNoLock(newResult,
-                    true);
+        //        //  Create and save the QueryResult record
+        //        //
+        //        QueryResult newResult = new QueryResult
+        //        {
+        //            ColumnCount = currentSig.Columns.Count,
+        //            DateUpdated = DateTime.Now
+        //        };
+        //        InsertOnSubmitNoLock(newResult,
+        //            true);
 
-                //  Now store the associated QueryResultCol records
-                //
-                foreach (ResultSignatureCol sCol in currentSig.Columns)
-                {
-                    QueryResultCol newCol = new QueryResultCol
-                    {
-                        ColumnName = sCol.Name,
-                        ColumnLabel = sCol.Label,
-                        SrcDataType = sCol.SrcDataType,
-                        SrcDataSpec = sCol.SrcDataSpec,
-                        PersistDataSpec = sCol.PersistDataSpec,
-                        CLRDataType = sCol.ClrDataType,
-                        MaxLength = sCol.MaxLength,
-                        Scale = (short) sCol.Scale,
-                        Ordinal = (sCol.Ordinal < 0) ? sCol.Ordinal : newOrdinal++,
-                        QueryResultID = newResult.ID,
-                        QueryResult = newResult
-                    };
-                    try
-                    {
-                        InsertOnSubmitNoLock(newCol, true);
-                    }
-                    catch (Exception ex)
-                    {
-                        Exception tex = ex;
-                        List<QueryResultCol> allColls = LoadQueryResultCols(-1);
-                    }
-                }
+        //        //  Now store the associated QueryResultCol records
+        //        //
+        //        foreach (ResultSignatureCol sCol in currentSig.Columns)
+        //        {
+        //            QueryResultCol newCol = new QueryResultCol
+        //            {
+        //                ColumnName = sCol.Name,
+        //                ColumnLabel = sCol.Label,
+        //                SrcDataType = sCol.SrcDataType,
+        //                SrcDataSpec = sCol.SrcDataSpec,
+        //                PersistDataSpec = sCol.PersistDataSpec,
+        //                CLRDataType = sCol.ClrDataType,
+        //                MaxLength = sCol.MaxLength,
+        //                Scale = (short) sCol.Scale,
+        //                Ordinal = (sCol.Ordinal < 0) ? sCol.Ordinal : newOrdinal++,
+        //                QueryResultID = newResult.ID,
+        //                QueryResult = newResult
+        //            };
+        //            try
+        //            {
+        //                InsertOnSubmitNoLock(newCol, true);
+        //            }
+        //            catch (Exception ex)
+        //            {
+        //                Exception tex = ex;
+        //                List<QueryResultCol> allColls = LoadQueryResultCols(-1);
+        //            }
+        //        }
 
-                //currentSig.ID = newResult.ID; // Set the ID to declare this signature persisted
-                //SubmitChanges();
+        //        //currentSig.ID = newResult.ID; // Set the ID to declare this signature persisted
+        //        //SubmitChanges();
 
-                return newResult.ID; // Return the new ResultID     
-            }
-        }
+        //        return newResult.ID; // Return the new ResultID     
+        //    }
+        //}
 
 
 
-        static public ResultSignature GenerateResultSignature(SqlDataReader rdrSig, DataTable schTab)
-        {
-            ResultSignature newSig = null;
+        //static public ResultSignature GenerateResultSignature(SqlDataReader rdrSig, DataTable schTab)
+        //{
+        //    ResultSignature newSig = null;
 
-            if (schTab == null) return null; // Schema table is null if no table was fetched
+        //    if (schTab == null) return null; // Schema table is null if no table was fetched
 
-            newSig = new ResultSignature();
-            for (int iCol = 0; iCol < schTab.Rows.Count; ++iCol)
-            {
-                // Build the SQL definition
-                //
+        //    newSig = new ResultSignature();
+        //    for (int iCol = 0; iCol < schTab.Rows.Count; ++iCol)
+        //    {
+        //        // Build the SQL definition
+        //        //
 
-                ResultSignatureCol sCol = new ResultSignatureCol(
-                    name: rdrSig.GetName(iCol),
-                    label: rdrSig.GetName(iCol),
-                    srcDataSpec: rdrSig.GetDataTypeName(iCol),
-                    persistDataSpec: rdrSig.GetDataTypeName(iCol),
-                    srcDataType: rdrSig.GetDataTypeName(iCol),
-                    clrTypeName: rdrSig.GetFieldType(iCol).Name,
-                    maxLength: (schTab != null) ? (int) schTab.Rows[iCol]["ColumnSize"] : 0,
-                    precision: 0,
-                    scale: 0,
-                    ordinal: 0);
+        //        ResultSignatureCol sCol = new ResultSignatureCol(
+        //            name: rdrSig.GetName(iCol),
+        //            label: rdrSig.GetName(iCol),
+        //            srcDataSpec: rdrSig.GetDataTypeName(iCol),
+        //            persistDataSpec: rdrSig.GetDataTypeName(iCol),
+        //            srcDataType: rdrSig.GetDataTypeName(iCol),
+        //            clrTypeName: rdrSig.GetFieldType(iCol).Name,
+        //            maxLength: (schTab != null) ? (int) schTab.Rows[iCol]["ColumnSize"] : 0,
+        //            precision: 0,
+        //            scale: 0,
+        //            ordinal: 0);
 
-                //  Now handle the exceptions to the rule
-                //
-                switch (sCol.SrcDataType.ToLower())
-                {
-                    case "timestamp":
-                        continue;
+        //        //  Now handle the exceptions to the rule
+        //        //
+        //        switch (sCol.SrcDataType.ToLower())
+        //        {
+        //            case "timestamp":
+        //                continue;
 
-                    case "char":
-                        sCol.SrcDataSpec = string.Format(
-                            "{0}({1})",
-                            sCol.SrcDataType,
-                            sCol.MaxLength);
-                        sCol.PersistDataSpec = string.Format("{0}({1})",
-                            "varchar",
-                            sCol.MaxLength);
-                        break;
+        //            case "char":
+        //                sCol.SrcDataSpec = string.Format(
+        //                    "{0}({1})",
+        //                    sCol.SrcDataType,
+        //                    sCol.MaxLength);
+        //                sCol.PersistDataSpec = string.Format("{0}({1})",
+        //                    "varchar",
+        //                    sCol.MaxLength);
+        //                break;
 
-                    case "nchar":
-                        sCol.SrcDataSpec = string.Format(
-                            "{0}({1})",
-                            sCol.SrcDataType,
-                            sCol.MaxLength);
-                        sCol.PersistDataSpec = string.Format("{0}({1})",
-                            "varchar",
-                            sCol.MaxLength);
-                        break;
+        //            case "nchar":
+        //                sCol.SrcDataSpec = string.Format(
+        //                    "{0}({1})",
+        //                    sCol.SrcDataType,
+        //                    sCol.MaxLength);
+        //                sCol.PersistDataSpec = string.Format("{0}({1})",
+        //                    "varchar",
+        //                    sCol.MaxLength);
+        //                break;
 
-                    case "varchar":
-                        sCol.SrcDataSpec = string.Format(
-                            "{0}({1})",
-                            sCol.SrcDataType,
-                            sCol.MaxLength);
-                        sCol.PersistDataSpec = string.Format("{0}({1})",
-                            "varchar",
-                            sCol.MaxLength);
-                        break;
+        //            case "varchar":
+        //                sCol.SrcDataSpec = string.Format(
+        //                    "{0}({1})",
+        //                    sCol.SrcDataType,
+        //                    sCol.MaxLength);
+        //                sCol.PersistDataSpec = string.Format("{0}({1})",
+        //                    "varchar",
+        //                    sCol.MaxLength);
+        //                break;
 
-                    case "nvarchar":
-                        sCol.SrcDataSpec = string.Format(
-                            "{0}({1})",
-                            sCol.SrcDataType,
-                            sCol.MaxLength);
-                        sCol.PersistDataSpec = string.Format("{0}({1})",
-                            "varchar",
-                            sCol.MaxLength);
-                        break;
+        //            case "nvarchar":
+        //                sCol.SrcDataSpec = string.Format(
+        //                    "{0}({1})",
+        //                    sCol.SrcDataType,
+        //                    sCol.MaxLength);
+        //                sCol.PersistDataSpec = string.Format("{0}({1})",
+        //                    "varchar",
+        //                    sCol.MaxLength);
+        //                break;
 
-                    case "binary":
-                        sCol.SrcDataSpec = string.Format(
-                            "{0}({1})",
-                            sCol.SrcDataType,
-                            sCol.MaxLength);
-                        sCol.PersistDataSpec = string.Format("{0}({1})",
-                            "binary",
-                            sCol.MaxLength);
-                        break;
+        //            case "binary":
+        //                sCol.SrcDataSpec = string.Format(
+        //                    "{0}({1})",
+        //                    sCol.SrcDataType,
+        //                    sCol.MaxLength);
+        //                sCol.PersistDataSpec = string.Format("{0}({1})",
+        //                    "binary",
+        //                    sCol.MaxLength);
+        //                break;
 
-                    case "varbinary":
-                        sCol.SrcDataSpec = string.Format(
-                            "{0}({1})",
-                            sCol.SrcDataType,
-                            sCol.MaxLength);
-                        sCol.PersistDataSpec = string.Format("{0}({1})",
-                            "varbinary",
-                            sCol.MaxLength);
-                        break;
+        //            case "varbinary":
+        //                sCol.SrcDataSpec = string.Format(
+        //                    "{0}({1})",
+        //                    sCol.SrcDataType,
+        //                    sCol.MaxLength);
+        //                sCol.PersistDataSpec = string.Format("{0}({1})",
+        //                    "varbinary",
+        //                    sCol.MaxLength);
+        //                break;
 
-                    // Numeric
-                    case "decimal":
-                        sCol.Precision = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericPrecision"] : 0;
-                        sCol.Scale = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericScale"] : 0;
-                        sCol.SrcDataSpec = string.Format(
-                            "{0}({1},{2})",
-                            "decimal",
-                            sCol.Precision,
-                            sCol.Scale);
+        //            // Numeric
+        //            case "decimal":
+        //                sCol.Precision = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericPrecision"] : 0;
+        //                sCol.Scale = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericScale"] : 0;
+        //                sCol.SrcDataSpec = string.Format(
+        //                    "{0}({1},{2})",
+        //                    "decimal",
+        //                    sCol.Precision,
+        //                    sCol.Scale);
 
-                        sCol.PersistDataSpec = sCol.SrcDataSpec;
-                        break;
+        //                sCol.PersistDataSpec = sCol.SrcDataSpec;
+        //                break;
 
-                    case "numeric":
-                        sCol.Precision = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericPrecision"] : 0;
-                        sCol.Scale = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericScale"] : 0;
-                        sCol.SrcDataSpec = string.Format(
-                            "{0}({1},{2})",
-                            "decimal",
-                            sCol.Precision,
-                            sCol.Scale);
+        //            case "numeric":
+        //                sCol.Precision = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericPrecision"] : 0;
+        //                sCol.Scale = (schTab != null) ? (Int16) schTab.Rows[iCol]["NumericScale"] : 0;
+        //                sCol.SrcDataSpec = string.Format(
+        //                    "{0}({1},{2})",
+        //                    "decimal",
+        //                    sCol.Precision,
+        //                    sCol.Scale);
 
-                        sCol.PersistDataSpec = sCol.SrcDataSpec;
-                        break;
-                }
-                newSig.AddColumn(sCol);
-            }
+        //                sCol.PersistDataSpec = sCol.SrcDataSpec;
+        //                break;
+        //        }
+        //        newSig.AddColumn(sCol);
+        //    }
 
-            return newSig; // Return the unpersisted ResultSignature
-        }
+        //    return newSig; // Return the unpersisted ResultSignature
+        //}
 
         #endregion SQL Server Signature Generation
 

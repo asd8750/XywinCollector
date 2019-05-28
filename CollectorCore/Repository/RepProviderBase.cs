@@ -5,41 +5,6 @@ using System.Linq;
 
 namespace CollectorCore
 {
-    /// <summary>
-    /// Class to define a basic query to and from the repository
-    /// </summary>
-    public class RepQuery : IDisposable
-    {
-        public string QueryText = String.Empty;  // Query text
-        public DataTable ResultTable = null;
-        public ResultSignature Signature = null;
-        public int RowCount = 0;
-        public bool WasSuccessful = false;
-        public Exception CapturedException = null;
-
-        public DataTable DetachDataTable()
-        {
-            DataTable _dt = ResultTable;
-            ResultTable = null;
-            return _dt;
-        }
-
-        public RepQuery(string sqlCmd)
-        {
-            QueryText = sqlCmd; 
-        }
-
-        public void Dispose()
-        {
-            ResultTable?.Clear();  // Release all data rows and columns
-            ResultTable?.Dispose();
-        }
-    }
-
-
-    /// <summary>
-    /// Base class RepProviderBase defines the interface between the application and th data repository
-    /// </summary>
 
     public class RepProviderBase : IDisposable
     {
@@ -60,7 +25,7 @@ namespace CollectorCore
             //
             RepProviderBase newRepProvider =
                 (RepProviderBase) Activator.CreateInstance(providerType,
-                    new object[] {repTarget}); // Instantiate the QueryBase derived object
+                    new object[] {mc, repTarget}); // Instantiate the QueryBase derived object
 
             return newRepProvider;
         }
@@ -68,24 +33,29 @@ namespace CollectorCore
 
         // =========================================================================================
         //
-        //  Instance Methods
+        //  Instance Properties
         //
         // =========================================================================================
 
+        //protected string RepoServerName;    // Server name holding repository
+        //protected string RepoDatabaseName;  // Repository database name
+        //protected TargetConnectionBase RepConn = null; // Reference to the repository database connection
+
         protected TargetBase RepTarget = null; // Reference to the repository Target
-        protected TargetConnectionBase RepConn = null; // Reference to the repository database connection
 
 
-        //  Constants
+        //  Properties dependent on the underlying database manager implementation
         //
         public virtual List<string> VariableLengthDataTypes => throw new NotImplementedException();
 
         public virtual Dictionary<string, ResultSignatureCol> StdSysCols => throw new NotImplementedException();
 
 
+        // =========================================================================================
         //
         //  Connection Methods
         //
+        // =========================================================================================
         public TargetConnectionBase CreateConnection()
         {
             return RepTarget.CreateTargetConnection();
@@ -301,6 +271,11 @@ namespace CollectorCore
         //  Constructors
         //
         // =============================================================================================================
+        public RepProviderBase(TargetBase repTarget)
+        {
+            RepTarget = repTarget;
+            RepConn = RepTarget.CreateTargetConnection(); // Get a connection to the repository
+        }
         public RepProviderBase(TargetBase repTarget)
         {
             RepTarget = repTarget;

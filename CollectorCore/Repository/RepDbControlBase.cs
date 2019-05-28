@@ -148,30 +148,30 @@ namespace CollectorCore
             throw new ApplicationException("Method not implemented");
         }
 
-        public virtual void ExecuteNonQuery(DbCommand cmdQuery, bool inTransaction = false)
-        {
-            throw new ApplicationException("Method not implemented");
-        }
+        //public virtual void ExecuteNonQuery(DbCommand cmdQuery, bool inTransaction = false)
+        //{
+        //    throw new ApplicationException("Method not implemented");
+        //}
 
         public virtual object ExecuteScalar(string tSqlCommand, bool inTransaction = false)
         {
             throw new ApplicationException("Method not implemented");
         }
 
-        public virtual object ExecuteScalar(DbCommand tSqlCommand, bool inTransaction = false)
-        {
-            throw new ApplicationException("Method not implemented");
-        }
+        //public virtual object ExecuteScalar(DbCommand tSqlCommand, bool inTransaction = false)
+        //{
+        //    throw new ApplicationException("Method not implemented");
+        //}
 
         public virtual List<DbQueryResults> SubmitTableQuery(string strSqlQuery, bool inTransaction = false)
         {
             throw new ApplicationException("Method not implemented");
         }
 
-        public virtual List<DbQueryResults> SubmitTableQuery(DbCommand tSqlCommand, bool inTransaction = false)
-        {
-            throw new ApplicationException("Method not implemented");
-        }
+        //public virtual List<DbQueryResults> SubmitTableQuery(DbCommand tSqlCommand, bool inTransaction = false)
+        //{
+        //    throw new ApplicationException("Method not implemented");
+        //}
 
         public virtual void ExecuteTargetRequest(TargetRequest tReq)
         {
@@ -200,6 +200,11 @@ namespace CollectorCore
         }
 
         public virtual void Close()
+        {
+            throw new ApplicationException("Close method not implemented");
+        }
+
+        public virtual string BuildConnectionString(MonitorControl mc)
         {
             throw new ApplicationException("Close method not implemented");
         }
