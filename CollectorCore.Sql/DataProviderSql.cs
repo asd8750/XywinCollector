@@ -69,14 +69,14 @@ namespace CollectorCore.Sql
         }
 
 
-        public string BuildConnectionString(string instanceName, int portNumber, string databaseName, int connectTimeout)
+        public string BuildConnectionString(string instanceName, int portNumber, string databaseName, int connectTimeout = 0)
         {
             string _connString = string.Format(
-                "server={0}{1}; database={2}; Trusted_Connection=True; Integrated Security=SSPI; Connection Timeout={3}",
+                "server={0}{1}; database={2}; Trusted_Connection=True; Integrated Security=SSPI",
                 instanceName,
                 (portNumber > 0) ? ("," + portNumber.ToString()) : "",
                 databaseName,
-                connectTimeout
+                (connectTimeout > 0) ? $"; Connection Timeout={connectTimeout}" : ""
             );
             return _connString;
         }
