@@ -8,16 +8,32 @@ namespace CollectorCore
     /// <summary>
     /// The generic results class from a dataprovider
     /// </summary>
-    public class DBQueryResults
+    public class DBQueryResult
     {
         public DataTable QueryTable = null;
         public ResultSignature QuerySignature = null;
+        public Int64 RowCount => (QueryTable != null) ? QueryTable.Rows.Count : 0;
 
-        public DBQueryResults(DataTable qTable, ResultSignature qSig)
+        public DBQueryResult(DataTable qTable, ResultSignature qSig = null)
         {
             QueryTable = qTable;
             QuerySignature = qSig;
         }
+    }
+
+
+    public class DBQueryResultList
+    {
+        private List<DBQueryResult> resultList = new List<DBQueryResult>();
+        public List<DBQueryResult> ResultList => resultList;  // Returned results
+        public Exception LastException { get; set; }
+
+        public void Add(DataTable dt, ResultSignature rs)
+        {
+            resultList.Add(new DBQueryResult(dt, rs)); // Add a new result
+        }
+
+        public DBQueryResultList() { }
     }
 
 
@@ -58,9 +74,11 @@ namespace CollectorCore
         //  Query Execution
         //
         // ===============================================================================================
-        public virtual DBQueryResults SubmitQuery(string queryString)
+        public virtual DBQueryResultList SubmitQuery(string queryString)
         { throw new NotImplementedException(); }
 
+        public virtual ResultSignature GenerateResultSignature(IDataReader dtr, DataTable sch)
+        { throw new NotImplementedException(); }
 
         // ===============================================================================================
         //
@@ -89,6 +107,12 @@ namespace CollectorCore
             }
 
         }
+
+        public void Dispose()
+        {
+            Dispose(true);  // Dispose the resource
+        }
+
         #endregion
 
     }

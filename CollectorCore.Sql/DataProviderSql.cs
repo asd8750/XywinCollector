@@ -28,7 +28,7 @@ namespace CollectorCore.Sql
 
         // ===============================================================================================
         //
-        //  Methods
+        //  Connection Methods
         //
         // ===========================================
         public bool Open(string instanceName, int portNumber, string databaseName, int connectTimeout)
@@ -39,7 +39,7 @@ namespace CollectorCore.Sql
 
         public bool Open(string connectionString)
         {
-            bool openResult = false;
+            //bool openResult = false;
 
             if (IsOpen)
                 throw new ApplicationException("Sql Connection already is use");
@@ -49,29 +49,26 @@ namespace CollectorCore.Sql
             try
             {
                 sqlDataConnection.Open();   // Open the connection to the SQL Server
-                openResult = true;          // Success!
+                //openResult = true;          // Success!
             }
             catch (Exception ex)
             {
                 lastException = ex;
             }
-            return openResult;
+            return sqlDataConnection.State != ConnectionState.Closed;
         }
 
+
+        //
+        //  Close 
+        //
         public override void Close()
         {
             sqlDataConnection.Close();
             sqlDataConnection = null;
         }
 
-        public override DBQueryResults SubmitQuery(string queryString)
-        {
-            return base.SubmitQuery(queryString);
-        }
 
-
-        //  Connection Management Methods
-        //
         public string BuildConnectionString(string instanceName, int portNumber, string databaseName, int connectTimeout)
         {
             string _connString = string.Format(
@@ -83,6 +80,236 @@ namespace CollectorCore.Sql
             );
             return _connString;
         }
+
+
+        // ===============================================================================================
+        //
+        //  Data Access Methods
+        //
+        // ===============================================================================================
+        public override DBQueryResultList SubmitQuery(string queryString, int maxRows = 0)
+        {
+            DBQueryResultList qryResultList = new DBQueryResultList();  // Arraay for assembling returned queries
+
+            using (SqlCommand cmdDB = new SqlCommand(queryString, sqlDataConnection))
+            {
+                try
+                {
+                    cmdDB.CommandTimeout = MC.MConfig.SqlCommandTimeout;  // Set the query timeout period
+                    cmdDB.CommandText = queryString;
+                    using (SqlDataReader drDB = cmdDB.ExecuteReader())
+                    {
+                        while (!drDB.IsClosed && drDB.NextResult())
+                        {
+                            using (DataTable schDt = drDB.GetSchemaTable())
+                            {
+                                if (schDt != null) // if the schema table is not null, then we have a data table
+                                {
+                                    ResultSignature resultSignature = GenerateResultSignature(drDB, schDt);
+                                    while (drDB.HasRows)
+                                    {
+                                        var dt = new DataTable("Table");
+                                        dt = LoadDataTableFromReader(drDB, resultSignature, maxRows);
+                                        qryResultList.Add(dt, resultSignature);  // Add to the returnedList
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    lastException = ex;
+                    qryResultList.LastException = ex;
+                }
+            }
+            return qryResultList;
+        }
+
+
+
+        // ===============================================================================================
+        //
+        //  Data Access Methods
+        //
+        // ===============================================================================================
+        //
+
+        public override ResultSignature GenerateResultSignature(IDataReader qryRdr, DataTable schTab)
+        {
+            SqlDataReader sqlReader = qryRdr as SqlDataReader;  // Type the IDataReader as a full SqlDataReader
+            if (sqlReader == null)
+                throw new ApplicationException("IDataReader is not type 'SqlDataReader'");
+
+            //
+            ResultSignature newSig = null;
+
+            if (schTab == null) return null; // Schema table is null if no table was fetched
+
+            newSig = new ResultSignature();
+            for (int iCol = 0; iCol < schTab.Rows.Count; ++iCol)
+            {
+                // Build the SQL definition
+                //
+                ResultSignatureCol sCol = new ResultSignatureCol(
+                    name: sqlReader.GetName(iCol),
+                    label: sqlReader.GetName(iCol),
+                    srcDataSpec: sqlReader.GetDataTypeName(iCol),
+                    persistDataSpec: sqlReader.GetDataTypeName(iCol),
+                    srcDataType: sqlReader.GetDataTypeName(iCol),
+                    clrTypeName: sqlReader.GetFieldType(iCol).Name,
+                    maxLength: (schTab != null) ? (int)schTab.Rows[iCol]["ColumnSize"] : 0,
+                    precision: 0,
+                    scale: 0,
+                    ordinal: 0);
+
+                //  Now handle the exceptions where extra information is needed or existing information needs modification
+                //
+                switch (sCol.SrcDataType.ToLower())
+                {
+                    case "timestamp":
+                        continue;
+
+                    case "char":
+                        sCol.SrcDataSpec = string.Format(
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
+                        sCol.PersistDataSpec = string.Format("{0}({1})",
+                            "varchar",
+                            sCol.MaxLength);
+                        break;
+
+                    case "nchar":
+                        sCol.SrcDataSpec = string.Format(
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
+                        sCol.PersistDataSpec = string.Format("{0}({1})",
+                            "varchar",
+                            sCol.MaxLength);
+                        break;
+
+                    case "varchar":
+                        sCol.SrcDataSpec = string.Format(
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
+                        sCol.PersistDataSpec = string.Format("{0}({1})",
+                            "varchar",
+                            sCol.MaxLength);
+                        break;
+
+                    case "nvarchar":
+                        sCol.SrcDataSpec = string.Format(
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
+                        sCol.PersistDataSpec = string.Format("{0}({1})",
+                            "varchar",
+                            sCol.MaxLength);
+                        break;
+
+                    case "binary":
+                        sCol.SrcDataSpec = string.Format(
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
+                        sCol.PersistDataSpec = string.Format("{0}({1})",
+                            "binary",
+                            sCol.MaxLength);
+                        break;
+
+                    case "varbinary":
+                        sCol.SrcDataSpec = string.Format(
+                            "{0}({1})",
+                            sCol.SrcDataType,
+                            sCol.MaxLength);
+                        sCol.PersistDataSpec = string.Format("{0}({1})",
+                            "varbinary",
+                            sCol.MaxLength);
+                        break;
+
+                    // Numeric
+                    case "decimal":
+                        sCol.Precision = (schTab != null) ? (Int16)schTab.Rows[iCol]["NumericPrecision"] : 0;
+                        sCol.Scale = (schTab != null) ? (Int16)schTab.Rows[iCol]["NumericScale"] : 0;
+                        sCol.SrcDataSpec = string.Format(
+                            "{0}({1},{2})",
+                            "decimal",
+                            sCol.Precision,
+                            sCol.Scale);
+
+                        sCol.PersistDataSpec = sCol.SrcDataSpec;
+                        break;
+
+                    case "numeric":
+                        sCol.Precision = (schTab != null) ? (Int16)schTab.Rows[iCol]["NumericPrecision"] : 0;
+                        sCol.Scale = (schTab != null) ? (Int16)schTab.Rows[iCol]["NumericScale"] : 0;
+                        sCol.SrcDataSpec = string.Format(
+                            "{0}({1},{2})",
+                            "decimal",
+                            sCol.Precision,
+                            sCol.Scale);
+
+                        sCol.PersistDataSpec = sCol.SrcDataSpec;
+                        break;
+
+                    default:
+                        throw new ApplicationException($"Unhandled SQL signature datatype: '{sCol.SrcDataType}'");
+                }
+
+                //List<ResultSignatureCol> newSCCol = StdSysCols.Values.Where(sc => sCol.Name == sc.Name).ToList();
+                //if (newSCCol.Count > 0)
+                //{
+                //    sCol.IsSystemCol = true;
+                //    sCol.Label = newSCCol[0].Label;
+                //    sCol.ClrDataType = newSCCol[0].ClrDataType;
+                //}
+
+                newSig.AddColumn(sCol);
+            }
+
+            return newSig; // Return the unpersisted ResultSignature
+        }
+
+
+        public DataTable LoadDataTableFromReader(SqlDataReader dtr, ResultSignature rsig, int maxRows = 0)
+        {
+            if (maxRows == 0) { maxRows = Int32.MaxValue; } // Set the max row per datatable counter
+
+            DataTable resultDT = CreateDataTable(rsig);
+            if (dtr.HasRows)
+            {
+                while (dtr.Read())
+                {
+                    DataRow dr = resultDT.NewRow();  
+                    for (int cidx=0; cidx < dtr.FieldCount; cidx++)
+                    {
+                        dr[dtr.GetName(cidx)] = dtr[cidx];
+                    }
+                    resultDT.Rows.Add(dr);
+                }
+            }
+
+            return resultDT;
+        }
+
+
+
+        public DataTable CreateDataTable(ResultSignature rsig, string dataTableName = "")
+        {
+            DataTable newDT = new DataTable(dataTableName);   // Create the new empty DataTable
+
+            foreach (ResultSignatureCol rcol in rsig.Columns)
+            {
+                DataColumn workCol = newDT.Columns.Add(rcol.Name, Type.GetType($"System.{rcol.ClrDataType}"));
+                workCol.AllowDBNull = rcol.IsNullable;
+                workCol.Unique = false;
+            }
+            return newDT;  // Return the new DataTabe to the caller
+        }
+
 
 
         // ===============================================================================================
@@ -110,7 +337,6 @@ namespace CollectorCore.Sql
                         Close();
                     }
                 }
-
                 disposedValue = true;
             }
         }
