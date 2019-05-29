@@ -87,9 +87,11 @@ namespace CollectorCore.Sql
         //  Data Access Methods
         //
         // ===============================================================================================
-        public override DBQueryResultList SubmitQuery(string queryString, int maxRows = 0)
+        public override DBQueryResultList SubmitQuery(string queryString, int maxRows = 0, bool useStreaming = false)
         {
             DBQueryResultList qryResultList = new DBQueryResultList();  // Arraay for assembling returned queries
+            int SeqQuery = 0;  //  Sequence # of returned query resultset
+            int Seq = 0;  // Sequence number of datatables returned within a resultset
 
             using (SqlCommand cmdDB = new SqlCommand(queryString, sqlDataConnection))
             {
@@ -101,6 +103,7 @@ namespace CollectorCore.Sql
                     {
                         while (!drDB.IsClosed && drDB.NextResult())
                         {
+                            Seq = 0;        // Reset the datatable seq #
                             using (DataTable schDt = drDB.GetSchemaTable())
                             {
                                 if (schDt != null) // if the schema table is not null, then we have a data table
@@ -108,12 +111,19 @@ namespace CollectorCore.Sql
                                     ResultSignature resultSignature = GenerateResultSignature(drDB, schDt);
                                     while (drDB.HasRows)
                                     {
-                                        var dt = new DataTable("Table");
+                                        var dt = new DataTable($"Table-{SeqQuery}-{Seq}");
                                         dt = LoadDataTableFromReader(drDB, resultSignature, maxRows);
-                                        qryResultList.Add(dt, resultSignature);  // Add to the returnedList
+                                        DBQueryResult newResult = new DBQueryResult(dt, resultSignature, SeqQuery, Seq++);
+                                        if (useStreaming)
+                                            ForwardDBQueryResult(newResult); // Send the query result forward to the next message handler
+                                        else
+                                            qryResultList.Add(newResult);  // Add to the returnedList
                                     }
                                 }
+                                else
+                                    throw new ApplicationException("No schema info returned from the query");
                             }
+                            SeqQuery++;
                         }
                     }
                 }
@@ -124,6 +134,12 @@ namespace CollectorCore.Sql
                 }
             }
             return qryResultList;
+        }
+
+
+        public override void ForwardDBQueryResult(DBQueryResult dbResult)
+        {
+            throw new NotImplementedException("DataProviderSql:ForwardDBQueryResult");
         }
 
 
