@@ -24,7 +24,7 @@ namespace CollectorCore
 
         //  Public Fields
         //
-        public static RepDbControlBase RepDbConn = null;
+        public static RepoProviderBase RepDbConn = null;
 
         public static List<Inventory_CodeList> CacheCodeList = new List<Inventory_CodeList>();  // Hold all class type codes
         public static List<Inventory_Target> CacheInventoryTargets = null;  // List of all Inventory Targets
@@ -34,7 +34,7 @@ namespace CollectorCore
         public static void Setup(MonitorControl mc)
         {
             _mc = mc;
-            RepDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoSettings.ProviderName);
+            RepDbConn = RepoProviderBase.CreateRepDbControl(_mc, _mc.MConfig.RepoSettings.ProviderName);
             RepDbConn.Open(_mc.RepoConnectionString); // SQLConnection for RepCache usage
             // Open(_mc.RepoConnectionString); // Open the SQL-LINQ object
             _rdCtx = new RepositoryDataContext(_mc.RepoConnectionString); // Open the Repository Context class

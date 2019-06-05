@@ -342,7 +342,7 @@ namespace CollectorCore.Sql
         #region IDisposable Support
         private bool disposedValue = false; // To detect redundant calls
 
-        protected override void Dispose(bool disposing)
+        protected void Dispose(bool disposing)
         {
             if (!disposedValue)
             {

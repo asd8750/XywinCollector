@@ -4,57 +4,9 @@ using System.Collections.Generic;
 using System.Data;
 
 
+
 namespace CollectorCore
 {
-    /// <summary>
-    /// The generic results class from a dataprovider
-    /// </summary>
-    public class DBQueryResult
-    {
-        public int SeqQuery = 0;
-        public int Seq = 0;
-        public DataTable QueryTable = null;
-        public ResultSignature QuerySignature = null;
-        public Int64 RowCount => (QueryTable != null) ? QueryTable.Rows.Count : 0;
-
-        public DBQueryResult(DataTable qTable, ResultSignature qSig = null, int seqQuery = 0, int seq = 0)
-        {
-            QueryTable = qTable;
-            QuerySignature = qSig;
-            SeqQuery = seqQuery;
-            Seq = seq;
-        }
-    }
-
-
-    public class DBQueryResultList : IEnumerable<DBQueryResult>
-    {
-        private List<DBQueryResult> resultList = new List<DBQueryResult>();
-        public List<DBQueryResult> ResultList => resultList;  // Returned results
-        public Exception LastException { get; set; }
-
-        public void Add(DataTable dt, ResultSignature rs, int seqQuery = 0, int seq = 0)
-        {
-            resultList.Add(new DBQueryResult(dt, rs, seqQuery, seq)); // Add a new result
-        }
-
-        public void Add(DBQueryResult dbResult)
-        {
-            resultList.Add(dbResult); // Add a new result
-        }
-
-        public IEnumerator<DBQueryResult> GetEnumerator()
-        {
-            throw new NotImplementedException();
-        }
-
-        IEnumerator IEnumerable.GetEnumerator()
-        {
-            return GetEnumerator();
-        }
-
-        public DBQueryResultList() { }
-    }
 
 
     /// <summary>
@@ -65,7 +17,7 @@ namespace CollectorCore
     {
         public string Name = "DataProviderBase";  // Official Data Provider Name
 
-        bool IsOpen => false;
+        public bool IsOpen => false;
 
 
         // ===============================================================================================
@@ -87,40 +39,35 @@ namespace CollectorCore
         public virtual void Close()
         { throw new NotImplementedException(); }
 
-
-        // ===============================================================================================
-        //
-        //  Query Execution
-        //
-        // ===============================================================================================
-        public virtual DBQueryResultList SubmitQuery(string queryString)
+        /// <summary>
+        /// Build a provider based connection string
+        /// </summary>
+        /// <returns></returns>
+        public virtual string BuildConnectionString(object[] args)
         { throw new NotImplementedException(); }
 
-        // ===============================================================================================
-        //
-        //  Query Result Streaming
-        //
-        // ===============================================================================================
-        public virtual void ForwardDBQueryResult(DBQueryResult dbResult)
+        /// <summary>
+        /// Create and return a connection object to the data provider
+        /// </summary>
+        /// <returns>IDbConnection object</returns>
+        public virtual IDbConnection GetNewConnection()
         { throw new NotImplementedException(); }
 
 
         // ===============================================================================================
         //
-        //  Result Signature Generator
+        //  Query Submission
         //
         // ===============================================================================================
-
-        public virtual ResultSignature GenerateResultSignature(IDataReader dtr, DataTable sch)
+        public DBQueryResultList SubmitDataQuery(string strQuery)
         { throw new NotImplementedException(); }
 
-        // ===============================================================================================
-        //
-        //  Constructors and IDisposible
-        //
-        // ===============================================================================================
 
-        public DataProviderBase() { }
+        // ===============================================================================================
+        //
+        //  Dispose Implementation
+        //
+        // ===============================================================================================
 
         #region IDisposable Support
         private bool disposedValue = false; // To detect redundant calls
@@ -139,15 +86,32 @@ namespace CollectorCore
 
                 disposedValue = true;
             }
-
         }
 
+        // TODO: override a finalizer only if Dispose(bool disposing) above has code to free unmanaged resources.
+        // ~DataProviderBase() {
+        //   // Do not change this code. Put cleanup code in Dispose(bool disposing) above.
+        //   Dispose(false);
+        // }
+
+        // This code added to correctly implement the disposable pattern.
         public void Dispose()
         {
-            Dispose(true);  // Dispose the resource
+            // Do not change this code. Put cleanup code in Dispose(bool disposing) above.
+            Dispose(true);
+            // TODO: uncomment the following line if the finalizer is overridden above.
+            // GC.SuppressFinalize(this);
         }
-
         #endregion
 
+
+        // ===============================================================================================
+        //
+        //  Constructor
+        //
+        // ===============================================================================================
+        public DataProviderBase() { }
+
     }
+
 }

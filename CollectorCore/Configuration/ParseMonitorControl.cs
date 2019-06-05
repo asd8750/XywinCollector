@@ -198,7 +198,7 @@ namespace CollectorCore
                 //  Prepare the Repository database connections
                 //
                 RepCache.Setup(_mc);
-                _mc.MCDbConn = RepDbControlBase.CreateRepDbControl(_mc, _mc.MConfig.RepoSettings.ProviderName);
+                _mc.MCDbConn = RepoProviderBase.CreateRepDbControl(_mc, _mc.MConfig.RepoSettings.ProviderName);
                 _mc.MCDbConn.Open(_mc.RepoConnectionString); // Repository SQLConnection for use by the mainline task
                 _mc.ModMgr.DiscoverNewDerivedClasses(); //  Initialize the module manager
 

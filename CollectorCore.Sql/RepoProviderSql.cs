@@ -8,7 +8,7 @@ using AlgerSoftwareDesigns.AlgerLib;
 
 namespace CollectorCore.Sql
 {
-    public class RepDbControlSql : RepDbControlBase
+    public class RepoProviderSql : RepoProviderBase
     {
 
         public new SqlTransaction TrnContext { get; protected set; }
@@ -394,7 +394,7 @@ namespace CollectorCore.Sql
 
         //  Constructors
         //
-        public RepDbControlSql(MonitorControl mc)
+        public RepoProviderSql(MonitorControl mc)
         {
             ConnectionString = BuildConnectionString(mc);
         }

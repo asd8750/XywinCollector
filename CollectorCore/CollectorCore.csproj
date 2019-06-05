@@ -71,6 +71,7 @@
     <Compile Include="Control\TaskRunner.cs" />
     <Compile Include="Control\TaskUnits.cs" />
     <Compile Include="DataProvider\DataProviderBase.cs" />
+    <Compile Include="Queries\DBQueryResult.cs" />
     <Compile Include="Queues\TQueueControllerBase.cs" />
     <Compile Include="Queues\TQueueControllerPriorityTable.cs" />
     <Compile Include="Queues\TQueueControllerPriorityTU.cs" />
@@ -90,7 +91,8 @@
     <Compile Include="Lists\DVRGroupList.cs" />
     <Compile Include="Lists\InfoList.cs" />
     <Compile Include="Queries\TargetConnectionBase.cs" />
-    <Compile Include="Repository\RepDbControlBase.cs" />
+    <Compile Include="Repository\RepoDBTable.cs" />
+    <Compile Include="Repository\RepoProviderlBase.cs" />
     <Compile Include="Repository\RepProviderBase.cs" />
     <Compile Include="Repository\RepQuery.cs" />
     <Compile Include="TextPatterns\PatternRoot.cs" />

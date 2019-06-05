@@ -46,7 +46,7 @@ namespace CollectorCore
         public ParseConfig Parser = null; // Reference to the XML parsing methods
         public ModuleManager ModMgr { get; set; }
 
-        public RepDbControlBase MCDbConn { get; set; }
+        public RepoProviderBase MCDbConn { get; set; }
 
         public TargetBase RepTarget = null; // Reference to the repository target
         public Type RepTargetType = null; // The Type of the repository Target object

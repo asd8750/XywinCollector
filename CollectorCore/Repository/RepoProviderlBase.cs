@@ -11,63 +11,8 @@ using CollectorCore.Repository;
 namespace CollectorCore
 {
 
-    public class RepDbTable
-    {
-        public string SchemaName { get; private set; }
-        public string TableName { get; private set; }
 
-        public RepDbTable(string schemaName, string tableName)
-        {
-
-            SchemaName = schemaName;
-            TableName = tableName;
-        }
-    }
-
-
-    public class RepDbTableList : IEnumerable<RepDbTable>
-    {
-        private List<RepDbTable> _tableList = new List<RepDbTable>(); 
-
-        //  Indexers
-        //
-        public RepDbTable this[string schemaName, string tableName]
-        {
-            get
-            {
-                return _tableList.FirstOrDefault(rt => ((string.Compare(schemaName, rt.SchemaName, StringComparison.InvariantCultureIgnoreCase) == 0)
-                                                        && (string.Compare(tableName, rt.TableName, StringComparison.InvariantCultureIgnoreCase) == 0)));
-            }
-        }
-
-        public List<RepDbTable> this[string schemaName]
-        {
-            get { return _tableList.Where(rt => (string.Compare(schemaName, rt.SchemaName, StringComparison.InvariantCultureIgnoreCase) == 0)).Select(rt => rt).ToList(); }
-        }
-
-
-        //  Enumerable methods
-        //
-        public IEnumerator<RepDbTable> GetEnumerator()
-        {
-            return _tableList.GetEnumerator();
-        }
-
-        IEnumerator IEnumerable.GetEnumerator()
-        {
-            return _tableList.GetEnumerator();
-        }
-
-        //  Constructors
-        //
-        public RepDbTableList(List<RepDbTable> initList)
-        {
-            _tableList = initList;
-        }
-    }
-
-
-    public class RepDbControlBase : IDisposable
+    public class RepoProviderBase : DataProviderBase, IDisposable
     {
         public string ConnectionString { get; protected set; }
         public virtual DbConnection DbConn { get; protected set; }
@@ -82,7 +27,7 @@ namespace CollectorCore
         //
         // ================================================================================================================
         //
-        public static RepDbControlBase CreateRepDbControl(MonitorControl mc, string providerName)
+        public static RepoProviderBase CreateRepDbControl(MonitorControl mc, string providerName)
         {
             //
             //  Determine the query type provider
@@ -94,7 +39,7 @@ namespace CollectorCore
             //
             //  Now create the RepDbControlBase object
             //
-            RepDbControlBase newDbCntrl = (RepDbControlBase)Activator.CreateInstance(derivedType, new object[]{
+            RepoProviderBase newDbCntrl = (RepoProviderBase)Activator.CreateInstance(derivedType, new object[]{
                 mc
             }); // Instantiate the QueryBase derived object
 
@@ -124,7 +69,7 @@ namespace CollectorCore
             throw new ApplicationException("Method not implemented");
         }
 
-        public virtual RepDbTableList GetTableList()
+        public virtual RepoDBTableList GetTableList()
         {
             throw new ApplicationException("Method not implemented");
         }
@@ -219,13 +164,9 @@ namespace CollectorCore
 
         //  Constructors
         //
-        public RepDbControlBase(MonitorControl mc) {  }
+        public RepoProviderBase(MonitorControl mc) {  }
 
-        public RepDbControlBase() {}
+        public RepoProviderBase() {}
 
-        public void Dispose()
-        {
-            ; // throw new NotImplementedException();
-        }
     }
 }
