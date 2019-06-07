@@ -59,8 +59,39 @@ namespace CollectorCore
         //  Query Submission
         //
         // ===============================================================================================
-        public DBQueryResultList SubmitDataQuery(string strQuery)
+        public virtual DBQueryResultList SubmitQuery(string queryString, int maxRows = Int32.MaxValue, bool useStreaming = false)
         { throw new NotImplementedException(); }
+
+
+        public virtual void ForwardDBQueryResult(DBQueryResult dbResult)
+        {
+            throw new NotImplementedException("DataProviderSql:ForwardDBQueryResult");
+        }
+ 
+
+        public virtual ResultSignature GenerateResultSignature(IDataReader qryRdr, DataTable schTab)
+        {
+            throw new NotImplementedException();
+        }
+
+
+        // ===============================================================================================
+        //
+        //  Datatable Creation and Manipulation
+        //
+        // ===============================================================================================
+        public DataTable CreateDataTable(ResultSignature rsig, string dataTableName = "")
+        {
+            DataTable newDT = new DataTable(dataTableName);   // Create the new empty DataTable
+
+            foreach (ResultSignatureCol rcol in rsig.Columns)
+            {
+                DataColumn workCol = newDT.Columns.Add(rcol.Name, Type.GetType($"System.{rcol.ClrDataType}"));
+                workCol.AllowDBNull = rcol.IsNullable;
+                workCol.Unique = false;
+            }
+            return newDT;  // Return the new DataTabe to the caller
+        }
 
 
         // ===============================================================================================

@@ -87,7 +87,7 @@ namespace CollectorCore.Sql
         //  Data Access Methods
         //
         // ===============================================================================================
-        public override DBQueryResultList SubmitQuery(string queryString, int maxRows = 0, bool useStreaming = false)
+        public override DBQueryResultList SubmitQuery(string queryString, int maxRows = Int32.MaxValue, bool useStreaming = false)
         {
             DBQueryResultList qryResultList = new DBQueryResultList();  // Arraay for assembling returned queries
             int SeqQuery = 0;  //  Sequence # of returned query resultset
@@ -294,37 +294,24 @@ namespace CollectorCore.Sql
         {
             if (maxRows == 0) { maxRows = Int32.MaxValue; } // Set the max row per datatable counter
 
-            DataTable resultDT = CreateDataTable(rsig);
+            DataTable resultDT = CreateDataTable(rsig);  // Create a DataTable based on our query signature
             if (dtr.HasRows)
             {
-                while (dtr.Read())
+                while (dtr.Read())  // Loop for each available row
                 {
-                    DataRow dr = resultDT.NewRow();  
-                    for (int cidx=0; cidx < dtr.FieldCount; cidx++)
+                    DataRow dr = resultDT.NewRow();  // Get the next row
+                    for (int cidx=0; cidx < dtr.FieldCount; cidx++)  // loop for each column in the returned row
                     {
                         dr[dtr.GetName(cidx)] = dtr[cidx];
                     }
-                    resultDT.Rows.Add(dr);
+                    resultDT.Rows.Add(dr);  // Add the completed row to the DataRow collction
+                    if (--maxRows <= 0) break; // Once we reach max rows per datatab;e, exit the loop
                 }
             }
 
             return resultDT;
         }
 
-
-
-        public DataTable CreateDataTable(ResultSignature rsig, string dataTableName = "")
-        {
-            DataTable newDT = new DataTable(dataTableName);   // Create the new empty DataTable
-
-            foreach (ResultSignatureCol rcol in rsig.Columns)
-            {
-                DataColumn workCol = newDT.Columns.Add(rcol.Name, Type.GetType($"System.{rcol.ClrDataType}"));
-                workCol.AllowDBNull = rcol.IsNullable;
-                workCol.Unique = false;
-            }
-            return newDT;  // Return the new DataTabe to the caller
-        }
 
 
 
@@ -338,6 +325,8 @@ namespace CollectorCore.Sql
         {
             MC = mc;  // Save reference to the Monitor Control object
         }
+
+
 
         #region IDisposable Support
         private bool disposedValue = false; // To detect redundant calls
