@@ -11,8 +11,13 @@ namespace CollectorCore.Sql
 {
     public class DataProviderSql : DataProviderBase, IDisposable
     {
+
+        // ===============================================================================================
+        //
+        //  Private Properties
+        //
+        // ===============================================================================================
         private SqlConnection sqlDataConnection = null;
-        protected MonitorControl MC = null;  //  Reference to the collector control object
 
         protected Exception lastException = null;
 
@@ -21,6 +26,8 @@ namespace CollectorCore.Sql
         //  Properties
         //
         // ===============================================================================================
+
+        public override string ProviderName => "SqlServer"; // Provider name 
 
         bool IsOpen { get { return (sqlDataConnection != null) && (sqlDataConnection.State == ConnectionState.Closed); } }
 
@@ -31,8 +38,12 @@ namespace CollectorCore.Sql
         //  Connection Methods
         //
         // ===========================================
-        public bool Open(string instanceName, int portNumber, string databaseName, int connectTimeout)
+        public bool Open(int connectTimeout = 0)
         {
+            string instanceName = (string) ProviderParams["Instance"];  // Obtain the SQL Server information so we may connect
+            string databaseName = (ProviderParams.ContainsKey("Database")) ? (string)ProviderParams["Database"] : string.Empty;
+            string portNumber = (ProviderParams.ContainsKey("Port")) ? (string)ProviderParams["Port"] : string.Empty;
+
             string connString = BuildConnectionString(instanceName, portNumber, databaseName, connectTimeout);
             return Open(connString);
         }
@@ -69,13 +80,13 @@ namespace CollectorCore.Sql
         }
 
 
-        public string BuildConnectionString(string instanceName, int portNumber, string databaseName, int connectTimeout = 0)
+        public string BuildConnectionString(string instanceName, string portNumber, string databaseName, int connectTimeout = 0)
         {
             string _connString = string.Format(
                 "server={0}{1}; database={2}; Trusted_Connection=True; Integrated Security=SSPI",
                 instanceName,
-                (portNumber > 0) ? ("," + portNumber.ToString()) : "",
-                databaseName,
+                (!string.IsNullOrEmpty(portNumber)) ? ("," + portNumber) : "",
+                (!string.IsNullOrEmpty(databaseName)) ? databaseName : "master",
                 (connectTimeout > 0) ? $"; Connection Timeout={connectTimeout}" : ""
             );
             return _connString;
@@ -320,10 +331,9 @@ namespace CollectorCore.Sql
         //  Constructors and IDisposible
         //
         // ===============================================================================================
-        public DataProviderSql (MonitorControl mc, string fullInstanceName, string databaseName, bool integratedAuthentication = true, string userID = "", string password = "")
-            : base()
+        public DataProviderSql (MonitorControl mc, Dictionary<string, object> dpParams)
+            : base(mc, dpParams)
         {
-            MC = mc;  // Save reference to the Monitor Control object
         }
 
 

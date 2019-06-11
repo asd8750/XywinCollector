@@ -15,7 +15,11 @@ namespace CollectorCore
     /// </summary>
     public class DataProviderBase : IDisposable
     {
-        public string Name = "DataProviderBase";  // Official Data Provider Name
+        public MonitorControl MC { get; protected set; }  //  Reference to the collector control object
+
+        public Dictionary<string,object> ProviderParams { get; protected set; }
+
+        public virtual string ProviderName => "DataProviderBase";  // Official Data Provider Name
 
         public bool IsOpen => false;
 
@@ -141,7 +145,10 @@ namespace CollectorCore
         //  Constructor
         //
         // ===============================================================================================
-        public DataProviderBase() { }
+        public DataProviderBase(MonitorControl mc, Dictionary<string, object> dpParams ) {
+            MC = mc;
+            ProviderParams = new Dictionary<string, object>(dpParams, StringComparer.OrdinalIgnoreCase);
+        }
 
     }
 
