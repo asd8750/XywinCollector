@@ -33,29 +33,22 @@ namespace CollectorCore.Sql
 
         public Exception OpenException => lastException;  // Return the last exception received
 
+        private string _sqlConnectionString = string.Empty;
+
         // ===============================================================================================
         //
         //  Connection Methods
         //
         // ===========================================
-        public bool Open(int connectTimeout = 0)
-        {
-            string instanceName = (string) ProviderParams["Instance"];  // Obtain the SQL Server information so we may connect
-            string databaseName = (ProviderParams.ContainsKey("Database")) ? (string)ProviderParams["Database"] : string.Empty;
-            string portNumber = (ProviderParams.ContainsKey("Port")) ? (string)ProviderParams["Port"] : string.Empty;
 
-            string connString = BuildConnectionString(instanceName, portNumber, databaseName, connectTimeout);
-            return Open(connString);
-        }
-
-        public bool Open(string connectionString)
+        public bool Open()
         {
             //bool openResult = false;
 
             if (IsOpen)
                 throw new ApplicationException("Sql Connection already is use");
             sqlDataConnection = new SqlConnection();
-            sqlDataConnection.ConnectionString = connectionString;
+            sqlDataConnection.ConnectionString = _sqlConnectionString;
 
             try
             {
@@ -161,7 +154,6 @@ namespace CollectorCore.Sql
         //
         // ===============================================================================================
         //
-
         public override ResultSignature GenerateResultSignature(IDataReader qryRdr, DataTable schTab)
         {
             SqlDataReader sqlReader = qryRdr as SqlDataReader;  // Type the IDataReader as a full SqlDataReader
@@ -334,8 +326,13 @@ namespace CollectorCore.Sql
         public DataProviderSql (MonitorControl mc, Dictionary<string, object> dpParams)
             : base(mc, dpParams)
         {
-        }
+            string instanceName = (string)ProviderParams["Instance"];  // Obtain the SQL Server information so we may connect
+            string databaseName = (ProviderParams.ContainsKey("Database")) ? (string)ProviderParams["Database"] : string.Empty;
+            string portNumber = (ProviderParams.ContainsKey("Port")) ? (string)ProviderParams["Port"] : string.Empty;
+            int timeout = (ProviderParams.ContainsKey("Timeout")) ? Int32.Parse((string)ProviderParams["Port"]) : 0;
 
+            string _sqlConnectionString = BuildConnectionString(instanceName, portNumber, databaseName, timeout);
+        }
 
 
         #region IDisposable Support
